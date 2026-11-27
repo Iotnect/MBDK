@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/v1/:path*",
-      "has": [{ "type": "host", "value": "mbdk-demo.vercel.app" }],
+      "has": [{ "type": "host", "value": "mbdk.vercel.app" }],
       "destination": "https://mbdk-demo-api-demo.up.railway.app/api/v1/:path*"
     },
     { "source": "/(.*)", "destination": "/index.html" }
