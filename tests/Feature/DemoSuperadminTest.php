@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\EisLoginCode;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -21,7 +22,7 @@ class DemoSuperadminTest extends TestCase
 
         $user = User::factory()->create(['email' => 'superadmin@example.test', 'role' => 'superadmin']);
         $this->postWithCsrf('/api/v1/auth/session', ['email' => $user->email, 'password' => 'password'])
-            ->assertOk()->assertJsonPath('data.mfaRequired', true);
+            ->assertOk()->assertJsonPath('data.mfaRequired', true)->assertJsonPath('data.otpDelivery', 'email');
         $this->assertGuest();
 
         Mail::assertSent(EisLoginCode::class, fn (EisLoginCode $mail): bool => $mail->hasTo($user->email));
@@ -44,7 +45,7 @@ class DemoSuperadminTest extends TestCase
     public function test_superadmin_login_requires_the_demo_environment_and_configured_email(): void
     {
         Mail::fake();
-        config(['demo.superadmin_email' => 'superadmin@example.test', 'mail.default' => 'smtp']);
+        config(['demo.superadmin_email' => 'superadmin@example.test', 'demo.superadmin_otp' => '583214', 'mail.default' => 'smtp']);
         $user = User::factory()->create(['email' => 'superadmin@example.test', 'role' => 'superadmin']);
         $credentials = ['email' => $user->email, 'password' => 'password'];
 
@@ -53,6 +54,25 @@ class DemoSuperadminTest extends TestCase
         $this->app->instance('env', 'demo');
         config(['demo.superadmin_email' => 'different@example.test']);
         $this->postWithCsrf('/api/v1/auth/session', $credentials)->assertForbidden();
+        Mail::assertNothingSent();
+    }
+
+    public function test_fixed_code_is_available_only_to_the_configured_demo_superadmin(): void
+    {
+        $this->app->instance('env', 'demo');
+        config(['demo.superadmin_email' => 'admin@example.test', 'demo.superadmin_otp' => '583214', 'mail.default' => 'log']);
+        Mail::fake();
+        $admin = User::factory()->create(['email' => 'admin@example.test', 'role' => 'superadmin']);
+        $staff = User::factory()->create(['role' => 'management']);
+
+        $this->postWithCsrf('/api/v1/auth/session', ['email' => $staff->email, 'password' => 'password'])
+            ->assertServiceUnavailable();
+        $this->postWithCsrf('/api/v1/auth/session', ['email' => $admin->email, 'password' => 'password'])
+            ->assertOk()->assertJsonPath('data.otpDelivery', 'demo')->assertDontSee('583214');
+        $this->assertGuest();
+        $this->postWithCsrf('/api/v1/auth/verify', ['code' => '581234'])->assertUnprocessable();
+        $this->postWithCsrf('/api/v1/auth/verify', ['code' => '583214'])
+            ->assertOk()->assertJsonPath('data.user.email', $admin->email)->assertJsonPath('data.user.role', 'superadmin');
         Mail::assertNothingSent();
     }
 
@@ -70,6 +90,27 @@ class DemoSuperadminTest extends TestCase
 
         $this->artisan('staff:create-demo-superadmin')->assertFailed();
         $this->assertSame($passwordHash, $user->fresh()->getRawOriginal('password'));
+    }
+
+    public function test_replacing_a_demo_superadmin_preserves_its_id_and_revokes_database_sessions(): void
+    {
+        $this->app->instance('env', 'demo');
+        config(['demo.superadmin_email' => 'admin@example.test', 'session.driver' => 'database']);
+        $user = User::factory()->create(['email' => 'former@example.test', 'role' => 'superadmin']);
+        $previousPassword = $user->getRawOriginal('password');
+        DB::table('sessions')->insert([
+            'id' => 'previous-demo-session',
+            'user_id' => $user->id,
+            'payload' => '',
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $this->artisan('staff:create-demo-superadmin', ['--replace-email' => $user->email])->assertSuccessful();
+
+        $this->assertDatabaseMissing('users', ['email' => $user->email]);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'email' => 'admin@example.test', 'role' => 'superadmin']);
+        $this->assertNotSame($previousPassword, $user->fresh()->getRawOriginal('password'));
+        $this->assertDatabaseMissing('sessions', ['id' => 'previous-demo-session']);
     }
 
     /** @param array<string, string> $data */

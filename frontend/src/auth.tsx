@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { UserRole } from './types';
-import { beginStaffLogin, endStaffSession, readStaffSession, verifyStaffCode, type StaffSession } from './services/session';
+import { beginStaffLogin, endStaffSession, readStaffSession, verifyStaffCode, type OtpDelivery, type StaffSession } from './services/session';
 
 export const isDemoAuth = import.meta.env.VITE_AUTH_MODE !== 'session';
 
@@ -15,7 +15,7 @@ interface AuthContextValue {
     ready: boolean;
     permissions: string[];
     user: StaffSession['user'];
-    beginSignIn: (email: string, password: string) => Promise<void>;
+    beginSignIn: (email: string, password: string) => Promise<OtpDelivery>;
     signIn: (code: string, demoRole: UserRole) => Promise<void>;
     signOut: () => Promise<void>;
     expireSession: () => void;
@@ -84,9 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setRoleState(nextRole);
             localStorage.setItem('mbdk-demo-role', nextRole);
         },
-        beginSignIn: async (email, password) => {
-            if (!isDemoAuth) { await beginStaffLogin(email, password); }
-        },
+        beginSignIn: async (email, password) => isDemoAuth ? 'demo' : beginStaffLogin(email, password),
         signIn: async (code, nextRole) => {
             if (!isDemoAuth) {
                 applySession(await verifyStaffCode(code));

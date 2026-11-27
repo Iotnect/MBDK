@@ -1,5 +1,7 @@
 import type { UserRole } from '../types';
 
+export type OtpDelivery = 'email' | 'demo';
+
 export interface StaffSession {
     authorized: boolean;
     csrfToken: string;
@@ -40,8 +42,8 @@ async function mutate<T>(path: string, method: string, body?: object): Promise<T
     });
 }
 
-export async function beginStaffLogin(email: string, password: string): Promise<void> {
-    await mutate('session', 'POST', { email, password });
+export async function beginStaffLogin(email: string, password: string): Promise<OtpDelivery> {
+    return (await mutate<{ data: { otpDelivery: OtpDelivery } }>('session', 'POST', { email, password })).data.otpDelivery;
 }
 
 export async function verifyStaffCode(code: string): Promise<StaffSession> {

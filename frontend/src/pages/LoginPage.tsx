@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Eye, EyeOff, KeyRound, ShieldCheck, Siren, UserCog, Users } from 'lucide-react';
 import { isDemoAuth, useAuth } from '../auth';
+import type { OtpDelivery } from '../services/session';
 import type { UserRole } from '../types';
 
 const crestUrl = `${import.meta.env.BASE_URL}mbdk-crest.png`;
@@ -16,6 +17,7 @@ export function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [persona, setPersona] = useState<UserRole>('enforcement');
     const [step, setStep] = useState<'credentials' | 'mfa'>('credentials');
+    const [otpDelivery, setOtpDelivery] = useState<OtpDelivery>('email');
     const { signIn, beginSignIn } = useAuth();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -28,7 +30,7 @@ export function LoginPage() {
         setError('');
         try {
             if (step === 'credentials') {
-                await beginSignIn(String(values.get('email')), String(values.get('password')));
+                setOtpDelivery(await beginSignIn(String(values.get('email')), String(values.get('password'))));
                 setStep('mfa');
                 return;
             }
@@ -58,7 +60,7 @@ export function LoginPage() {
                     <div className="mb-8 flex items-center gap-3 lg:hidden"><img alt="Jata MBDK" className="h-14 w-12 object-contain" src={crestUrl} /><div><p className="font-bold text-white">Pemantauan Pintar MBDK</p><p className="text-xs text-slate-500">Bandaraya Diraja Klang</p></div></div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400">Akses Kakitangan</p>
                     <h2 className="mt-2 text-3xl font-bold text-white">{step === 'credentials' ? 'Log masuk' : 'Pengesahan MFA'}</h2>
-                    <p className="mt-2 text-sm text-slate-400">{step === 'credentials' ? 'Masukkan kelayakan anda untuk meneruskan.' : isDemoAuth ? 'Gunakan kod simulasi untuk meneruskan demonstrasi.' : 'Masukkan kod 6 digit yang dihantar ke e-mel berdaftar.'}</p>
+                    <p className="mt-2 text-sm text-slate-400">{step === 'credentials' ? 'Masukkan kelayakan anda untuk meneruskan.' : otpDelivery === 'demo' ? 'Masukkan kod pengesahan demo 6 digit.' : 'Masukkan kod 6 digit yang dihantar ke e-mel berdaftar.'}</p>
                     {error && <p className="mt-4 text-sm text-red-300" role="alert">{error}</p>}
 
                     {step === 'credentials' ? (

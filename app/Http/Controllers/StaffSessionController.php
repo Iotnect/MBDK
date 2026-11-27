@@ -55,24 +55,34 @@ class StaffSessionController extends Controller
             $this->audit($request, 'account_inactive', $subject, $user);
             abort(403, 'Akaun tidak aktif. Hubungi pentadbir.');
         }
-        $transport = config('mail.mailers.'.config('mail.default').'.transport');
-        abort_unless(in_array($transport, ['smtp', 'ses', 'postmark', 'resend', 'mailgun'], true), 503, 'Penghantaran OTP belum dikonfigurasi.');
-        $code = (string) random_int(100000, 999999);
+        $demoCode = $user->isDemoSuperadmin() ? config('demo.superadmin_otp') : null;
+        $usesDemoCode = is_string($demoCode) && preg_match('/\A[0-9]{6}\z/', $demoCode) === 1;
+        if (! $usesDemoCode) {
+            $transport = config('mail.mailers.'.config('mail.default').'.transport');
+            abort_unless(in_array($transport, ['smtp', 'ses', 'postmark', 'resend', 'mailgun'], true), 503, 'Penghantaran OTP belum dikonfigurasi.');
+        }
+        $code = $usesDemoCode ? $demoCode : (string) random_int(100000, 999999);
         $request->session()->regenerate();
         $request->session()->put('staff.challenge', [
             'user_id' => $user->getKey(), 'subject' => $subject,
             'hash' => Hash::make($code), 'expires' => now()->timestamp + 300,
         ]);
-        try {
-            Mail::to($user)->send(new EisLoginCode($code));
-        } catch (Throwable) {
-            $request->session()->forget('staff.challenge');
-            $this->audit($request, 'otp_delivery_failed', $subject, $user);
-            abort(503, 'Penghantaran OTP gagal. Cuba semula.');
+        if (! $usesDemoCode) {
+            try {
+                Mail::to($user)->send(new EisLoginCode($code));
+            } catch (Throwable) {
+                $request->session()->forget('staff.challenge');
+                $this->audit($request, 'otp_delivery_failed', $subject, $user);
+                abort(503, 'Penghantaran OTP gagal. Cuba semula.');
+            }
         }
         $this->audit($request, 'mfa_challenge', $subject, $user);
 
-        return response()->json(['data' => ['mfaRequired' => true, 'csrfToken' => csrf_token()]])->header('Cache-Control', 'private, no-store');
+        return response()->json(['data' => [
+            'mfaRequired' => true,
+            'otpDelivery' => $usesDemoCode ? 'demo' : 'email',
+            'csrfToken' => csrf_token(),
+        ]])->header('Cache-Control', 'private, no-store');
     }
 
     public function verify(Request $request): JsonResponse
@@ -86,6 +96,7 @@ class StaffSessionController extends Controller
         }
         $request->session()->forget('staff.challenge');
         $user = User::findOrFail($challenge['user_id']);
+        abort_unless(hash_equals($challenge['subject'], hash('sha256', mb_strtolower($user->email))), 401, 'Sila log masuk semula.');
         abort_unless(Gate::forUser($user)->allows('access-staff'), 403, 'Akses kakitangan tidak dibenarkan.');
         Auth::login($user);
         $request->session()->regenerate();

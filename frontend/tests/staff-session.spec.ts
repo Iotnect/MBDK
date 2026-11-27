@@ -2,6 +2,20 @@ import { expect, test } from '@playwright/test';
 
 test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Runs against the session-auth frontend configuration.');
 
+test('fixed-code demo login asks for the demo code', async ({ page }) => {
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: route.request().method() === 'POST'
+        ? { mfaRequired: true, otpDelivery: 'demo', csrfToken: 'csrf-test' }
+        : { authorized: false, csrfToken: 'csrf-test', user: null, permissions: [] } } }));
+
+    await page.goto('/login');
+    await page.getByLabel('Nama pengguna').fill('admin@example.test');
+    await page.getByLabel('Kata laluan', { exact: true }).fill('test-password');
+    await page.getByRole('button', { name: 'Teruskan dengan MFA' }).click();
+
+    await expect(page.getByText('Masukkan kod pengesahan demo 6 digit.')).toBeVisible();
+    await expect(page.getByLabel('Kod pengesahan')).toHaveValue('');
+});
+
 test('a verified demo superadmin can open the restricted modules', async ({ page }) => {
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
         authorized: true,
@@ -36,7 +50,7 @@ for (const role of ['enforcement', 'management', 'it']) {
             if (request.method() === 'POST') {
                 expect(request.postDataJSON()).toEqual({ email: 'staff@example.test', password: 'test-password' });
                 expect(request.headers()['x-csrf-token']).toBe('csrf-test');
-                await route.fulfill({ json: { data: { mfaRequired: true, csrfToken: 'csrf-test' } } });
+                await route.fulfill({ json: { data: { mfaRequired: true, otpDelivery: 'email', csrfToken: 'csrf-test' } } });
             } else {
                 if (request.method() === 'DELETE') { signedIn = false; }
                 await route.fulfill({ json: session() });
