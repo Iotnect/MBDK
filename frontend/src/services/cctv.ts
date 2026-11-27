@@ -1,3 +1,5 @@
+import { readStaffSession } from './session';
+
 export interface LocalCamera {
     id: string;
     name: string;
@@ -6,22 +8,22 @@ export interface LocalCamera {
 }
 
 interface CameraSession { data: LocalCamera[]; automatic: boolean }
-const endpoint = '/api/v1/cctv';
 
-async function cameraRequest<T>(path: string, options?: RequestInit): Promise<T> {
+async function cameraRequest<T>(path: string, options?: RequestInit, staff = false): Promise<T> {
+    const endpoint = staff ? '/api/v1/staff/cctv' : '/api/v1/cctv';
     const response = await fetch(`${endpoint}${path}`, {
         ...options, credentials: 'same-origin',
         headers: { Accept: 'application/json', ...options?.headers },
     });
     if (!response.ok) {
         const body = await response.json().catch(() => null) as { message?: string; errors?: { url?: string[] } } | null;
-        throw new Error(body?.errors?.url?.[0] ?? body?.message ?? 'Backend CCTV local tidak dapat dihubungi. Pastikan Laravel berjalan pada port 8000.');
+        throw new Error(body?.errors?.url?.[0] ?? body?.message ?? (staff ? 'Sambungan CCTV DSS tidak tersedia.' : 'Backend CCTV local tidak dapat dihubungi. Pastikan Laravel berjalan pada port 8000.'));
     }
     return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }
 
-export function readLocalCameras(signal?: AbortSignal): Promise<CameraSession> {
-    return cameraRequest('', { signal });
+export function readLocalCameras(signal?: AbortSignal, staff = false): Promise<CameraSession> {
+    return cameraRequest('', { signal }, staff);
 }
 
 export async function connectLocalCamera(id: string, url: string): Promise<string> {
@@ -38,12 +40,17 @@ export async function disconnectLocalCamera(id: string): Promise<void> {
 
 const pendingConnections = new Map<string, Promise<string>>();
 
-export function startDssCamera(id: string): Promise<string> {
-    const pending = pendingConnections.get(id);
+export function startDssCamera(id: string, staff = false): Promise<string> {
+    const key = staff ? `staff:${id}` : id;
+    const pending = pendingConnections.get(key);
     if (pending) { return pending; }
-    const request = cameraRequest<{ data: { source: string } }>(`/${id}/connect`, { method: 'POST' })
+    const request = (staff ? readStaffSession() : Promise.resolve(null))
+        .then((session) => cameraRequest<{ data: { source: string } }>(`/${id}/connect`, {
+            method: 'POST',
+            headers: session ? { 'X-CSRF-TOKEN': session.csrfToken } : undefined,
+        }, staff))
         .then((response) => response.data.source)
-        .finally(() => pendingConnections.delete(id));
-    pendingConnections.set(id, request);
+        .finally(() => pendingConnections.delete(key));
+    pendingConnections.set(key, request);
     return request;
 }

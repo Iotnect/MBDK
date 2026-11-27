@@ -26,6 +26,14 @@ Route::prefix('api/v1/cctv')->name('cctv.')->middleware(EnsureCctvAccess::class)
         Route::get('/{camera}/media', [CctvController::class, 'media'])->name('media');
     });
 
+Route::prefix('api/v1/staff/cctv')->name('staff.cctv.')
+    ->middleware([EnsureStaffSession::class, EnsureCctvAccess::class.':staff'])
+    ->group(function (): void {
+        Route::get('/', [CctvController::class, 'index'])->name('index');
+        Route::post('/{camera}/connect', [CctvController::class, 'connect'])->name('connect');
+        Route::get('/{camera}/media', [CctvController::class, 'media'])->name('media');
+    });
+
 Route::prefix('api/v1/auth')->name('auth.')->group(function (): void {
     Route::get('/session', [StaffSessionController::class, 'show'])->middleware('throttle:staff-session-read')->name('session.show');
     Route::post('/session', [StaffSessionController::class, 'store'])->middleware('throttle:staff-login')->block(10, 5)->name('session.store');

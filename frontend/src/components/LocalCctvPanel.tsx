@@ -110,7 +110,7 @@ function HlsVideo({ source, name, onReconnect }: { source: string; name: string;
     </div>;
 }
 
-function CameraCard({ camera, automatic }: { camera: LocalCamera; automatic: boolean }) {
+function CameraCard({ camera, automatic, staff }: { camera: LocalCamera; automatic: boolean; staff: boolean }) {
     const [source, setSource] = useState(automatic ? null : camera.source);
     const [revision, setRevision] = useState(0);
     const [url, setUrl] = useState('');
@@ -127,7 +127,7 @@ function CameraCard({ camera, automatic }: { camera: LocalCamera; automatic: boo
         setBusy(true);
         setError(null);
         setSource(null);
-        void startDssCamera(camera.id).then((nextSource) => {
+        void startDssCamera(camera.id, staff).then((nextSource) => {
             if (active) {
                 setSource(nextSource);
                 setRevision((value) => value + 1);
@@ -139,7 +139,7 @@ function CameraCard({ camera, automatic }: { camera: LocalCamera; automatic: boo
             }
         }).finally(() => { if (active) { setBusy(false); } });
         return () => { active = false; clearTimeout(retry); };
-    }, [automatic, stopped, camera.id, connectionAttempt, reconnect]);
+    }, [automatic, stopped, camera.id, connectionAttempt, reconnect, staff]);
 
     async function connect(event: FormEvent) {
         event.preventDefault();
@@ -155,7 +155,12 @@ function CameraCard({ camera, automatic }: { camera: LocalCamera; automatic: boo
     async function disconnect() {
         setStopped(true);
         setSource(null);
-        setBusy(true); setError(null);
+        setError(null);
+        if (staff) {
+            setBusy(false);
+            return;
+        }
+        setBusy(true);
         try { await disconnectLocalCamera(camera.id); setSource(null); }
         catch (reason) { setError(reason instanceof Error ? reason.message : 'Kamera tidak dapat diputuskan.'); }
         finally { setBusy(false); }
@@ -165,9 +170,9 @@ function CameraCard({ camera, automatic }: { camera: LocalCamera; automatic: boo
         {source ? <HlsVideo key={revision} name={camera.name} onReconnect={automatic && !stopped ? reconnect : undefined} source={source} /> : <div className="flex aspect-video items-center justify-center bg-black p-6 text-center text-sm text-slate-300" role="status">{automatic && !stopped ? busy ? 'Menyambung kamera…' : 'Menunggu sambungan semula…' : 'Belum disambungkan'}</div>}
         <div className="flex flex-col gap-3 border-t border-slate-700/50 p-4 light:border-slate-300">
             {automatic && <div className="flex flex-wrap items-center justify-between gap-3"><p className="flex-1 text-xs leading-5 text-slate-300 light:text-slate-700">Video dimainkan secara automatik tanpa audio. Sambungan dicuba semula jika terputus.</p>{stopped && <button className={buttonClass} disabled={busy} onClick={() => { setStopped(false); reconnect(); }} type="button">Sambung semula</button>}</div>}
-            {!automatic && <p className="text-xs leading-5 text-slate-300 light:text-slate-700">Login automatik belum diaktifkan. Untuk ujian sementara, gunakan URL yang berjaya dimainkan dalam VLC.</p>}
+            {!automatic && <p className="text-xs leading-5 text-slate-300 light:text-slate-700">{staff ? 'Sambungan DSS belum dikonfigurasi.' : 'Login automatik belum diaktifkan. Untuk ujian sementara, gunakan URL yang berjaya dimainkan dalam VLC.'}</p>}
             {error && <p className="text-xs text-red-300 light:text-red-700" role="alert">{error}</p>}
-            <details open={!automatic}>
+            {!staff && <details open={!automatic}>
                 <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-slate-200 light:text-slate-800">URL daripada Postman</summary>
             <form className="flex flex-col gap-3" onSubmit={(event) => void connect(event)}>
                 <label className="flex flex-col gap-2 text-xs text-slate-300 light:text-slate-700" htmlFor={`stream-${camera.id}`}>
@@ -179,13 +184,13 @@ function CameraCard({ camera, automatic }: { camera: LocalCamera; automatic: boo
                     <button className="min-h-11 cursor-pointer rounded-lg bg-cyan-700 px-4 py-2 text-xs font-semibold text-white hover:bg-cyan-800 disabled:cursor-wait disabled:opacity-50" disabled={busy} type="submit">{busy ? 'Memproses…' : source ? 'Ganti URL & mainkan' : 'Sambung kamera'}</button>
                 </div>
             </form>
-            </details>
-        {(source || (automatic && !stopped)) && <button className={`${buttonClass} self-start`} onClick={() => void disconnect()} type="button">Putuskan kamera</button>}
+            </details>}
+        {(source || (automatic && !stopped)) && <button className={`${buttonClass} self-start`} onClick={() => void disconnect()} type="button">{staff ? 'Hentikan video' : 'Putuskan kamera'}</button>}
         </div>
     </Panel>;
 }
 
-export function LocalCctvPanel() {
+export function LocalCctvPanel({ staff = false }: { staff?: boolean } = {}) {
     const [cameras, setCameras] = useState<LocalCamera[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
@@ -193,16 +198,16 @@ export function LocalCctvPanel() {
     useEffect(() => {
         const controller = new AbortController();
         setError(null);
-        void readLocalCameras(controller.signal).then((session) => { setCameras(session.data); setAutomatic(session.automatic); }).catch((reason: unknown) => {
-            if (!controller.signal.aborted) { setError(reason instanceof Error ? reason.message : 'Backend CCTV local tidak tersedia.'); }
+        void readLocalCameras(controller.signal, staff).then((session) => { setCameras(session.data); setAutomatic(session.automatic); }).catch((reason: unknown) => {
+            if (!controller.signal.aborted) { setError(reason instanceof Error ? reason.message : 'Sambungan CCTV DSS tidak tersedia.'); }
         });
         return () => controller.abort();
-    }, [attempt]);
+    }, [attempt, staff]);
 
-    return <section aria-label="CCTV Krematorium local" className="flex flex-col gap-4">
+    return <section aria-label={staff ? 'CCTV Krematorium langsung' : 'CCTV Krematorium local'} className="flex flex-col gap-4">
         <p className="max-w-3xl text-sm leading-6 text-slate-300 light:text-slate-700">Suapan langsung Krematorium daripada DSS Pro. CAM 1 dan CAM 2 dimainkan secara automatik apabila halaman ini dibuka.</p>
         {error ? <div className="panel flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p><button className={buttonClass} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula</button></div>
-            : cameras.length ? <div className="grid gap-4 xl:grid-cols-2">{cameras.map((camera) => <CameraCard automatic={automatic} camera={camera} key={camera.id} />)}</div>
-                : <p className="text-sm text-slate-400 light:text-slate-600" role="status">Memuatkan kamera local…</p>}
+            : cameras.length ? <div className="grid gap-4 xl:grid-cols-2">{cameras.map((camera) => <CameraCard automatic={automatic} camera={camera} key={camera.id} staff={staff} />)}</div>
+                : <p className="text-sm text-slate-400 light:text-slate-600" role="status">{staff ? 'Memuatkan kamera DSS…' : 'Memuatkan kamera local…'}</p>}
     </section>;
 }

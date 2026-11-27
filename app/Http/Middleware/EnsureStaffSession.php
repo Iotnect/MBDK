@@ -17,6 +17,7 @@ class EnsureStaffSession
      */
     public function handle(Request $request, Closure $next): Response
     {
+        abort_unless($request->user(), 401, 'Sila log masuk semula.');
         abort_unless(Gate::allows('access-staff'), 403, 'Akses kakitangan tidak dibenarkan.');
         if ($request->session()->get('staff.verified_user') !== $request->user()?->getKey()
             || (int) $request->session()->get('staff.last_activity', 0) <= now()->timestamp - 900) {

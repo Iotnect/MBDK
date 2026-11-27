@@ -27,7 +27,7 @@ class DssHlsProxy
     }
 
     /** @param array{url: string, nonce: string} $connection */
-    public function fetch(string $camera, array $connection, ?string $resource): Response
+    public function fetch(string $camera, array $connection, ?string $resource, string $mediaRoute): Response
     {
         try {
             $url = Crypt::decryptString($connection['url']);
@@ -82,7 +82,7 @@ class DssHlsProxy
         $isPlaylist = str_ends_with(parse_url($url, PHP_URL_PATH) ?? '', '.m3u8');
         if ($isPlaylist) {
             abort_unless(str_starts_with(ltrim($body), '#EXTM3U'), 502, 'Respons DSS bukan playlist HLS yang sah.');
-            $body = $this->rewritePlaylist($body, $url, $camera, $connection['nonce']);
+            $body = $this->rewritePlaylist($body, $url, $camera, $connection['nonce'], $mediaRoute);
         }
 
         $type = $isPlaylist ? 'application/vnd.apple.mpegurl' : match (strtolower(pathinfo(parse_url($url, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION))) {
@@ -102,14 +102,14 @@ class DssHlsProxy
             && ! isset($parts['user']) && ! isset($parts['pass']) && ! isset($parts['fragment']);
     }
 
-    private function rewritePlaylist(string $body, string $baseUrl, string $camera, string $nonce): string
+    private function rewritePlaylist(string $body, string $baseUrl, string $camera, string $nonce, string $mediaRoute): string
     {
-        $rewrite = function (string $reference) use ($baseUrl, $camera, $nonce): string {
+        $rewrite = function (string $reference) use ($baseUrl, $camera, $nonce, $mediaRoute): string {
             $url = (string) UriResolver::resolve(new Uri($baseUrl), new Uri($reference));
             abort_unless($this->allowedTarget($url), 502, 'Playlist DSS merujuk alamat media yang tidak dibenarkan.');
             $resource = Crypt::encryptString(json_encode(['url' => $url, 'camera' => $camera, 'nonce' => $nonce], JSON_THROW_ON_ERROR));
 
-            return route('cctv.media', ['camera' => $camera, 'resource' => $resource], false);
+            return route($mediaRoute, ['camera' => $camera, 'resource' => $resource], false);
         };
 
         return implode("\n", array_map(function (string $line) use ($rewrite): string {

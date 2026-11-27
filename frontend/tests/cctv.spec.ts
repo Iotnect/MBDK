@@ -15,6 +15,35 @@ const cameras = [
     { id: 'cam2', name: 'Krematorium · CAM 2', channel: '1000004$1$0$1', source: null },
 ];
 
+test('staff CCTV connects with the session and CSRF token', async ({ page }) => {
+    test.skip(process.env.VITE_AUTH_MODE !== 'session' || process.env.VITE_DSS_LIVE !== 'true', 'Requires staff DSS mode.');
+    await staffSession(page);
+    let connected = false;
+    let requestedMedia = false;
+    await page.route('**/api/v1/staff/cctv**', async (route) => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        expect(request.headers()['authorization']).toBeUndefined();
+        if (path.endsWith('/connect')) {
+            expect(request.method()).toBe('POST');
+            expect(request.headers()['x-csrf-token']).toBe('fixture-csrf');
+            connected = true;
+            await route.fulfill({ json: { data: { source: '/api/v1/staff/cctv/cam1/media' } } });
+        } else if (path.endsWith('/media')) {
+            requestedMedia = true;
+            await route.fulfill({ status: 502, json: { message: 'Video belum tersedia.' } });
+        } else {
+            await route.fulfill({ json: { automatic: true, data: [cameras[0]] } });
+        }
+    });
+
+    await page.goto('/cctv');
+    await expect(page.getByRole('button', { name: 'Krematorium · DSS Live' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => connected && requestedMedia).toBe(true);
+    await expect(page.getByText('URL daripada Postman', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Video belum tersedia.' })).toBeVisible();
+});
+
 test('both cameras connect on opening and reload; recovery renews DSS URLs and respects Stop', async ({ page }, testInfo) => {
     await staffSession(page);
     await page.clock.install();

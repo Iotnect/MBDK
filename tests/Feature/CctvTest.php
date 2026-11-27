@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use App\Services\DssSession;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
@@ -10,6 +13,8 @@ use Tests\TestCase;
 
 class CctvTest extends TestCase
 {
+    use LazilyRefreshDatabase;
+
     private const KEY = 'test-cctv-machine-key-at-least-32-characters';
 
     private const SOURCE = 'https://192.0.2.10:7096/live/cameraid/1000004%240/substream/2.m3u8?token=fixture-token';
@@ -158,5 +163,48 @@ class CctvTest extends TestCase
         $this->assertFalse(Cache::has('cctv.connection.cam1'));
         $this->getJson('/api/v1/cctv/cam1/media')->assertNotFound();
         $this->getJson('/api/v1/cctv/unknown/media')->assertNotFound();
+    }
+
+    public function test_staff_cctv_requires_a_verified_session_and_camera_permission(): void
+    {
+        $this->withToken(self::KEY)->getJson('/api/v1/staff/cctv')->assertUnauthorized();
+        $this->get('/api/v1/staff/cctv/cam1/media', ['Accept' => 'application/vnd.apple.mpegurl'])->assertUnauthorized();
+
+        $viewer = User::factory()->create(['role' => 'enforcement']);
+        $this->actingAs($viewer)->getJson('/api/v1/staff/cctv')->assertUnauthorized();
+
+        $manager = User::factory()->create(['role' => 'management']);
+        $this->actingAs($manager)->withSession(['staff.verified_user' => $manager->id, 'staff.last_activity' => now()->timestamp])
+            ->getJson('/api/v1/staff/cctv')->assertForbidden();
+    }
+
+    public function test_verified_staff_can_view_a_playlist_and_its_proxied_segments(): void
+    {
+        $viewer = User::factory()->create(['role' => 'enforcement']);
+        $this->actingAs($viewer)->withSession(['staff.verified_user' => $viewer->id, 'staff.last_activity' => now()->timestamp]);
+        $this->mock(DssSession::class, function ($mock): void {
+            $mock->shouldReceive('streamUrl')->with('cam1')->once()->andReturn(self::SOURCE);
+            $mock->shouldReceive('token')->andReturn('server-session');
+        });
+        Http::preventStrayRequests();
+        Http::fake([
+            self::SOURCE => Http::response("#EXTM3U\n#EXTINF:3,\nseg.ts?token=fixture-token\n"),
+            'https://192.0.2.10:7096/live/cameraid/1000004%240/substream/seg.ts?token=fixture-token' => Http::response('video-bytes'),
+        ]);
+
+        $media = '/api/v1/staff/cctv/cam1/media';
+        $connect = $this->postJson('/api/v1/staff/cctv/cam1/connect')->assertOk()
+            ->assertJsonPath('data.source', $media)->assertDontSee('fixture-token');
+        $cookieName = config('session.cookie');
+        $cookie = $connect->getCookie($cookieName);
+        $this->assertNotNull($cookie);
+        $this->withCookie($cookieName, $cookie->getValue());
+
+        $playlist = $this->get($media)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee($media.'?resource=')->assertDontSee('fixture-token')->getContent();
+        $segment = collect(explode("\n", $playlist))->first(fn (string $line): bool => str_starts_with($line, $media));
+        $this->assertIsString($segment);
+        $this->get($segment)->assertOk()->assertContent('video-bytes');
+        $this->deleteJson('/api/v1/staff/cctv/cam1')->assertNotFound();
     }
 }
