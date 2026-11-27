@@ -7,6 +7,8 @@ test('public portal presents the URS civic landing content', async ({ page }, te
     await expect(page.getByText('Urusan dalam talian')).toBeVisible();
     await expect(page.getByText('Keadaan bandar hari ini')).toBeVisible();
     await expect(page.getByRole('link', { name: /Log Masuk Kakitangan/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Buat Aduan', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Aduan Awam/ })).toHaveCount(0);
     await expect(page.locator('body')).not.toHaveCSS('overflow-x', 'scroll');
 
     await page.screenshot({ fullPage: true, path: testInfo.outputPath('public-portal.png') });

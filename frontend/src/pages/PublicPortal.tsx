@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
 
 const crestUrl = `${import.meta.env.BASE_URL}mbdk-crest.png`;
-import { AlertTriangle, ArrowRight, Banknote, CalendarDays, CarFront, ClipboardList, CloudSun, CreditCard, Landmark, MapPinned, MessageSquareText, ParkingCircle, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Banknote, CalendarDays, CarFront, ClipboardList, CloudSun, CreditCard, Landmark, MapPinned, ParkingCircle, ShieldCheck } from 'lucide-react';
 
 const services = [
-    { label: 'Aduan Awam', detail: 'SISPAA MBDK', icon: MessageSquareText, tone: 'text-red-700 bg-red-50' },
     { label: 'Bayaran MBDK', detail: 'Cukai & kompaun', icon: CreditCard, tone: 'text-emerald-700 bg-emerald-50' },
     { label: 'Smart Parking', detail: 'Bayaran letak kereta', icon: ParkingCircle, tone: 'text-violet-700 bg-violet-50' },
     { label: 'Smart Booking', detail: 'Tempahan dewan', icon: CalendarDays, tone: 'text-amber-700 bg-amber-50' },
@@ -35,7 +34,6 @@ export function PublicPortal() {
                             <h1 className="mt-6 max-w-2xl text-4xl font-black leading-[1.05] tracking-[-0.04em] text-slate-900 md:text-6xl">Selamat Datang ke <span className="text-civic-700">Bandaraya Diraja Klang</span></h1>
                             <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-600 md:text-base">Portal maklumat dan perkhidmatan digital untuk warga Klang — pantau keadaan bandar secara masa nyata, akses e-perkhidmatan, dan dapatkan hebahan rasmi Majlis.</p>
                             <div className="mt-7 flex flex-wrap gap-3">
-                                <a className="flex items-center gap-2 rounded-lg bg-civic-700 px-4 py-3 text-xs font-semibold text-white hover:bg-civic-600" href="#services"><ClipboardList size={15} /> Buat Aduan</a>
                                 <a className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-700 hover:border-civic-700" href="#services"><Banknote size={15} /> Bayaran Online</a>
                                 <a className="flex items-center gap-2 px-3 py-3 text-xs font-semibold text-civic-700" href="#monitoring">Pemantauan Awam <ArrowRight size={14} /></a>
                             </div>
