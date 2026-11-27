@@ -22,8 +22,10 @@ import {
     Wifi,
 } from 'lucide-react';
 import { CctvVideo } from '../components/CctvVideo';
+import { SkbPanel } from '../components/SkbPanel';
 import { AppShell } from '../components/AppShell';
 import { MapVisual } from '../components/MapVisual';
+import { useAuth } from '../auth';
 import { cameraFeeds, integrations, parkingZones, smartDomains } from '../data/mock';
 
 type Tone = 'cyan' | 'emerald' | 'amber' | 'red' | 'violet';
@@ -53,6 +55,19 @@ const eventFeed = [
     ['09:58', 'Aduan sampah diterima di Taman Rakyat', 'emerald'],
     ['09:40', 'Titik panas dikesan di kawasan Kapar', 'red'],
 ] as const;
+
+const quickLinks = [
+    { label: 'Dashboard MBDK', href: 'https://dashboard.mbdk.gov.my/', logo: 'logo.dashboard-mbdk.png' },
+    { label: 'Laman Web MBDK', href: 'https://www.mbdk.gov.my/ms', logo: 'logo.mbdk.png' },
+    { label: 'Aduan SISPAA MBDK', href: 'https://mbdk.spab.gov.my/eApps/system/index.do', logo: 'logo.sispaa-mbdk.png' },
+    { label: 'GES MBDK', href: 'https://gesweb.mpklang.gov.my/mpk/', logo: 'logo.ges-mbdk.png' },
+    { label: 'Portal Kerajaan Negeri Selangor', href: 'https://www.selangor.gov.my/', logo: 'logo.selangor.png' },
+    { label: 'JPS', href: 'https://water.selangor.gov.my/', logo: 'logo.jps.png' },
+    { label: 'JAS', href: 'https://www.doe.gov.my/', logo: 'logo.jas.png' },
+    { label: 'MET Malaysia', href: 'https://www.met.gov.my/', logo: 'logo.met-malaysia.png' },
+] as const;
+
+const smartDomainIcons = [Landmark, Users, Lightbulb, Bike, ShieldAlert, Wifi, Siren];
 
 function WallPanel({ title, action, children, className = '' }: { title: string; action?: string; children: React.ReactNode; className?: string }) {
     return (
@@ -101,6 +116,9 @@ function MiniBar({ label, value, tone = 'cyan' }: { label: string; value: number
 }
 
 export function CommandCentrePage() {
+    const { permissions } = useAuth();
+    const canViewFinance = permissions.includes('view-skb');
+
     return (
         <AppShell subtitle="Paparan operasi bersepadu untuk pusat kawalan bandar pintar" title="Command Centre">
             <div className="flex flex-col gap-3">
@@ -190,24 +208,74 @@ export function CommandCentrePage() {
                     <WallPanel className="xl:col-span-2" title="Parkir Awam">
                         <div className="flex min-h-52 flex-col justify-center gap-3 p-4"><div className="flex items-center gap-4"><div className="flex size-20 items-center justify-center rounded-full border-[9px] border-cyan-400/20 border-t-cyan-400 text-lg font-black text-cyan-200 light:text-cyan-700">66%</div><div className="text-[8px] text-slate-500 light:text-slate-600"><p><span className="font-bold text-emerald-400 light:text-emerald-700">1,256</span> kosong</p><p className="mt-2"><span className="font-bold text-red-400 light:text-red-700">2,594</span> terisi</p><p className="mt-2">3,850 jumlah</p></div></div>{parkingZones.slice(0, 3).map((zone, index) => <MiniBar key={zone.name} label={zone.name} tone={index === 0 ? 'cyan' : 'amber'} value={[78, 63, 54][index]} />)}</div>
                     </WallPanel>
+                </div>
 
-                    <WallPanel className="xl:col-span-5" title="7 Komponen Bandar Pintar">
-                        <div className="grid min-h-44 grid-cols-2 gap-px bg-cyan-950 sm:grid-cols-4 xl:grid-cols-7">
-                            {smartDomains.map((domain, index) => {
-                                const icons = [Landmark, Users, Lightbulb, Bike, ShieldAlert, Wifi, Siren];
-                                const Icon = icons[index];
-                                return <div className="flex flex-col items-center justify-center gap-2 bg-[#09192b] light:bg-white p-3 text-center" key={domain.name}><Icon size={21} style={{ color: domain.color }} /><p className="text-[8px] font-semibold uppercase leading-3 text-slate-300 light:text-slate-700">{domain.name}</p><div className="flex size-10 items-center justify-center rounded-full border-4 border-slate-800 light:border-slate-300 text-[8px] font-bold" style={{ borderTopColor: domain.color, color: domain.color }}>{domain.value}%</div></div>;
-                            })}
+                <div className={`grid gap-3 ${canViewFinance ? 'xl:grid-cols-12' : ''}`}>
+                    <div className={`grid min-w-0 gap-3 ${canViewFinance ? 'xl:col-span-8' : ''}`}>
+                        <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+                            <WallPanel className="flex flex-col" title="7 Komponen Bandar Pintar">
+                                <div className="grid flex-1 auto-rows-fr grid-cols-12 gap-px bg-cyan-950 light:bg-slate-300">
+                                    {smartDomains.map((domain, index) => {
+                                        const Icon = smartDomainIcons[index];
+                                        const columnSpan = index < 4 ? 'col-span-6 sm:col-span-3' : 'col-span-4';
+
+                                        return (
+                                            <div className={`${columnSpan} flex min-w-0 flex-col items-center justify-center gap-2 bg-[#09192b] p-3 text-center light:bg-white`} key={domain.name}>
+                                                <Icon aria-hidden="true" size={21} style={{ color: domain.color }} />
+                                                <p className="text-[9px] font-semibold uppercase leading-3 text-slate-300 light:text-slate-700">{domain.name}</p>
+                                                <div className="flex size-10 items-center justify-center rounded-full border-4 border-slate-800 text-[9px] font-bold text-slate-100 light:border-slate-300 light:text-slate-900" style={{ borderTopColor: domain.color }}>{domain.value}%</div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </WallPanel>
+
+                            <WallPanel className="flex flex-col" title="eKompaun & Penguatkuasaan">
+                                <div className="grid min-h-44 flex-1 grid-cols-2 divide-x divide-cyan-950 p-4 light:divide-slate-300">
+                                    <div className="flex min-w-0 flex-col gap-2 pr-3 text-xs text-slate-400 light:text-slate-600">
+                                        <div className="flex items-center gap-2">
+                                            <ShieldAlert aria-hidden="true" className="shrink-0 text-cyan-300 light:text-cyan-700" size={22} />
+                                            <span><strong className="block text-xl text-slate-100 light:text-slate-900">86</strong>kompaun hari ini</span>
+                                        </div>
+                                        <dl className="grid flex-1 auto-rows-fr items-center gap-2">
+                                            {[['Parkir', 45], ['Lalu lintas', 28], ['PBT', 13]].map(([label, value]) => (
+                                                <div className="flex justify-between gap-2" key={label}>
+                                                    <dt>{label}</dt><dd className="tabular-nums text-slate-200 light:text-slate-800">{value}</dd>
+                                                </div>
+                                            ))}
+                                        </dl>
+                                    </div>
+                                    <div className="flex min-w-0 flex-col justify-between gap-2 pl-3 text-xs text-slate-400 light:text-slate-600">
+                                        <div className="flex items-center gap-2">
+                                            <Car aria-hidden="true" className="shrink-0 text-amber-300 light:text-amber-700" size={22} />
+                                            <span><strong className="block text-xl text-slate-100 light:text-slate-900">12</strong>sitaan</span>
+                                        </div>
+                                        <MiniBar label="Tindakan selesai" tone="emerald" value={72} />
+                                        <div className="grid gap-1"><p>Zon operasi</p><p className="font-semibold text-cyan-300 light:text-cyan-700">DUN Klang</p></div>
+                                    </div>
+                                </div>
+                            </WallPanel>
                         </div>
-                    </WallPanel>
 
-                    <WallPanel className="xl:col-span-3" title="eKompaun & Penguatkuasaan">
-                        <div className="grid min-h-44 grid-cols-2 divide-x divide-cyan-950 light:divide-slate-300 p-4"><div className="flex flex-col gap-2 pr-4 text-[9px]"><div className="flex items-center gap-2"><ShieldAlert className="text-cyan-300 light:text-cyan-700" size={22} /><span><strong className="block text-xl text-slate-100 light:text-slate-900">86</strong><span className="text-slate-600 light:text-slate-500">kompaun hari ini</span></span></div><p className="text-slate-500 light:text-slate-600">Parkir <span className="float-right text-slate-200 light:text-slate-800">45</span></p><p className="text-slate-500 light:text-slate-600">Lalu lintas <span className="float-right text-slate-200 light:text-slate-800">28</span></p><p className="text-slate-500 light:text-slate-600">PBT <span className="float-right text-slate-200 light:text-slate-800">13</span></p></div><div className="flex flex-col gap-3 pl-4 text-[9px]"><div className="flex items-center gap-2"><Car className="text-amber-300 light:text-amber-700" size={22} /><span><strong className="block text-xl text-slate-100 light:text-slate-900">12</strong><span className="text-slate-600 light:text-slate-500">sitaan</span></span></div><MiniBar label="Tindakan selesai" tone="emerald" value={72} /><p className="text-slate-500 light:text-slate-600">Zon operasi</p><p className="font-semibold text-cyan-300 light:text-cyan-700">DUN Klang</p></div></div>
-                    </WallPanel>
+                        <WallPanel className="flex flex-col" title="Pautan Pantas">
+                            <nav aria-label="Pautan pantas Command Centre" className="grid flex-1 grid-cols-2 gap-2 p-3 md:grid-cols-4">
+                                {quickLinks.map(({ label, href, logo }) => (
+                                    <a className="flex min-h-16 min-w-0 cursor-pointer items-center gap-2 rounded-md border border-cyan-900 bg-[#09192b] p-2 text-xs font-semibold leading-4 text-slate-200 hover:border-cyan-500 hover:bg-[#10283f] active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 light:border-slate-400 light:bg-slate-50 light:text-slate-900 light:hover:border-cyan-700 light:hover:bg-cyan-50 light:focus-visible:outline-cyan-700 motion-reduce:active:translate-y-0" href={href} key={href} rel="noopener noreferrer" target="_blank">
+                                        <span className="flex h-10 w-12 shrink-0 items-center justify-center rounded border border-slate-200 bg-white p-1">
+                                            <img alt="" className="size-full object-contain" height={32} src={`${import.meta.env.BASE_URL}${logo}`} width={40} />
+                                        </span>
+                                        <span className="min-w-0 break-words">{label}<span className="sr-only"> (tab baharu)</span></span>
+                                    </a>
+                                ))}
+                            </nav>
+                        </WallPanel>
+                    </div>
 
-                    <WallPanel className="xl:col-span-4" title="Hasil & Belanja (SKB)">
-                        <div className="grid min-h-44 grid-cols-2 divide-x divide-cyan-950 light:divide-slate-300"><div className="p-4"><p className="text-[8px] uppercase text-slate-600 light:text-slate-500">Hasil tahun ini</p><p className="mt-2 text-lg font-bold text-slate-100 light:text-slate-900">RM 314.58 <span className="text-[9px] text-slate-500 light:text-slate-600">juta</span></p><svg className="mt-4 h-14 w-full" viewBox="0 0 180 55" preserveAspectRatio="none"><path d="M0 45 L20 38 L40 43 L60 28 L80 32 L100 18 L120 24 L140 10 L160 16 L180 5" fill="none" stroke="#22c55e" strokeWidth="2" /></svg></div><div className="p-4"><p className="text-[8px] uppercase text-slate-600 light:text-slate-500">Belanja tahun ini</p><p className="mt-2 text-lg font-bold text-slate-100 light:text-slate-900">RM 268.37 <span className="text-[9px] text-slate-500 light:text-slate-600">juta</span></p><svg className="mt-4 h-14 w-full" viewBox="0 0 180 55" preserveAspectRatio="none"><path d="M0 42 L20 46 L40 32 L60 38 L80 22 L100 28 L120 13 L140 19 L160 8 L180 12" fill="none" stroke="#38bdf8" strokeWidth="2" /></svg></div></div>
-                    </WallPanel>
+                    {canViewFinance && (
+                        <div className="grid min-w-0 xl:col-span-4 [&>section]:flex [&>section]:flex-col [&>section>div]:flex [&>section>div]:flex-1 [&>section>div]:flex-col [&>section>div]:justify-between">
+                            <SkbPanel compact />
+                        </div>
+                    )}
                 </div>
 
                 <footer className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-950 light:border-slate-300 bg-[#08182a] light:bg-white px-4 py-2 text-[8px] uppercase tracking-wider text-slate-600 light:text-slate-500"><span>Pusat Kawalan Bandar Pintar MBDK</span><span className="flex items-center gap-4"><span className="text-emerald-400 light:text-emerald-700">● Normal</span><span className="text-amber-400 light:text-amber-700">● Amaran</span><span className="text-red-400 light:text-red-700">● Kritikal</span></span><span>Dikemas kini secara langsung</span></footer>

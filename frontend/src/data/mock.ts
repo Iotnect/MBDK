@@ -1,7 +1,7 @@
 import type { AlertRecord, IntegrationHealth, StatMetric } from '../types';
 
 export const cityStats: StatMetric[] = [
-    { label: 'Penduduk Klang', value: '1.18J', detail: 'Anggaran semasa', change: '+1.8%' },
+    { label: 'Penduduk Klang', value: '1.18 Juta', detail: 'Anggaran semasa', change: '+1.8%' },
     { label: 'Keluasan', value: '627 km²', detail: 'Kawasan pentadbiran' },
     { label: 'Aset dipantau', value: '2,134', detail: 'Daripada 14 sumber', change: '+32' },
     { label: 'Status bandar', value: 'Normal', detail: 'Dikemas kini 1 min lalu', tone: 'normal' },

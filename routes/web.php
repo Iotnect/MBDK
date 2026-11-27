@@ -1,7 +1,47 @@
 <?php
 
+use App\Http\Controllers\CctvController;
+use App\Http\Controllers\EisDashboardController;
+use App\Http\Controllers\FinancialEntryController;
+use App\Http\Controllers\SkbDashboardController;
+use App\Http\Controllers\StaffSessionController;
+use App\Http\Middleware\EnsureCctvAccess;
+use App\Http\Middleware\EnsureStaffSession;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::prefix('api/v1/cctv')->name('cctv.')->middleware(EnsureCctvAccess::class)
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+    ->group(function (): void {
+        Route::get('/', [CctvController::class, 'index'])->name('index');
+        Route::post('/{camera}', [CctvController::class, 'store'])->name('store');
+        Route::post('/{camera}/connect', [CctvController::class, 'connect'])->name('connect');
+        Route::delete('/{camera}', [CctvController::class, 'destroy'])->name('destroy');
+        Route::get('/{camera}/media', [CctvController::class, 'media'])->name('media');
+    });
+
+Route::prefix('api/v1/auth')->name('auth.')->group(function (): void {
+    Route::get('/session', [StaffSessionController::class, 'show'])->middleware('throttle:staff-session-read')->name('session.show');
+    Route::post('/session', [StaffSessionController::class, 'store'])->middleware('throttle:staff-login')->block(10, 5)->name('session.store');
+    Route::post('/verify', [StaffSessionController::class, 'verify'])->middleware('throttle:staff-verify')->block(10, 5)->name('session.verify');
+    Route::delete('/session', [StaffSessionController::class, 'destroy'])->middleware('throttle:staff-logout')->block(10, 5)->name('session.destroy');
+});
+
+Route::get('api/v1/eis/dashboard', EisDashboardController::class)
+    ->middleware(['auth', EnsureStaffSession::class, 'can:view-eis', 'throttle:eis-read'])->name('eis.dashboard');
+Route::post('api/v1/eis/refresh', [EisDashboardController::class, 'refresh'])
+    ->middleware(['auth', EnsureStaffSession::class, 'can:view-eis', 'throttle:eis-refresh'])->name('eis.refresh');
+
+Route::get('api/v1/skb/{dataset}', SkbDashboardController::class)
+    ->where('dataset', '[a-z-]+')->middleware(['auth', EnsureStaffSession::class, 'can:view-skb', 'throttle:skb-read'])->name('skb.dataset');
+
+Route::get('api/v1/finance/entries', [FinancialEntryController::class, 'index'])
+    ->middleware(['auth', EnsureStaffSession::class, 'can:view-skb', 'throttle:finance-read'])->name('finance.entries.index');
+Route::post('api/v1/finance/entries', [FinancialEntryController::class, 'store'])
+    ->middleware(['auth', EnsureStaffSession::class, 'can:write-finance', 'throttle:finance-write'])->name('finance.entries.store');

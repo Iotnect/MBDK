@@ -44,3 +44,16 @@ export function ZoneBarChart() {
         </ResponsiveContainer>
     );
 }
+
+export function CompoundMonthChart({ data }: { data: Array<{ month: number; issued: number; paid: number | null }> }) {
+    return <ResponsiveContainer height={180} width="100%">
+        <BarChart data={data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+            <CartesianGrid stroke="#66758c" strokeDasharray="3 3" vertical={false} />
+            <XAxis axisLine={false} dataKey="month" fontSize={11} stroke="#8b99ad" tickLine={false} />
+            <YAxis axisLine={false} fontSize={11} stroke="#8b99ad" tickLine={false} />
+            <Tooltip contentStyle={tooltipStyle} />
+            <Bar dataKey="issued" fill="#27b8ff" name="Dikeluarkan" />
+            <Bar dataKey="paid" fill="#28d7a1" name="Dibayar" />
+        </BarChart>
+    </ResponsiveContainer>;
+}

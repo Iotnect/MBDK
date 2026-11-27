@@ -26,7 +26,7 @@ import {
     TrafficCone,
     X,
 } from 'lucide-react';
-import { useAuth } from '../auth';
+import { canAccessModule, isDemoAuth, useAuth } from '../auth';
 
 const crestUrl = `${import.meta.env.BASE_URL}mbdk-crest.png`;
 import type { UserRole } from '../types';
@@ -36,6 +36,7 @@ const roleNames: Record<UserRole, string> = {
     management: 'Pengurusan Atasan',
     enforcement: 'Pegawai Penguat Kuasa',
     it: 'Jabatan Teknologi Maklumat',
+    superadmin: 'Superadmin Demo',
 };
 
 const navItems = [
@@ -47,14 +48,15 @@ const navItems = [
     { label: 'Pengurusan Bencana', path: '/disaster', icon: Siren, roles: ['enforcement', 'it'] },
     { label: 'Perancangan Bandar & GIS', path: '/gis', icon: Map, roles: ['enforcement', 'it'] },
     { label: 'Parkir Awam', path: '/parking', icon: ParkingCircle, roles: ['enforcement', 'it'] },
-    { label: 'Aduan', path: '/complaints', icon: Activity, roles: ['management', 'enforcement', 'it'] },
+    { label: 'Aduan', path: '/complaints', icon: Activity, roles: ['management', 'enforcement', 'it'], hidden: true },
     { label: 'Fungsi Integrasi & AI', path: '/ai-analytics', icon: BrainCircuit, roles: ['enforcement', 'it'] },
     { label: 'Smart City', path: '/smart-city', icon: Sparkles, roles: ['management', 'enforcement', 'it'] },
     { label: 'Pentadbiran', path: '/admin', icon: Settings, roles: ['it'] },
 ] as const;
 
 export function AppShell({ children, title, subtitle }: { children: ReactNode; title: string; subtitle: string }) {
-    const { role, setRole, signOut } = useAuth();
+    const { role, setRole, signOut, user } = useAuth();
+    const [signOutError, setSignOutError] = useState('');
     const navigate = useNavigate();
     const location = useLocation();
     const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -88,11 +90,19 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
         }
     }
 
-    const visibleItems = navItems.filter((item) => (item.roles as readonly UserRole[]).includes(role));
+    const visibleItems = navItems.filter((item) => (
+        (!('hidden' in item && item.hidden) || (!isDemoAuth && role === 'superadmin'))
+        && canAccessModule(role, item.roles)
+    ));
 
-    function handleSignOut() {
-        signOut();
-        navigate('/login');
+    async function handleSignOut() {
+        setSignOutError('');
+        try {
+            await signOut();
+            navigate('/login');
+        } catch {
+            setSignOutError('Log keluar gagal. Sila cuba semula.');
+        }
     }
 
     function navigateWithPullEffect(path: string) {
@@ -230,20 +240,21 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
                             <p className="text-slate-600 light:text-slate-500">{clock.toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                         </div>
                         <button aria-label="Notifikasi" className="relative rounded-lg border border-slate-800 light:border-slate-300 p-2 text-slate-400 light:text-slate-600" type="button"><Bell size={16} /><span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-red-400" /></button>
-                        <select aria-label="Tukar persona demo" className="max-w-36 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-2 py-2 text-[10px] text-slate-300 light:text-slate-700" onChange={(event) => setRole(event.target.value as UserRole)} value={role}>
+                        {isDemoAuth && <select aria-label="Tukar persona demo" className="max-w-36 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-2 py-2 text-[10px] text-slate-300 light:text-slate-700" onChange={(event) => setRole(event.target.value as UserRole)} value={role}>
                             <option value="management">Pengurusan</option>
                             <option value="enforcement">Penguatkuasaan</option>
                             <option value="it">Pentadbir IT</option>
-                        </select>
+                        </select>}
                         <div className="hidden items-center gap-2 border-l border-slate-800 light:border-slate-300 pl-3 2xl:flex">
                             <div className="flex size-8 items-center justify-center rounded-full bg-cyan-500/15 text-xs font-bold text-cyan-300 light:text-cyan-700">AR</div>
-                            <div className="text-[10px]"><p className="font-semibold text-slate-200 light:text-slate-800">Ahmad Razak</p><p className="text-slate-600 light:text-slate-500">{roleNames[role]}</p></div>
+                            <div className="text-[10px]"><p className="font-semibold text-slate-200 light:text-slate-800">{user?.name ?? 'Ahmad Razak'}</p><p className="text-slate-600 light:text-slate-500">{roleNames[role]}</p></div>
                         </div>
                     </div>
                 </header>
+                {signOutError && <p className="p-3 text-sm text-red-300 light:text-red-700" role="alert">{signOutError}</p>}
                 <main className="p-4 md:p-6">{children}</main>
                 <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 light:border-slate-300 px-6 py-3 text-[9px] text-slate-600 light:text-slate-500">
-                    <span>Mockup demonstrasi · Data operasi sintetik · Peta berasaskan OpenStreetMap</span>
+                    <span>{isDemoAuth ? 'Mockup demonstrasi · Data operasi sintetik' : 'Paparan gabungan · Rujuk sumber dan tempoh data pada setiap panel'} · Peta berasaskan OpenStreetMap</span>
                     <span className="flex items-center gap-1"><ShieldCheck size={11} />URS MBDK/SEL/ET/URS/01</span>
                 </footer>
             </div>

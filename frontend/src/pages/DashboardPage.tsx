@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { CctvVideo } from '../components/CctvVideo';
 import { AppShell } from '../components/AppShell';
 import { MapVisual } from '../components/MapVisual';
-import { TrendChart, ZoneBarChart } from '../components/Charts';
+import { TrendChart } from '../components/Charts';
+import { EisPanel } from '../components/EisPanel';
+import { SkbPanel } from '../components/SkbPanel';
 import { MetricCard, Panel, SourceFooter, StatusBadge } from '../components/ui';
 import { alerts, cameraFeeds, cityStats, integrations } from '../data/mock';
 
@@ -39,7 +41,8 @@ export function DashboardPage() {
 
                 <div className="grid gap-4 xl:grid-cols-3">
                     <Panel className="xl:col-span-2" eyebrow="6 bulan" title="Trend trafik dan aduan"><div className="p-2"><TrendChart /></div><SourceFooter source="Waze · SISPAA · data agregat" /></Panel>
-                    <Panel eyebrow="Mengikut zon" title="Kompaun dikeluarkan"><div className="p-2"><ZoneBarChart /></div><SourceFooter source="eKompaun · agregat" /></Panel>
+                    <EisPanel />
+                    <SkbPanel compact />
                 </div>
 
                 <div className="grid gap-4 xl:grid-cols-[1.2fr_.8fr]">

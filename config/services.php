@@ -2,6 +2,13 @@
 
 return [
 
+    'eis' => [
+        'enabled' => env('EIS_ENABLED', false),
+        'secret_key' => env('EIS_SECRET_KEY'),
+        'council_id' => env('EIS_COUNCIL_ID', 'MPK'),
+        'ref_source' => env('EIS_REF_SOURCE', 'K'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

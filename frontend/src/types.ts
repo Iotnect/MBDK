@@ -1,4 +1,4 @@
-export type UserRole = 'public' | 'management' | 'enforcement' | 'it';
+export type UserRole = 'public' | 'management' | 'enforcement' | 'it' | 'superadmin';
 
 export type Severity = 'critical' | 'warning' | 'normal' | 'info' | 'offline';
 

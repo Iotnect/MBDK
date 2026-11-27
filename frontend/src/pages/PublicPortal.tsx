@@ -40,10 +40,17 @@ export function PublicPortal() {
                                 <a className="flex items-center gap-2 px-3 py-3 text-xs font-semibold text-civic-700" href="#monitoring">Pemantauan Awam <ArrowRight size={14} /></a>
                             </div>
                             <div className="mt-6 flex flex-wrap gap-4 text-[11px] text-slate-500"><span className="flex items-center gap-1.5"><CloudSun size={14} className="text-amber-500" />28°C · Klang</span><span className="flex items-center gap-1.5"><ShieldCheck size={14} className="text-emerald-600" />208 kamera dipantau aktif</span></div>
+                            <div className="mt-7 flex justify-end">
+                                <Link className="flex min-h-14 w-full cursor-pointer items-center gap-4 rounded-xl border border-civic-700 bg-white px-5 py-4 text-civic-700 shadow-sm hover:bg-red-50 active:bg-red-100 focus-visible:outline-civic-700 sm:max-w-sm" to="/peta-interaktif">
+                                    <MapPinned size={24} aria-hidden="true" />
+                                    <span className="flex-1 text-sm font-bold">Lihat Peta Interaktif</span>
+                                    <ArrowRight size={18} aria-hidden="true" />
+                                </Link>
+                            </div>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             {[
-                                ['1.18J', 'Penduduk Klang'],
+                                ['1.18 Juta', 'Penduduk Klang'],
                                 ['#12', 'Kedudukan bandar'],
                                 ['627', 'Keluasan km²'],
                                 ['2024', 'Taraf Diraja'],

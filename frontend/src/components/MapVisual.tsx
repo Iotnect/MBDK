@@ -8,6 +8,21 @@ import './MapVisual.css';
 type Kind = 'boundary' | 'road' | 'water' | 'place';
 type MapFeature = Feature<Geometry, { kind: Kind; name: string; highway?: string; place?: string; osm_id: string }>;
 type MapData = FeatureCollection<Geometry, MapFeature['properties']> & { snapshot: string };
+type MapPalette = Record<'boundary' | 'land' | 'water' | 'majorRoad' | 'minorRoad' | 'place' | 'selection', string> & { landOpacity: number };
+
+function readPalette(element: HTMLElement): MapPalette {
+    const css = getComputedStyle(element);
+    const color = (name: string) => css.getPropertyValue(`--map-${name}`).trim();
+    return { boundary: color('boundary'), land: color('land'), water: color('water'), majorRoad: color('major-road'), minorRoad: color('minor-road'), place: color('place'), selection: color('selection'), landOpacity: Number(color('land-opacity')) };
+}
+
+function featureStyle(kind: Kind, palette: MapPalette, highway = ''): L.PathOptions {
+    if (kind === 'boundary') { return { color: palette.boundary, weight: 1.5, dashArray: '6 5', fillColor: palette.land, fillOpacity: palette.landOpacity }; }
+    if (kind === 'water') { return { color: palette.water, weight: 2.5, opacity: 0.9 }; }
+    if (kind === 'place') { return { color: palette.place, fillColor: palette.place, fillOpacity: 1, weight: 1 }; }
+    const major = /^(motorway|trunk|primary)/.test(highway);
+    return { color: major ? palette.majorRoad : palette.minorRoad, weight: major ? 2.2 : 0.8, opacity: major ? 0.95 : 0.65 };
+}
 let cachedData: Promise<MapData> | undefined;
 
 function loadData() {
@@ -26,11 +41,11 @@ function textNode(text: string) {
     return node;
 }
 
-export function MapVisual({ compact = false, focusRoad, focusRequest = 0 }: { compact?: boolean; focusRoad?: string; focusRequest?: number }) {
+export function MapVisual({ compact = false, focusRoad, focusRequest = 0, publicView = false, fullScreen = false, onMapReady }: { compact?: boolean; focusRoad?: string; focusRequest?: number; publicView?: boolean; fullScreen?: boolean; onMapReady?: (map: L.Map) => void }) {
     const container = useRef<HTMLDivElement>(null);
     const mapRef = useRef<L.Map | null>(null);
     const layersRef = useRef<Partial<Record<Kind, L.GeoJSON>>>({});
-    const selectionRef = useRef<L.Layer | null>(null);
+    const selectionRef = useRef<L.GeoJSON | L.CircleMarker | null>(null);
     const boundaryRef = useRef<L.LatLngBounds | null>(null);
     const [data, setData] = useState<MapData>();
     const [error, setError] = useState(false);
@@ -39,12 +54,29 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0 }: { co
     const [message, setMessage] = useState('');
     const [layerMenu, setLayerMenu] = useState(false);
     const [visible, setVisible] = useState<Record<Kind, boolean>>({ boundary: true, road: true, water: true, place: true });
+    const [basemapEnabled, setBasemapEnabled] = useState(true);
+    const [basemapLoaded, setBasemapLoaded] = useState(false);
+    const [basemapError, setBasemapError] = useState(false);
 
     useEffect(() => {
         if (!container.current) { return; }
         let active = true;
-        const map = L.map(container.current, { zoomControl: false, preferCanvas: true, minZoom: 9, maxZoom: 18, zoomSnap: 0.25, scrollWheelZoom: false });
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const map = L.map(container.current, { zoomControl: false, preferCanvas: true, minZoom: 9, maxZoom: 18, zoomSnap: 0.25, scrollWheelZoom: true, zoomAnimation: !reduceMotion, fadeAnimation: !reduceMotion, markerZoomAnimation: !reduceMotion });
         mapRef.current = map;
+        const mapElement = container.current;
+        const mapWrapper = mapElement.parentElement!;
+        const zoomFromOverlay = (event: WheelEvent) => {
+            if (event.target instanceof Node && mapElement.contains(event.target)) { return; }
+            event.preventDefault();
+            mapElement.dispatchEvent(new WheelEvent('wheel', {
+                bubbles: true, cancelable: true,
+                clientX: event.clientX, clientY: event.clientY,
+                deltaX: event.deltaX, deltaY: event.deltaY, deltaZ: event.deltaZ, deltaMode: event.deltaMode,
+                ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey,
+            }));
+        };
+        mapWrapper.addEventListener('wheel', zoomFromOverlay, { passive: false });
         map.setView([3.045, 101.445], 11);
         L.control.zoom({ position: 'topright' }).addTo(map);
         L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
@@ -54,15 +86,11 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0 }: { co
         observer.observe(container.current);
         loadData().then((dataset) => {
             if (!active) { return; }
+            const palette = readPalette(container.current!);
             for (const kind of ['boundary', 'water', 'road', 'place'] as const) {
                 const layer = L.geoJSON(dataset.features.filter((feature) => feature.properties.kind === kind), {
-                    style: (feature) => {
-                        if (kind === 'boundary') { return { color: '#2ab6b4', weight: 1.5, dashArray: '6 5', fillColor: '#2b7970', fillOpacity: 0.07 }; }
-                        if (kind === 'water') { return { color: '#258ac0', weight: 2.5, opacity: 0.8 }; }
-                        const major = /^(motorway|trunk|primary)/.test(feature?.properties.highway ?? '');
-                        return { color: major ? '#a8946c' : '#64819a', weight: major ? 2.2 : 0.8, opacity: major ? 0.9 : 0.5 };
-                    },
-                    pointToLayer: (_feature, latlng) => L.circleMarker(latlng, { radius: 3, color: '#39bbc9', fillOpacity: 1, weight: 1 }),
+                    style: (feature) => ({ ...featureStyle(kind, palette, feature?.properties.highway), ...(kind === 'boundary' && publicView ? { weight: 4, dashArray: '12 9' } : {}) }),
+                    pointToLayer: (_feature, latlng) => L.circleMarker(latlng, { radius: 3, ...featureStyle('place', palette) }),
                     onEachFeature: (feature, featureLayer) => {
                         const props = feature.properties;
                         featureLayer.bindPopup(() => {
@@ -102,25 +130,51 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0 }: { co
             };
             map.on('zoomend moveend overlayadd', updateLabels);
             updateLabels();
+            onMapReady?.(map);
             setData(dataset);
         }).catch(() => { if (active) { setError(true); } });
         return () => {
             active = false;
+            mapWrapper.removeEventListener('wheel', zoomFromOverlay);
             observer.disconnect();
             map.remove();
             mapRef.current = null;
             layersRef.current = {};
             selectionRef.current = null;
         };
-    }, [attempt]);
+    }, [attempt, publicView, fullScreen, onMapReady]);
+
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!map || !data || !basemapEnabled || basemapError) { return; }
+        const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            className: 'klang-osm-tile',
+            updateWhenIdle: true,
+            keepBuffer: 1,
+        });
+        tiles.on('load', () => setBasemapLoaded(true));
+        tiles.on('tileerror', () => { setBasemapError(true); setBasemapLoaded(false); });
+        tiles.addTo(map);
+        return () => { tiles.remove(); tiles.off(); setBasemapLoaded(false); };
+    }, [data, basemapEnabled, basemapError, attempt]);
+
+    useEffect(() => {
+        if (!container.current) { return; }
+        const palette = readPalette(container.current);
+        for (const kind of ['boundary', 'water', 'road', 'place'] as const) {
+            layersRef.current[kind]?.setStyle((feature) => ({ ...featureStyle(kind, palette, feature?.properties.highway), ...(kind === 'boundary' && publicView ? { weight: 4, dashArray: '12 9' } : {}) }));
+        }
+    }, [basemapLoaded, publicView]);
 
     function selectFeatures(features: MapFeature[]) {
         const map = mapRef.current;
         if (!map || !features.length) { return; }
         if (selectionRef.current) { map.removeLayer(selectionRef.current); }
+        const color = readPalette(container.current!).selection;
         const selection = L.geoJSON(features, {
-            style: { color: '#22d3ee', weight: 5, opacity: 1, fillOpacity: 0.1 },
-            pointToLayer: (_feature, latlng) => L.circleMarker(latlng, { radius: 8, color: '#22d3ee' }),
+            style: { color, fillColor: color, weight: 5, opacity: 1, fillOpacity: 0.1 },
+            pointToLayer: (_feature, latlng) => L.circleMarker(latlng, { radius: 8, color }),
         }).addTo(map);
         selection.bindPopup(textNode(`${features[0].properties.name} · Data OSM, bukan status trafik`));
         selectionRef.current = selection;
@@ -157,7 +211,7 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0 }: { co
             const point = L.latLng(Number(coordinates[1]), Number(coordinates[2]));
             if (!boundaryRef.current?.contains(point)) { setMessage('Koordinat di luar liputan peta Klang.'); return; }
             if (selectionRef.current) { mapRef.current.removeLayer(selectionRef.current); }
-            selectionRef.current = L.circleMarker(point, { radius: 8, color: '#22d3ee' }).addTo(mapRef.current).bindPopup(textNode(query)).openPopup();
+            selectionRef.current = L.circleMarker(point, { radius: 8, color: readPalette(container.current!).selection }).addTo(mapRef.current).bindPopup(textNode(query)).openPopup();
             mapRef.current.setView(point, 15);
             setMessage(`Koordinat: ${query}`);
             setQuery('');
@@ -178,12 +232,14 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0 }: { co
     }
 
     return (
-        <div className={`klang-map relative isolate min-w-0 ${compact ? 'h-72' : 'h-[420px] sm:h-[480px]'}`}>
-            <div aria-label="Peta interaktif daerah Klang" className="absolute inset-0" ref={container} />
+        <div className={`klang-map ${publicView ? 'klang-map--public' : 'klang-map--operations'} ${basemapLoaded ? 'has-osm-tiles' : ''} relative isolate min-w-0 ${fullScreen ? 'h-full min-h-80' : compact ? 'h-72' : 'h-[420px] sm:h-[480px]'}`}>
+            <div aria-label={publicView ? 'Peta interaktif awam daerah Klang' : 'Peta interaktif daerah Klang'} className="absolute inset-0" ref={container} />
             <div className="map-search absolute left-3 top-3 z-[500] w-[min(280px,calc(100%-72px))]">
                 <form className="map-surface flex items-center gap-2 rounded-lg p-2" onSubmit={(event) => { event.preventDefault(); submitSearch(); }}>
                     <Search size={14} className="shrink-0" />
-                    <input aria-label="Cari lokasi atau koordinat pada peta" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-xs outline-none" disabled={!data} onChange={(event) => { setQuery(event.target.value); setMessage(''); }} placeholder="Cari jalan, tempat atau koordinat" value={query} />
+                    <label className="sr-only" htmlFor={publicView ? 'public-map-search' : undefined}>Cari lokasi atau koordinat pada peta</label>
+                    <input aria-label="Cari lokasi atau koordinat pada peta" id={publicView ? 'public-map-search' : undefined} autoComplete="off" className="min-w-0 flex-1 bg-transparent text-xs" disabled={!data} onChange={(event) => { setQuery(event.target.value); setMessage(''); }} placeholder="Cari jalan, tempat atau koordinat" value={query} />
+                    <button aria-label="Cari pada peta" disabled={!data || !query.trim()} type="submit"><Search size={16} aria-hidden="true" /></button>
                     {query && <button aria-label="Kosongkan carian" onClick={() => setQuery('')} type="button"><X size={14} /></button>}
                 </form>
                 {query.trim().length >= 2 && results.length > 0 && <ul className="map-surface mt-1 overflow-hidden rounded-lg">{results.map((result) => <li key={result.name}><button className="w-full px-3 py-2 text-left text-xs hover:bg-cyan-500/15" onClick={() => selectFeatures(result.features)} type="button">{result.name}</button></li>)}</ul>}
@@ -191,9 +247,10 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0 }: { co
             <div className="absolute bottom-12 left-3 z-[500] flex items-end gap-2">
                 <button aria-label="Pilih lapisan peta" aria-expanded={layerMenu} className="map-surface rounded-lg p-2.5" onClick={() => setLayerMenu(!layerMenu)} type="button"><Layers3 size={16} /></button>
                 <button aria-label="Papar seluruh daerah Klang" className="map-surface rounded-lg p-2.5" onClick={() => { if (boundaryRef.current) { mapRef.current?.fitBounds(boundaryRef.current, { padding: [20, 30] }); } if (selectionRef.current) { mapRef.current?.removeLayer(selectionRef.current); selectionRef.current = null; } setMessage(''); setQuery(''); }} type="button"><LocateFixed size={16} /></button>
-                {layerMenu && <fieldset className="map-surface absolute bottom-12 left-0 w-48 rounded-lg p-3"><legend className="sr-only">Lapisan peta</legend>{([['boundary', 'Sempadan daerah'], ['road', 'Rangkaian jalan'], ['water', 'Sungai / terusan'], ['place', 'Nama tempat']] as const).map(([kind, label]) => <label className="flex items-center gap-2 py-1 text-xs" key={kind}><input checked={visible[kind]} disabled={!data} onChange={() => toggleLayer(kind)} type="checkbox" />{label}</label>)}</fieldset>}
+                {layerMenu && <fieldset className="map-surface absolute bottom-12 left-0 w-56 rounded-lg p-3" onKeyDown={(event) => { if (event.key === 'Escape') { setLayerMenu(false); } }}><legend className="sr-only">Lapisan peta</legend><label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs"><input checked={basemapEnabled && !basemapError} disabled={!data} onChange={(event) => { setBasemapEnabled(event.target.checked); setBasemapError(false); }} type="checkbox" />Peta asas OSM berwarna</label>{([['boundary', 'Sempadan daerah'], ['road', 'Rangkaian jalan'], ['water', 'Sungai / terusan'], ['place', 'Nama tempat']] as const).map(([kind, label]) => <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs" key={kind}><input checked={visible[kind]} disabled={!data} onChange={() => toggleLayer(kind)} type="checkbox" />{label}</label>)}</fieldset>}
             </div>
-            <div className="map-surface absolute bottom-12 right-3 z-[400] hidden rounded-lg px-3 py-2 text-[10px] sm:block"><p className="font-semibold">Daerah Klang · OSM</p><p className="mt-1 opacity-70">Warna jalan bukan status trafik</p><p className="mt-1 opacity-70">{data ? `Snapshot ${data.snapshot.slice(0, 10)}` : 'Memuatkan data…'}</p></div>
+            <div className="map-surface absolute bottom-12 right-3 z-[400] hidden rounded-lg px-3 py-2 text-[10px] sm:block"><p className="font-semibold">{publicView ? 'Peta Awam' : 'Peta Operasi'} · Daerah Klang</p><p className="mt-1">Warna jalan bukan status trafik</p><p className="mt-1">{data ? `Data geografi ${data.snapshot.slice(0, 10)}` : 'Memuatkan data…'}</p></div>
+            {basemapError && data && !layerMenu && <div className="map-surface absolute inset-x-3 top-28 z-[480] max-w-sm rounded-lg p-3 text-xs" role="note" aria-live="polite"><p>Peta asas OSM tidak dapat dimuatkan. Peta tempatan masih boleh digunakan.</p><button className="mt-2 rounded border px-3 py-2" onClick={() => { setBasemapError(false); setBasemapEnabled(true); }} type="button">Muat semula peta asas</button></div>}
             {message && <p className="map-surface absolute left-3 top-16 z-[490] max-w-[calc(100%-24px)] rounded-lg px-3 py-2 text-xs" role="status">{message}</p>}
             {!data && <div className="map-surface absolute inset-x-6 top-1/2 z-[600] mx-auto max-w-sm rounded-xl p-4 text-center text-xs" role={error ? 'alert' : 'status'}>{error ? <><p>Data peta tidak dapat dimuatkan.</p><button className="mt-3 rounded border border-cyan-500 px-3 py-2" onClick={() => { setError(false); setAttempt(attempt + 1); }} type="button">Cuba semula</button></> : 'Memuatkan peta daerah Klang…'}</div>}
         </div>

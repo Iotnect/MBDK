@@ -22,18 +22,25 @@ import {
     Zap,
 } from 'lucide-react';
 import { CctvVideo } from '../components/CctvVideo';
+import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { AppShell } from '../components/AppShell';
 import { MapVisual } from '../components/MapVisual';
 import { Panel, SourceFooter, StatusBadge } from '../components/ui';
 import { alerts, cameraFeeds, parkingZones } from '../data/mock';
 
 export function CctvPage() {
+    const localAvailable = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+    const [view, setView] = useState<'local' | 'demo'>(localAvailable ? 'local' : 'demo');
     const [selectedCamera, setSelectedCamera] = useState<{ index: number; name: string } | null>(null);
     const [grid, setGrid] = useState('4x4');
 
     return (
         <AppShell subtitle="Integrasi DSS Pro dan CCTV SUK Selangor" title="Pemantauan CCTV & Amaran AI">
             <div className="flex flex-col gap-4">
+                {localAvailable && <div aria-label="Sumber paparan CCTV" className="flex flex-wrap gap-2">
+                    {([['local', 'Krematorium · Local'], ['demo', 'Paparan demo']] as const).map(([value, label]) => <button aria-pressed={view === value} className={`min-h-11 cursor-pointer rounded-lg border px-4 py-2 text-xs font-semibold ${view === value ? 'border-cyan-600 bg-cyan-700 text-white' : 'border-slate-600 text-slate-300 hover:bg-slate-800 light:border-slate-300 light:text-slate-700 light:hover:bg-slate-100'}`} key={value} onClick={() => { setView(value); setSelectedCamera(null); }} type="button">{label}</button>)}
+                </div>}
+                {view === 'local' ? <LocalCctvPanel /> : <>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex gap-2"><label className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2"><Search size={14} className="text-slate-500 light:text-slate-600" /><input aria-label="Cari kamera" className="w-40 bg-transparent text-[11px] text-white light:text-slate-900 outline-none placeholder:text-slate-600 light:text-slate-500" placeholder="Cari lokasi / kamera" /></label><select className="rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] text-slate-300 light:text-slate-700"><option>Semua sumber</option><option>DSS Pro</option><option>SUK Selangor</option></select></div>
                     <div className="flex items-center gap-2"><StatusBadge tone="normal">208 aktif</StatusBadge><StatusBadge tone="critical">3 amaran AI</StatusBadge><select aria-label="Saiz grid" className="rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] text-slate-300 light:text-slate-700" onChange={(event) => setGrid(event.target.value)} value={grid}><option>2x2</option><option>3x3</option><option>4x4</option><option>8x8</option></select></div>
@@ -52,6 +59,7 @@ export function CctvPage() {
                 <Panel eyebrow="Amaran AI" title="Pengesanan terkini">
                     <div className="grid gap-3 p-3 md:grid-cols-3">{alerts.map((alert) => <article className="rounded-lg border border-slate-700 light:border-slate-300 bg-slate-950/30 light:bg-slate-100/30 p-4" key={alert.id}><div className="flex items-center justify-between"><StatusBadge tone={alert.severity}>{alert.status}</StatusBadge><span className="text-[9px] text-slate-600 light:text-slate-500">{alert.observedAt}</span></div><p className="mt-3 text-xs font-semibold text-slate-200 light:text-slate-800">{alert.title}</p><p className="mt-2 text-[10px] leading-5 text-slate-500 light:text-slate-600">{alert.location} · {alert.source}</p><button className="mt-3 flex items-center gap-1 text-[10px] font-semibold text-cyan-300 light:text-cyan-700" type="button">Semak amaran <ChevronRight size={12} /></button></article>)}</div>
                 </Panel>
+                </>}
             </div>
 
             {selectedCamera && <div aria-label="Paparan penuh CCTV" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-5" role="dialog"><div className="w-full max-w-5xl overflow-hidden rounded-xl border border-slate-700 light:border-slate-300 bg-ink-900"><header className="flex items-center justify-between border-b border-slate-700 light:border-slate-300 px-4 py-3"><div><p className="text-sm font-semibold text-white light:text-slate-900">{selectedCamera.name} · Paparan penuh</p><p className="mt-1 text-[10px] text-slate-500 light:text-slate-600">SIMULASI · DSS Pro · 1080p</p></div><button aria-label="Tutup paparan" onClick={() => setSelectedCamera(null)} type="button"><X size={20} /></button></header><div className="relative aspect-video"><CctvVideo index={selectedCamera.index} name={selectedCamera.name} /></div><div className="flex flex-wrap items-center gap-3 p-4"><StatusBadge tone="normal">LIVE · DEMO</StatusBadge><button className="rounded-lg border border-slate-700 light:border-slate-300 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button">Tanda peristiwa</button><div className="ml-auto text-[10px] text-slate-500 light:text-slate-600">Latensi simulasi: 1.2s</div></div></div></div>}

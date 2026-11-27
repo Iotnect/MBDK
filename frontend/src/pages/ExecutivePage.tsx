@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { SkbPanel } from '../components/SkbPanel';
 import { Download, FileInput, Filter, Save, UsersRound } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { EisPanel } from '../components/EisPanel';
 import { TrendChart, ZoneBarChart } from '../components/Charts';
 import { MetricCard, Panel, SourceFooter, StatusBadge } from '../components/ui';
 import { executiveTabs } from '../data/mock';
@@ -13,7 +16,7 @@ const tabMetrics: Record<string, Array<{ label: string; value: string; detail: s
         { label: 'Penduduk bandar', value: '86.9%', detail: 'Taburan urban' },
     ],
     'Low Carbon City': [
-        { label: 'Sisa dikitar semula', value: '342 t', detail: 'Tahun semasa', change: '+8.4%' },
+        { label: 'Sisa dikitar semula', value: '342 tan', detail: 'Tahun semasa', change: '+8.4%' },
         { label: 'Penjimatan tenaga', value: '24.5%', detail: 'Bangunan MBDK', change: '+3.1%' },
         { label: 'Kawasan hijau', value: '18.2%', detail: 'Daripada keluasan bandar' },
         { label: 'Pengecas EV', value: '47', detail: 'Lokasi aktif', change: '+12' },
@@ -36,16 +39,11 @@ const tabMetrics: Record<string, Array<{ label: string; value: string; detail: s
         { label: 'Dalam tindakan', value: '618', detail: '12.8% keseluruhan' },
         { label: 'Melebihi SLA', value: '106', detail: 'Memerlukan perhatian' },
     ],
-    'Hasil & Belanja': [
-        { label: 'Sasaran hasil', value: 'RM 307.4J', detail: 'Tahun semasa' },
-        { label: 'Hasil sebenar', value: 'RM 305.5J', detail: '99.4% sasaran' },
-        { label: 'Perbelanjaan', value: 'RM 195.2J', detail: 'Operasi semasa' },
-        { label: 'Baki peruntukan', value: 'RM 179.1J', detail: 'Sehingga bulan ini' },
-    ],
 };
 
 export function ExecutivePage() {
-    const [tab, setTab] = useState(executiveTabs[0]);
+    const [params] = useSearchParams();
+    const [tab, setTab] = useState(params.get('tab') === 'finance' ? 'Hasil & Belanja' : executiveTabs[0]);
     const [entryOpen, setEntryOpen] = useState(false);
 
     return (
@@ -55,9 +53,10 @@ export function ExecutivePage() {
                     <div className="flex min-w-0 gap-2 overflow-x-auto pb-1">
                         {executiveTabs.map((item) => <button className={`shrink-0 rounded-lg px-3 py-2 text-[10px] font-semibold ${tab === item ? 'bg-blue-600 text-white' : 'border border-slate-700 light:border-slate-300 bg-ink-800 text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900'}`} key={item} onClick={() => setTab(item)} type="button">{item}</button>)}
                     </div>
-                    <div className="flex gap-2"><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><Filter size={13} />2026 · Semua zon</button><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><Download size={13} />Eksport</button><button className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white" onClick={() => setEntryOpen((value) => !value)} type="button"><FileInput size={13} />Key-in</button></div>
+                    {tab !== 'Hasil & Belanja' && <div className="flex gap-2"><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><Filter size={13} />2026 · Semua zon</button><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><Download size={13} />Eksport</button><button className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white" onClick={() => setEntryOpen((value) => !value)} type="button"><FileInput size={13} />Key-in</button></div>}
                 </div>
 
+                {tab === 'Hasil & Belanja' ? <SkbPanel /> : <>
                 <div className="flex items-center justify-between rounded-lg border border-cyan-500/20 bg-cyan-500/5 px-4 py-2"><p className="text-[10px] text-cyan-200 light:text-cyan-700">Sumber gabungan: data rasmi, integrasi dan rekod manual berkelulusan.</p><StatusBadge tone="info">Auto-refresh</StatusBadge></div>
 
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{tabMetrics[tab].map((metric) => <MetricCard key={metric.label} metric={metric} />)}</div>
@@ -79,13 +78,16 @@ export function ExecutivePage() {
                     <Panel eyebrow="Pecahan" title={tab === 'Populasi Penduduk' ? 'Mengikut umur & jantina' : 'Mengikut zon'}><div className="p-2"><ZoneBarChart /></div><SourceFooter /></Panel>
                 </div>
 
-                <Panel action={<UsersRound size={15} className="text-slate-500 light:text-slate-600" />} eyebrow="Sorotan eksekutif" title="Rumusan untuk tindakan pengurusan">
+                </>}
+                {tab !== 'Hasil & Belanja' && <EisPanel />}
+
+                {tab !== 'Hasil & Belanja' && <Panel action={<UsersRound size={15} className="text-slate-500 light:text-slate-600" />} eyebrow="Sorotan eksekutif" title="Rumusan untuk tindakan pengurusan">
                     <div className="grid gap-3 p-4 md:grid-cols-3">
                         <article className="rounded-lg border border-slate-700 light:border-slate-300 bg-slate-950/30 light:bg-slate-100/30 p-4"><StatusBadge tone="normal">Positif</StatusBadge><p className="mt-3 text-xs font-semibold text-slate-200 light:text-slate-800">Prestasi bandar stabil</p><p className="mt-2 text-[11px] leading-5 text-slate-500 light:text-slate-600">Sebahagian besar indikator utama kekal dalam julat sasaran suku tahunan.</p></article>
                         <article className="rounded-lg border border-slate-700 light:border-slate-300 bg-slate-950/30 light:bg-slate-100/30 p-4"><StatusBadge tone="warning">Pantau</StatusBadge><p className="mt-3 text-xs font-semibold text-slate-200 light:text-slate-800">Kesesakan waktu puncak</p><p className="mt-2 text-[11px] leading-5 text-slate-500 light:text-slate-600">Tiga koridor utama menunjukkan kenaikan masa perjalanan melebihi 8%.</p></article>
                         <article className="rounded-lg border border-slate-700 light:border-slate-300 bg-slate-950/30 light:bg-slate-100/30 p-4"><StatusBadge tone="info">Ramalan</StatusBadge><p className="mt-3 text-xs font-semibold text-slate-200 light:text-slate-800">Permintaan kemudahan awam</p><p className="mt-2 text-[11px] leading-5 text-slate-500 light:text-slate-600">Pertumbuhan penduduk dijangka meningkatkan penggunaan parkir di zon pusat.</p></article>
                     </div>
-                </Panel>
+                </Panel>}
             </div>
         </AppShell>
     );

@@ -17,6 +17,15 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public function isDemoSuperadmin(): bool
+    {
+        $email = config('demo.superadmin_email');
+
+        return app()->environment('demo') && $this->role === 'superadmin'
+            && is_string($email) && $email !== ''
+            && strcasecmp($this->email, trim($email)) === 0;
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -26,6 +35,8 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'can_access_finance' => 'boolean',
             'password' => 'hashed',
         ];
     }

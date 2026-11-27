@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState } from 'react';
+import { Panel, SourceFooter, StatusBadge } from './ui';
+import { isDemoAuth, useAuth } from '../auth';
+import { eisDemo } from '../data/eisDemo';
+import { CompoundMonthChart } from './Charts';
+import { readStaffSession } from '../services/session';
+
+interface EisRow { type: string; department: string; month: number; year: number; count: number; amount?: string }
+interface EisData { year: number; paymentMonthsThrough: number; receivedAt: string; issued: EisRow[]; paid: EisRow[] }
+
+function totalCents(rows: EisRow[]): bigint {
+    return rows.reduce((total, row) => total + BigInt((row.amount ?? '0.00').replace('.', '')), 0n);
+}
+function formatCents(cents: bigint): string {
+    const absolute = cents < 0n ? -cents : cents;
+    return `RM ${cents < 0n ? '-' : ''}${(absolute / 100n).toLocaleString('ms-MY')}.${(absolute % 100n).toString().padStart(2, '0')}`;
+}
+const amount = (rows: EisRow[]) => formatCents(totalCents(rows));
+
+const buttonClass = 'min-h-11 cursor-pointer rounded-md border border-slate-500 px-3 py-2 text-xs text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:cursor-wait disabled:opacity-50 light:text-slate-900 light:hover:bg-slate-200';
+
+export function EisPanel({ year, cutoff, skbAmount }: { year?: number; cutoff?: string; skbAmount?: number | null } = {}) {
+    const demo = import.meta.env.VITE_EIS_DEMO === 'true';
+    const enabled = demo || (!isDemoAuth && import.meta.env.VITE_EIS_ENABLED === 'true');
+    const { signedIn, permissions, expireSession } = useAuth();
+    const canView = signedIn && permissions.includes('view-eis');
+    const [snapshot, setSnapshot] = useState<EisData | null>(null);
+    const [stale, setStale] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState('');
+    const requestRef = useRef<AbortController | null>(null);
+    const loadingRef = useRef(false);
+    const candidate = canView ? demo ? eisDemo : snapshot : null;
+    const data = candidate && (year === undefined || candidate.year === year) ? candidate : null;
+
+    async function load(refresh = false) {
+        requestRef.current?.abort();
+        const controller = new AbortController();
+        requestRef.current = controller;
+        const signal = controller.signal;
+        setBusy(true);
+        loadingRef.current = true;
+        setError('');
+        setMessage('');
+        try {
+            const session = refresh ? await readStaffSession(signal) : null;
+            if (signal.aborted) { return; }
+            const response = await fetch(refresh ? '/api/v1/eis/refresh' : `/api/v1/eis/dashboard${year === undefined ? '' : `?year=${year}`}`, {
+                method: refresh ? 'POST' : 'GET',
+                credentials: 'same-origin', headers: { Accept: 'application/json', ...(session ? { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': session.csrfToken } : {}) }, signal,
+                body: refresh ? JSON.stringify(year === undefined ? {} : { year }) : undefined,
+            });
+            if (response.status === 401) { expireSession(); return; }
+            if (!response.ok) {
+                if (response.status === 403) { setSnapshot(null); }
+                throw new Error(response.status === 403 ? 'Akses eKompaun tidak dibenarkan.' : response.status === 429 ? 'Penyegerakan terlalu kerap. Cuba semula selepas satu minit.' : 'Data eKompaun belum tersedia. Cuba semula atau hubungi pentadbir.');
+            }
+            const result = await response.json() as { data: EisData; meta: { degraded: boolean; freshness?: string; syncFailed?: boolean; syncPerformed?: boolean } };
+            if (!signal.aborted) {
+                setSnapshot(result.data); setStale(result.meta.freshness ? result.meta.freshness === 'stale' : result.meta.degraded);
+                if (result.meta.syncFailed) { setError('Penyegerakan sumber eKompaun gagal atau sedang berjalan. Snapshot terakhir dikekalkan.'); }
+                else if (refresh) { setMessage(result.meta.syncPerformed ? 'Data baharu berjaya ditarik daripada sumber eKompaun.' : 'Sumber telah disegerakkan dalam seminit terakhir. Snapshot terkini digunakan.'); }
+            }
+        } catch (cause) {
+            if (!signal?.aborted) { setError(cause instanceof Error ? cause.message : 'Sambungan eKompaun gagal.'); }
+        } finally {
+            if (!signal.aborted) { setBusy(false); loadingRef.current = false; }
+        }
+    }
+
+    useEffect(() => {
+        setSnapshot(null);
+        if (!canView || !enabled || demo) { return; }
+        void load();
+        const timer = setInterval(() => { if (!document.hidden && !loadingRef.current) { void load(); } }, 60_000);
+        return () => { requestRef.current?.abort(); clearInterval(timer); };
+    }, [canView, enabled, demo, year]);
+
+    if (!canView) { return null; }
+    const months = data ? Array.from({ length: Math.max(data.paymentMonthsThrough, ...data.issued.map((row) => row.month)) }, (_, index) => index + 1) : [];
+
+    return <Panel eyebrow="eKompaun EIS" title={data ? `Kompaun ${data.year}` : 'Kompaun dan bayaran'} action={<StatusBadge tone={!enabled ? 'offline' : demo ? 'info' : data ? stale || error ? 'warning' : 'normal' : 'info'}>{!enabled ? 'Belum disambung' : demo ? 'Demo' : data ? error ? 'Kemas kini gagal' : stale ? 'Data lama' : 'Snapshot terkini' : 'Akses terhad'}</StatusBadge>}>
+        <div className="flex flex-col gap-3 p-4 text-sm text-slate-300 light:text-slate-700" aria-busy={busy}>
+            {demo && <p className="text-xs font-semibold">Demo · data contoh sahaja · tiada e-mel dihantar</p>}
+            {demo && !data && <p>Tiada rekod demo eKompaun untuk tahun {year}. Rekod tahun lain tidak dipaparkan.</p>}
+            {year !== undefined && <p className="text-xs">eKompaun menggunakan agregat tahun {year}; tarikh liputan mengikut snapshot sumber.</p>}
+            {!enabled && <p>Integrasi eKompaun belum diaktifkan untuk paparan ini.</p>}
+            {error && <p role="alert">{error}</p>}
+            {message && <p role="status">{message}</p>}
+            {busy && <p role="status">Mendapatkan data eKompaun…</p>}
+            {data && <>
+                <p className="text-xs">{data.issued.reduce((total, row) => total + row.count, 0).toLocaleString('ms-MY')} kompaun dikeluarkan · {amount(data.paid)} bayaran diterima</p>
+                <CompoundMonthChart data={months.map((month) => ({ month, issued: data.issued.filter((row) => row.month === month).reduce((total, row) => total + row.count, 0), paid: month <= data.paymentMonthsThrough ? data.paid.filter((row) => row.month === month).reduce((total, row) => total + row.count, 0) : null }))} />
+                {stale && <p role="status">Kemas kini melebihi 2 jam. Paparan menggunakan snapshot terakhir yang berjaya.</p>}
+                <div className="max-h-72 overflow-auto"><table className="w-full text-left text-xs">
+                    <caption className="sr-only">Kompaun dikeluarkan dan bayaran diterima mengikut bulan {data.year}</caption>
+                    <thead><tr>{['Bulan', 'Dikeluarkan', 'Dibayar', 'Bayaran'].map((label) => <th className="px-2 py-2" key={label} scope="col">{label}</th>)}</tr></thead>
+                    <tbody>{months.map((month) => {
+                        const issued = data.issued.filter((row) => row.month === month);
+                        const paid = data.paid.filter((row) => row.month === month);
+                        const covered = month <= data.paymentMonthsThrough;
+                        return <tr className="border-t border-slate-700 light:border-slate-300" key={month}><th className="px-2 py-2 font-normal" scope="row">{month}</th><td className="px-2 py-2">{issued.reduce((total, row) => total + row.count, 0).toLocaleString('ms-MY')}</td><td className="px-2 py-2">{covered ? paid.reduce((total, row) => total + row.count, 0).toLocaleString('ms-MY') : '—'}</td><td className="whitespace-nowrap px-2 py-2">{covered ? amount(paid) : '—'}</td></tr>;
+                    })}</tbody>
+                </table></div>
+                <p className="text-xs">Bayaran ialah kutipan dalam bulan tersebut, termasuk kompaun yang dikeluarkan pada tempoh lain.</p>
+                {skbAmount != null && <div className="rounded-md border border-amber-500/50 p-3 text-xs leading-5" role="note">
+                    <p className="font-semibold">Perbandingan sumber belum direkonsiliasi</p>
+                    <p>SKB sehingga {cutoff}: {formatCents(BigInt(Math.round(skbAmount * 100)))}. eKompaun agregat tahun {data.year}: {amount(data.paid)}.</p>
+                    <p>Perbezaan jumlah: {formatCents(totalCents(data.paid) - BigInt(Math.round(skbAmount * 100)))}. Liputan tarikh harian SKB tidak boleh disamakan dengan agregat bulanan eKompaun. Perbezaan ini bukan nilai tunggakan atau bukti ralat kutipan.</p>
+                </div>}
+            </>}
+            {enabled && !demo && <><button className={buttonClass} disabled={busy} onClick={() => void load(true)} type="button">{busy ? 'Menyegerakkan…' : 'Segerakkan sumber eKompaun'}</button><p className="text-xs">Semakan snapshot setiap 60 saat. Penyegerakan berjadual setiap jam; butang ini menarik data terus daripada sumber. Snapshot yang berusia kurang seminit digunakan semula.</p></>}
+        </div>
+        <SourceFooter source={demo ? 'eKompaun · data sintetik demo' : 'eKompaun · agregat bulanan'} updated={data ? new Date(data.receivedAt).toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' }) : 'Tiada snapshot dipaparkan'} />
+    </Panel>;
+}

@@ -42,6 +42,44 @@ test('command centre opens from the dashboard header and presents the operationa
     await expect(page.getByRole('heading', { name: 'Status Sistem Penting' })).toBeVisible();
     await expect(page.locator('body')).not.toHaveCSS('overflow-x', 'scroll');
 
+    const shortcuts = page.getByRole('navigation', { name: 'Pautan pantas Command Centre' });
+    const destinations = [
+        ['Dashboard MBDK', 'https://dashboard.mbdk.gov.my/'],
+        ['Laman Web MBDK', 'https://www.mbdk.gov.my/ms'],
+        ['Aduan SISPAA MBDK', 'https://mbdk.spab.gov.my/eApps/system/index.do'],
+        ['GES MBDK', 'https://gesweb.mpklang.gov.my/mpk/'],
+        ['Portal Kerajaan Negeri Selangor', 'https://www.selangor.gov.my/'],
+        ['JPS', 'https://water.selangor.gov.my/'],
+        ['JAS', 'https://www.doe.gov.my/'],
+        ['MET Malaysia', 'https://www.met.gov.my/'],
+    ];
+    await expect(shortcuts.getByRole('link')).toHaveCount(destinations.length);
+    for (const [name, href] of destinations) {
+        const link = shortcuts.getByRole('link', { name: `${name} (tab baharu)`, exact: true });
+        await expect(link).toHaveAttribute('href', href);
+        await expect(link).toHaveAttribute('target', '_blank');
+    }
+    await expect.poll(() => shortcuts.locator('img').evaluateAll((images: HTMLImageElement[]) =>
+        images.filter((image) => image.complete && image.naturalWidth > 0).length,
+    )).toBe(destinations.length);
+
+    const smartPanel = page.getByRole('heading', { name: '7 Komponen Bandar Pintar' }).locator('xpath=ancestor::section[1]');
+    const enforcementPanel = page.getByRole('heading', { name: 'eKompaun & Penguatkuasaan' }).locator('xpath=ancestor::section[1]');
+    const smartBounds = (await smartPanel.boundingBox())!;
+    const enforcementBounds = (await enforcementPanel.boundingBox())!;
+    const shortcutsBounds = (await shortcuts.locator('..').boundingBox())!;
+    if (page.viewportSize()!.width >= 1024) {
+        expect(enforcementBounds.y).toBeCloseTo(smartBounds.y, 0);
+        expect(enforcementBounds.height).toBeCloseTo(smartBounds.height, 0);
+    }
+    if (page.viewportSize()!.width >= 1280) {
+        const financePanel = page.getByRole('heading', { name: 'Hasil & Belanja' }).locator('xpath=ancestor::section[1]');
+        const financeBounds = (await financePanel.boundingBox())!;
+        expect(shortcutsBounds.y + shortcutsBounds.height).toBeCloseTo(financeBounds.y + financeBounds.height, 0);
+    }
+    expect(shortcutsBounds.y).toBeGreaterThanOrEqual(enforcementBounds.y + enforcementBounds.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+
     await page.screenshot({ fullPage: true, path: testInfo.outputPath('command-centre.png') });
 
     await page.getByRole('button', { name: 'Kembali ke Dashboard Utama' }).click();
@@ -103,7 +141,11 @@ test('staff can switch themes and retain their choice across navigation and relo
 
     await page.getByRole('button', { name: 'Buka Command Centre' }).click();
     await expect(page).toHaveURL(/\/command-centre$/);
+    await expect(page.getByRole('heading', { name: 'Pautan Pantas' })).toBeVisible();
     await expect(shell).toHaveCSS('background-color', 'rgb(241, 245, 249)');
+    await page.getByRole('navigation', { name: 'Pautan pantas Command Centre' }).locator('img').evaluateAll((images: HTMLImageElement[]) =>
+        Promise.all(images.map((image) => image.decode())),
+    );
     await page.screenshot({ fullPage: true, animations: 'disabled', path: testInfo.outputPath('command-centre-light.png') });
     await page.getByRole('button', { name: 'Aktifkan dark mode' }).click();
     await expect(shell).toHaveCSS('background-color', 'rgb(5, 11, 22)');
