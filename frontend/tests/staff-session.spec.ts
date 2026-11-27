@@ -29,11 +29,14 @@ test('a verified demo superadmin can open the restricted modules', async ({ page
         permissions: ['view-eis', 'view-skb', 'write-finance'],
     } } }));
 
-    for (const path of ['/cctv', '/drone', '/traffic', '/disaster', '/gis', '/parking', '/ai-analytics', '/complaints', '/admin']) {
+    for (const path of ['/cctv', '/drone', '/traffic', '/disaster', '/gis', '/parking', '/ai-analytics', '/admin']) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(page).toHaveURL(new RegExp(`${path}$`));
     }
+    await expect(page.locator('a[href="/complaints"]')).toHaveCount(0);
+    await page.goto('/complaints');
+    await expect(page).toHaveURL(/\/$/);
 });
 
 for (const role of ['enforcement', 'management', 'it']) {

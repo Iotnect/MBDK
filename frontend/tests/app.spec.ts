@@ -101,7 +101,6 @@ test('IT persona can navigate every protected URS module', async ({ page }) => {
         ['/disaster', 'Pengurusan Bencana'],
         ['/gis', 'Perancangan Bandar & GIS'],
         ['/parking', 'Pemantauan Parkir Awam'],
-        ['/complaints', 'Aduan Awam'],
         ['/ai-analytics', 'Fungsi Integrasi & Analitik AI'],
         ['/smart-city', 'Smart City · Bandar Pintar Klang 2035'],
         ['/admin', 'Pentadbiran Sistem'],

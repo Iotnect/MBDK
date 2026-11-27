@@ -17,7 +17,6 @@ const GisPage = lazy(() => import('./pages/OperationalPages').then((module) => (
 const ParkingPage = lazy(() => import('./pages/OperationalPages').then((module) => ({ default: module.ParkingPage })));
 const SmartCityPage = lazy(() => import('./pages/StrategicPages').then((module) => ({ default: module.SmartCityPage })));
 const AiAnalyticsPage = lazy(() => import('./pages/StrategicPages').then((module) => ({ default: module.AiAnalyticsPage })));
-const ComplaintsPage = lazy(() => import('./pages/StrategicPages').then((module) => ({ default: module.ComplaintsPage })));
 const AdminPage = lazy(() => import('./pages/StrategicPages').then((module) => ({ default: module.AdminPage })));
 
 function ProtectedRoute({ children, roles }: { children: ReactNode; roles?: UserRole[] }) {
@@ -56,7 +55,6 @@ function AppRoutes() {
                 <Route element={<ProtectedRoute roles={['enforcement', 'it']}><DisasterPage /></ProtectedRoute>} path="/disaster" />
                 <Route element={<ProtectedRoute roles={['enforcement', 'it']}><GisPage /></ProtectedRoute>} path="/gis" />
                 <Route element={<ProtectedRoute roles={['enforcement', 'it']}><ParkingPage /></ProtectedRoute>} path="/parking" />
-                <Route element={<ProtectedRoute><ComplaintsPage /></ProtectedRoute>} path="/complaints" />
                 <Route element={<ProtectedRoute roles={['enforcement', 'it']}><AiAnalyticsPage /></ProtectedRoute>} path="/ai-analytics" />
                 <Route element={<ProtectedRoute><SmartCityPage /></ProtectedRoute>} path="/smart-city" />
                 <Route element={<ProtectedRoute roles={['it']}><AdminPage /></ProtectedRoute>} path="/admin" />

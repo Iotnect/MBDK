@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-    Activity,
     ArrowLeft,
     Bell,
     BrainCircuit,
@@ -48,7 +47,6 @@ const navItems = [
     { label: 'Pengurusan Bencana', path: '/disaster', icon: Siren, roles: ['enforcement', 'it'] },
     { label: 'Perancangan Bandar & GIS', path: '/gis', icon: Map, roles: ['enforcement', 'it'] },
     { label: 'Parkir Awam', path: '/parking', icon: ParkingCircle, roles: ['enforcement', 'it'] },
-    { label: 'Aduan', path: '/complaints', icon: Activity, roles: ['management', 'enforcement', 'it'], hidden: true },
     { label: 'Fungsi Integrasi & AI', path: '/ai-analytics', icon: BrainCircuit, roles: ['enforcement', 'it'] },
     { label: 'Smart City', path: '/smart-city', icon: Sparkles, roles: ['management', 'enforcement', 'it'] },
     { label: 'Pentadbiran', path: '/admin', icon: Settings, roles: ['it'] },
@@ -90,10 +88,7 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
         }
     }
 
-    const visibleItems = navItems.filter((item) => (
-        (!('hidden' in item && item.hidden) || (!isDemoAuth && role === 'superadmin'))
-        && canAccessModule(role, item.roles)
-    ));
+    const visibleItems = navItems.filter((item) => canAccessModule(role, item.roles));
 
     async function handleSignOut() {
         setSignOutError('');
