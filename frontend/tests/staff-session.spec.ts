@@ -20,6 +20,27 @@ test('session login with the fixed demo code requires all fields to be entered m
     await expect(page.getByLabel('Kod pengesahan')).toHaveValue('');
 });
 
+test('SKB shows the available compound amount when the two financial summaries are empty', async ({ page }) => {
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true,
+        csrfToken: 'csrf-test',
+        user: { id: 12, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'management' },
+        permissions: ['view-skb'],
+    } } }));
+    await page.route('**/api/v1/finance/entries**', (route) => route.fulfill({ json: { data: [], recent: [] } }));
+    await page.route('**/api/v1/skb/**', (route) => route.fulfill({ json: {
+        data: route.request().url().includes('/compound?')
+            ? [{ dataCard: [{ total: 123.45 }] }]
+            : [{ anggaranJumlahHasil: [], anggaranJumlahBelanja: [] }],
+    } }));
+
+    await page.goto('/dashboard');
+    const finance = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Hasil & Belanja', exact: true }) });
+    await expect(finance.getByText(/^SKB EIS · Data sehingga/)).toBeVisible();
+    await expect(finance.getByTitle('RM 123.45', { exact: true })).toBeVisible();
+    await expect(finance.getByText('Hasil sebenar', { exact: true }).locator('..').getByText('Tidak tersedia', { exact: true })).toBeVisible();
+});
+
 test('a verified demo superadmin can open the restricted modules', async ({ page }) => {
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
         authorized: true,

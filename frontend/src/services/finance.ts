@@ -22,15 +22,21 @@ function numeric(value: unknown): number | null {
 export function skbReport(summary: Row[], receipts: Row[], compound: Row[], cutoff: string): FinancialReport {
     const revenue = datasetRows(summary, 'anggaranJumlahHasil')[0];
     const expenditure = datasetRows(summary, 'anggaranJumlahBelanja')[0];
-    if (!revenue || numeric(revenue.total) === null || numeric(revenue.allocation) === null || !expenditure || numeric(expenditure.total_budget) === null || numeric(expenditure.total_expenditure) === null) {
+    const metrics = {
+        revenueEstimate: numeric(revenue?.allocation),
+        revenueActual: numeric(revenue?.total),
+        expenditureEstimate: numeric(expenditure?.total_budget),
+        expenditureActual: numeric(expenditure?.total_expenditure),
+        compound: numeric(datasetRows(compound, 'dataCard')[0]?.total),
+    };
+    const categories = datasetRows(receipts, 'pecahanKutipanByCat').map((row) => ({ name: String(row.ktrgn_kodumum ?? 'Kategori hasil'), estimate: numeric(row.allocation), actual: numeric(row.total) }));
+    if (Object.values(metrics).every((value) => value === null) && !categories.some(({ estimate, actual }) => estimate !== null || actual !== null)) {
         throw new Error('Respons ringkasan SKB tidak mengandungi metrik kewangan yang diperlukan.');
     }
-    const categories = datasetRows(receipts, 'pecahanKutipanByCat').map((row) => ({ name: String(row.ktrgn_kodumum ?? 'Kategori hasil'), estimate: numeric(row.allocation), actual: numeric(row.total) }));
     return {
-        revenue: categories.length ? categories : [{ name: 'Jumlah hasil', estimate: numeric(revenue.allocation), actual: numeric(revenue.total) }],
-        expenditure: [{ name: 'Jumlah belanja', estimate: numeric(expenditure.total_budget), actual: numeric(expenditure.total_expenditure) }],
-        compound: numeric(datasetRows(compound, 'dataCard')[0]?.total),
-        revenueEstimate: numeric(revenue.allocation), revenueActual: numeric(revenue.total), expenditureEstimate: numeric(expenditure.total_budget), expenditureActual: numeric(expenditure.total_expenditure),
+        revenue: categories.length ? categories : [{ name: 'Jumlah hasil', estimate: metrics.revenueEstimate, actual: metrics.revenueActual }],
+        expenditure: [{ name: 'Jumlah belanja', estimate: metrics.expenditureEstimate, actual: metrics.expenditureActual }],
+        ...metrics,
         source: 'SKB EIS', receivedAt: new Date().toISOString(), cutoff,
         notices: ['Pecahan belanja mengurus dan pembangunan belum tersedia: endpoint perbelanjaan dalam dokumen bertindih dengan terimaan bukan hasil. Graf SKB menunjukkan jumlah belanja sahaja.'],
     };
