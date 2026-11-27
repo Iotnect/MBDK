@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Runs against the session-auth frontend configuration.');
 
-test('fixed-code demo login uses the configured defaults', async ({ page }) => {
+test('session login with the fixed demo code requires all fields to be entered manually', async ({ page }) => {
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: route.request().method() === 'POST'
         ? { mfaRequired: true, otpDelivery: 'demo', csrfToken: 'csrf-test' }
         : { authorized: false, csrfToken: 'csrf-test', user: null, permissions: [] } } }));
@@ -10,15 +10,14 @@ test('fixed-code demo login uses the configured defaults', async ({ page }) => {
     await page.goto('/login');
     const email = page.getByLabel('Nama pengguna');
     const password = page.getByLabel('Kata laluan', { exact: true });
-    await expect(email).toHaveValue(process.env.VITE_DEMO_LOGIN_EMAIL ?? '');
-    await expect(password).toHaveValue(process.env.VITE_DEMO_LOGIN_PASSWORD ?? '');
-    if (!process.env.VITE_DEMO_LOGIN_EMAIL) { await email.fill('admin@example.test'); }
-    if (!process.env.VITE_DEMO_LOGIN_PASSWORD) { await password.fill('test-password'); }
+    await expect(email).toHaveValue('');
+    await expect(password).toHaveValue('');
+    await email.fill('admin@example.test');
+    await password.fill('test-password');
     await page.getByRole('button', { name: 'Teruskan dengan MFA' }).click();
 
-    const otp = process.env.VITE_DEMO_LOGIN_OTP ?? '';
-    await expect(page.getByText(otp ? 'Kod pengesahan demo sudah diisi.' : 'Masukkan kod pengesahan demo 6 digit.')).toBeVisible();
-    await expect(page.getByLabel('Kod pengesahan')).toHaveValue(otp);
+    await expect(page.getByText('Masukkan kod pengesahan demo 6 digit.')).toBeVisible();
+    await expect(page.getByLabel('Kod pengesahan')).toHaveValue('');
 });
 
 test('a verified demo superadmin can open the restricted modules', async ({ page }) => {
