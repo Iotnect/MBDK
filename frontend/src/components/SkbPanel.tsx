@@ -131,7 +131,7 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
         setReport(null); setRecent([]); setError('');
         const controller = new AbortController();
         void load(controller.signal);
-        const timer = setInterval(() => { if (!document.hidden) { void load(controller.signal); } }, 60_000);
+        const timer = setInterval(() => { if (!document.hidden) { void load(controller.signal); } }, 300_000);
         return () => { controller.abort(); clearInterval(timer); };
     }, [load, revision]);
     if (!canView) {
@@ -182,7 +182,7 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
         {!canWrite && <p className="text-sm" role="status">Akaun ini hanya boleh melihat laporan kewangan. Hubungi pentadbir jika anda memerlukan akses Key-in.</p>}
         {canWrite && mode === 'auto' && <p className="text-sm">Pilih Rekod kemasukan manual untuk memaparkan butang Key-in.</p>}
         {canWrite && mode === 'manual' && entryOpen && <EntryForm date={date} recent={recent} onSaved={(savedDate) => { setDate(savedDate); setMode('manual'); setRevision((value) => value + 1); }} />}
-        <p className="text-xs">Auto-refresh setiap 60 saat apabila halaman kelihatan. Penapis tarikh digunakan; API ringkasan tidak menyediakan pecahan zon.</p>
+        <p className="text-xs">Auto-refresh setiap 5 minit apabila halaman kelihatan. Penapis tarikh digunakan; API ringkasan tidak menyediakan pecahan zon.</p>
         {error && <p role="alert" className="rounded-md border border-red-400 p-3">{error}</p>}
         {busy && !report && <p role="status">Memuatkan laporan kewangan…</p>}
         {report && <>

@@ -31,10 +31,11 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
         json: { data: [{ station: 'Klang', index: 51, category: 'Sederhana', observedAt: '2026-11-30T11:00:00+08:00' }], meta: { receivedAt } },
     }));
 
+    await page.clock.install();
     await page.goto('/dashboard');
 
     const weather = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Ramalan cuaca Klang' }) });
-    await expect(weather.getByRole('status')).toHaveText('Sumber data tidak dapat dicapai.');
+    await expect(weather.getByRole('status')).toHaveText('Pelayan gagal mendapatkan data daripada penyedia.');
     forecastUnavailable = false;
     const retry = weather.getByRole('button', { name: 'Cuba semula' });
     await retry.focus();
@@ -57,6 +58,11 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
     await expect(page.getByRole('link', { name: 'Buka portal PPK' })).toHaveAttribute('href', 'https://mbdk.ppktechnology.org/');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(testInfo.project.use.viewport!.width);
 
+    forecastUnavailable = true;
+    await page.clock.fastForward(300_000);
+    await expect(weather.getByRole('status')).toContainText('Paparan menggunakan data terakhir');
+    await expect(weather.getByText('24–31 °C')).toBeVisible();
+
     await page.goto('/traffic');
     await expect(page.getByRole('heading', { name: 'Status persimpangan' })).toBeVisible();
     await expect(page.getByText('Peta asas', { exact: true })).toBeVisible();
@@ -67,4 +73,39 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
     await page.goto('/disaster');
     await expect(page.getByRole('heading', { name: 'Indeks Pencemar Udara Klang' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Kamera banjir daerah Klang' })).toBeVisible();
+});
+
+test('staff see operational cards and pending feeds on their respective pages', async ({ page }) => {
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'test-token',
+        user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'it' },
+        permissions: ['view-eis', 'view-skb'],
+    } } }));
+    await page.route('**/api/v1/dashboard/*', (route) => route.fulfill({ json: { data: [] } }));
+    await page.route('**/api/v1/eis/dashboard**', (route) => route.fulfill({ status: 503, json: {} }));
+    await page.route('**/api/v1/skb/**', (route) => route.fulfill({ status: 503, json: {} }));
+    await page.route('**/api/v1/finance/entries**', (route) => route.fulfill({ json: { data: [], recent: [] } }));
+
+    for (const [path, text] of [
+        ['/drone', 'Menunggu sambungan telemetri'],
+        ['/parking', 'Menunggu data petak parkir'],
+        ['/ai-analytics', 'Menunggu peristiwa analitik'],
+        ['/smart-city', 'Menunggu rekod indikator'],
+        ['/admin', 'Menunggu sambungan direktori'],
+    ]) {
+        await page.goto(path);
+        await expect(page.getByText(text)).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Ramalan cuaca Klang' })).toHaveCount(0);
+    }
+    await page.goto('/cctv');
+    await expect(page.getByRole('heading', { name: 'Pemantauan CCTV & Amaran AI' })).toBeVisible();
+    await page.goto('/command-centre');
+    for (const name of ['Paparan CCTV Langsung', 'Ramalan cuaca Klang', 'Kamera banjir daerah Klang', 'Status persimpangan', 'Katalog lapisan GIS', 'Indeks Pencemar Udara Klang', 'Hasil & Belanja', 'Kompaun dan bayaran']) {
+        await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    }
+    await page.goto('/executive?tab=finance');
+    await expect(page.getByRole('heading', { name: 'Hasil & Belanja', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'eKompaun', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Kompaun dan bayaran' })).toBeVisible();
+    await expect(page.getByText('Data belum tersedia', { exact: true })).toBeVisible();
 });

@@ -2,12 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
     ArrowLeft,
-    Bell,
     BrainCircuit,
     Camera,
     ChevronLeft,
     ChevronRight,
-    CloudSun,
     Drone,
     Gauge,
     LayoutDashboard,
@@ -160,12 +158,6 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
             </nav>
 
             <div className="border-t border-slate-800 light:border-slate-300 p-3">
-                {!collapsed && (
-                    <div className="mb-3 rounded-lg border border-slate-800 light:border-slate-300 bg-slate-950/40 light:bg-slate-100/40 p-3">
-                        <div className="flex items-center justify-between text-[10px] text-slate-500 light:text-slate-600"><span>Kesihatan sistem</span><span className="text-emerald-400 light:text-emerald-700">12/14 normal</span></div>
-                        <div className="mt-2 h-1.5 rounded-full bg-slate-800 light:bg-slate-100"><div className="h-1.5 w-[86%] rounded-full bg-emerald-400" /></div>
-                    </div>
-                )}
                 <button className={`flex w-full items-center rounded-lg px-3 py-2.5 text-xs text-slate-400 light:text-slate-600 hover:bg-slate-800 light:hover:bg-slate-100 hover:text-white light:hover:text-slate-900 ${collapsed ? 'justify-center' : 'gap-3'}`} onClick={handleSignOut} type="button">
                     <LogOut size={15} />{!collapsed && 'Log keluar'}
                 </button>
@@ -227,14 +219,12 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
 
                     <div className="flex items-center gap-2 md:gap-3 xl:justify-self-end">
                         <div className="hidden items-center gap-2 border-r border-slate-800 light:border-slate-300 pr-3 text-[10px] text-slate-400 light:text-slate-600 sm:flex">
-                            <CloudSun size={16} className="text-cyan-400 light:text-cyan-700" />
-                            <span>28°C · Klang</span>
+                            <span>Klang</span>
                         </div>
                         <div className="hidden text-right text-[10px] 2xl:block">
                             <p className="font-semibold tabular-nums text-slate-200 light:text-slate-800">{clock.toLocaleTimeString('ms-MY')}</p>
                             <p className="text-slate-600 light:text-slate-500">{clock.toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                         </div>
-                        <button aria-label="Notifikasi" className="relative rounded-lg border border-slate-800 light:border-slate-300 p-2 text-slate-400 light:text-slate-600" type="button"><Bell size={16} /><span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-red-400" /></button>
                         {isDemoAuth && <select aria-label="Tukar persona demo" className="max-w-36 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-2 py-2 text-[10px] text-slate-300 light:text-slate-700" onChange={(event) => setRole(event.target.value as UserRole)} value={role}>
                             <option value="management">Pengurusan</option>
                             <option value="enforcement">Penguatkuasaan</option>

@@ -8,5 +8,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('eis:sync --details')->hourly()->withoutOverlapping(30)
+Schedule::command('eis:sync --details')->everyFiveMinutes()->withoutOverlapping(30)
     ->when(fn (): bool => (bool) config('services.eis.enabled'));

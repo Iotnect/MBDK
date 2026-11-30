@@ -1,3 +1,4 @@
+import { isDemoAuth } from '../auth';
 import { useState } from 'react';
 import { BadgeCheck, BrainCircuit, Download, FileClock, Filter, Network, Plus, Search, Server, Settings, ShieldCheck, Sparkles, UserCog, Users } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
@@ -6,6 +7,9 @@ import { integrations, smartDomains } from '../data/mock';
 import { Panel, SourceFooter, StatusBadge } from '../components/ui';
 
 export function SmartCityPage() {
+    if (!isDemoAuth) {
+        return <AppShell title="Smart City · Bandar Pintar Klang 2035" subtitle="Ketersediaan data"><p className="panel p-4">Menunggu rekod indikator Bandar Pintar dan kemajuan inisiatif.</p></AppShell>;
+    }
     return <AppShell subtitle="Pemantauan pelaksanaan inisiatif pintar mengikut MS ISO 37122:2019" title="Smart City · Bandar Pintar Klang 2035"><div className="flex flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.1fr_1.1fr_.8fr_.8fr]">
             <div className="panel flex items-center gap-4 p-4"><div className="flex size-20 items-center justify-center rounded-full border-[7px] border-cyan-400 text-xl font-bold text-white light:text-slate-900">75%</div><div><p className="text-xs font-semibold text-slate-200 light:text-slate-800">Kemajuan keseluruhan</p><p className="mt-2 text-lg font-bold text-white light:text-slate-900">80<span className="text-slate-600 light:text-slate-500">/107</span></p><p className="mt-1 text-[9px] text-emerald-400 light:text-emerald-700">8 domain aktif</p></div></div>
@@ -31,6 +35,9 @@ const aiCapabilities = [
 ] as const;
 
 export function AiAnalyticsPage() {
+    if (!isDemoAuth) {
+        return <AppShell title="Fungsi Integrasi & Analitik AI" subtitle="Ketersediaan data"><p className="panel p-4">Menunggu peristiwa analitik video dan konfigurasi ROI.</p></AppShell>;
+    }
     return <AppShell subtitle="Katalog keupayaan analitik video dan konfigurasi ROI" title="Fungsi Integrasi & Analitik AI"><div className="flex flex-col gap-4">
         <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4"><div className="flex gap-3"><ShieldCheck className="shrink-0 text-amber-300 light:text-amber-700" size={18} /><div><p className="text-xs font-semibold text-amber-100 light:text-amber-900">Demonstrasi tanpa pemprosesan biometrik</p><p className="mt-1 text-[10px] leading-5 text-amber-200/60 light:text-amber-700/60">Semua pengesanan, keyakinan dan ROI ialah data sintetik. Tiada individu sebenar dikenal pasti atau dijejak.</p></div></div></div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{aiCapabilities.map(([title, description, stat, tone]) => <article className="panel p-4" key={title}><div className="flex items-center justify-between"><span className="rounded-lg bg-cyan-500/10 p-2.5 text-cyan-300 light:text-cyan-700"><BrainCircuit size={18} /></span><StatusBadge tone={tone}>{tone === 'normal' ? 'Aktif' : tone === 'warning' ? 'Pantau' : 'Demo'}</StatusBadge></div><h2 className="mt-4 text-sm font-semibold text-slate-100 light:text-slate-900">{title}</h2><p className="mt-2 min-h-10 text-[10px] leading-5 text-slate-500 light:text-slate-600">{description}</p><div className="mt-4 flex items-center justify-between border-t border-slate-700/50 light:border-slate-300/50 pt-3"><span className="text-[10px] font-semibold text-slate-300 light:text-slate-700">{stat}</span><button aria-label={`Konfigurasi ${title}`} className="text-slate-500 light:text-slate-600 hover:text-cyan-300 light:hover:text-cyan-700" type="button"><Settings size={14} /></button></div></article>)}</div>
@@ -40,6 +47,9 @@ export function AiAnalyticsPage() {
 
 export function AdminPage() {
     const [tab, setTab] = useState<'users' | 'system' | 'audit'>('system');
+    if (!isDemoAuth) {
+        return <AppShell title="Pentadbiran Sistem" subtitle="Ketersediaan data"><p className="panel p-4">Menunggu sambungan direktori pengguna, log audit dan pemantauan pelayan.</p></AppShell>;
+    }
     return <AppShell subtitle="Pengurusan pengguna, integrasi, pelayan dan jejak audit" title="Pentadbiran Sistem"><div className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-2">{[['users', 'Pengguna', Users], ['system', 'Kesihatan sistem', Server], ['audit', 'Log audit', FileClock]].map(([id, label, Icon]) => <button className={`flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-semibold ${tab === id ? 'bg-blue-600 text-white' : 'border border-slate-700 light:border-slate-300 text-slate-400 light:text-slate-600'}`} key={id as string} onClick={() => setTab(id as 'users' | 'system' | 'audit')} type="button"><Icon size={13} />{label as string}</button>)}</div>
         {tab === 'users' && <UsersAdmin />}

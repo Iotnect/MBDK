@@ -21,6 +21,9 @@ test('portal link opens a full public map without requesting operational data', 
     const search = page.getByRole('textbox', { name: 'Cari lokasi atau koordinat pada peta' });
     await expect(search).toBeEnabled({ timeout: 20000 });
     await expect(map).toHaveClass(/has-osm-tiles/);
+    if (process.env.E2E_SESSION_MODE === 'true') {
+        await expect(page.getByRole('button', { name: /Kamera demo/ })).toHaveCount(0);
+    }
     await expect(map.locator('.leaflet-tile-loaded').first()).toBeVisible();
     await expect(map.getByRole('link', { name: 'OpenStreetMap contributors' })).toBeVisible();
     await search.fill('Jalan Meru');
@@ -64,6 +67,7 @@ test('public map retains local geography and retries when OSM tiles fail', async
 });
 
 test('two public demo camera pins open different supplied images with keyboard access', async ({ page }, testInfo) => {
+    test.skip(process.env.E2E_SESSION_MODE === 'true', 'Demo markers are only shown in demo mode.');
     await page.goto('/peta-interaktif');
     const map = page.locator('.klang-map--public');
     await expect(map.getByRole('textbox')).toBeEnabled({ timeout: 20000 });
@@ -87,6 +91,7 @@ test('two public demo camera pins open different supplied images with keyboard a
 });
 
 test('a failed demo camera image can be retried', async ({ page }) => {
+    test.skip(process.env.E2E_SESSION_MODE === 'true', 'Demo markers are only shown in demo mode.');
     let unavailable = true;
     await page.route('**/cctv_demo/public-camera-01.png', (route) => unavailable ? route.fulfill({ status: 503, body: 'unavailable' }) : route.continue());
     await page.goto('/peta-interaktif');

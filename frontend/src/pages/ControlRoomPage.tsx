@@ -1,3 +1,5 @@
+import { AirQualityPanel, FloodCamerasPanel, GisCatalogPanel, KlangWeatherPanel, TrafficStatusPanel } from '../components/DashboardSources';
+import { EisPanel } from '../components/EisPanel';
 import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
@@ -25,7 +27,7 @@ import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { SkbPanel } from '../components/SkbPanel';
 import { AppShell } from '../components/AppShell';
 import { MapVisual } from '../components/MapVisual';
-import { useAuth } from '../auth';
+import { isDemoAuth, useAuth } from '../auth';
 import { integrations, parkingZones, smartDomains } from '../data/mock';
 
 type Tone = 'cyan' | 'emerald' | 'amber' | 'red' | 'violet';
@@ -105,10 +107,43 @@ function MiniBar({ label, value, tone = 'cyan' }: { label: string; value: number
     );
 }
 
+function QuickLinks() {
+    return (
+        <WallPanel className="flex flex-col" title="Pautan Pantas">
+            <nav aria-label="Pautan pantas Command Centre" className="grid flex-1 grid-cols-2 gap-2 p-3 md:grid-cols-4">
+                {quickLinks.map(({ label, href, logo }) => (
+                    <a className="flex min-h-16 min-w-0 cursor-pointer items-center gap-2 rounded-md border border-cyan-900 bg-[#09192b] p-2 text-xs font-semibold leading-4 text-slate-200 hover:border-cyan-500 hover:bg-[#10283f] active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 light:border-slate-400 light:bg-slate-50 light:text-slate-900 light:hover:border-cyan-700 light:hover:bg-cyan-50 light:focus-visible:outline-cyan-700 motion-reduce:active:translate-y-0" href={href} key={href} rel="noopener noreferrer" target="_blank">
+                        <span className="flex h-10 w-12 shrink-0 items-center justify-center rounded border border-slate-200 bg-white p-1">
+                            <img alt="" className="size-full object-contain" height={32} src={`${import.meta.env.BASE_URL}${logo}`} width={40} />
+                        </span>
+                        <span className="min-w-0 break-words">{label}<span className="sr-only"> (tab baharu)</span></span>
+                    </a>
+                ))}
+            </nav>
+        </WallPanel>
+    );
+}
+
 export function CommandCentrePage() {
     const { permissions } = useAuth();
     const canViewFinance = permissions.includes('view-skb');
 
+    if (!isDemoAuth) {
+        return <AppShell title="Command Centre" subtitle="Pemantauan operasi Klang">
+            <div className="grid items-start gap-4 xl:grid-cols-2">
+                <WallPanel title="Peta GIS Bandar Klang"><MapVisual /></WallPanel>
+                <WallPanel title="Paparan CCTV Langsung"><LocalCctvPanel compact limit={6} /></WallPanel>
+                <KlangWeatherPanel />
+                <TrafficStatusPanel />
+                <AirQualityPanel />
+                <FloodCamerasPanel />
+                <GisCatalogPanel />
+                <EisPanel />
+                {canViewFinance && <SkbPanel compact />}
+                <QuickLinks />
+            </div>
+        </AppShell>;
+    }
     return (
         <AppShell subtitle="Paparan operasi bersepadu untuk pusat kawalan bandar pintar" title="Command Centre">
             <div className="flex flex-col gap-3">
@@ -242,18 +277,7 @@ export function CommandCentrePage() {
                             </WallPanel>
                         </div>
 
-                        <WallPanel className="flex flex-col" title="Pautan Pantas">
-                            <nav aria-label="Pautan pantas Command Centre" className="grid flex-1 grid-cols-2 gap-2 p-3 md:grid-cols-4">
-                                {quickLinks.map(({ label, href, logo }) => (
-                                    <a className="flex min-h-16 min-w-0 cursor-pointer items-center gap-2 rounded-md border border-cyan-900 bg-[#09192b] p-2 text-xs font-semibold leading-4 text-slate-200 hover:border-cyan-500 hover:bg-[#10283f] active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 light:border-slate-400 light:bg-slate-50 light:text-slate-900 light:hover:border-cyan-700 light:hover:bg-cyan-50 light:focus-visible:outline-cyan-700 motion-reduce:active:translate-y-0" href={href} key={href} rel="noopener noreferrer" target="_blank">
-                                        <span className="flex h-10 w-12 shrink-0 items-center justify-center rounded border border-slate-200 bg-white p-1">
-                                            <img alt="" className="size-full object-contain" height={32} src={`${import.meta.env.BASE_URL}${logo}`} width={40} />
-                                        </span>
-                                        <span className="min-w-0 break-words">{label}<span className="sr-only"> (tab baharu)</span></span>
-                                    </a>
-                                ))}
-                            </nav>
-                        </WallPanel>
+                        <QuickLinks />
                     </div>
 
                     {canViewFinance && (

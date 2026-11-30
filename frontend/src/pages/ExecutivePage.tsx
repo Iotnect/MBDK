@@ -1,3 +1,4 @@
+import { isDemoAuth, useAuth } from '../auth';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SkbPanel } from '../components/SkbPanel';
@@ -42,9 +43,20 @@ const tabMetrics: Record<string, Array<{ label: string; value: string; detail: s
 };
 
 export function ExecutivePage() {
+    const { permissions } = useAuth();
     const [params] = useSearchParams();
-    const [tab, setTab] = useState(params.get('tab') === 'finance' ? 'Hasil & Belanja' : executiveTabs[0]);
+    const [tab, setTab] = useState((params.get('tab') === 'finance' || (!isDemoAuth && permissions.includes('view-skb'))) ? 'Hasil & Belanja' : executiveTabs[0]);
     const [entryOpen, setEntryOpen] = useState(false);
+
+    if (!isDemoAuth) {
+        const tabs = permissions.includes('view-eis') ? [...executiveTabs, 'eKompaun'] : executiveTabs;
+        return <AppShell title="Dashboard Eksekutif" subtitle="Statistik dan laporan bandaraya">
+            <nav aria-label="Laporan eksekutif" className="mb-4 flex flex-wrap gap-2">
+                {tabs.map((item) => <button className="panel px-3 py-2 text-sm aria-pressed:underline" aria-pressed={tab === item} key={item} type="button" onClick={() => setTab(item)}>{item}</button>)}
+            </nav>
+            {tab === 'Hasil & Belanja' ? <SkbPanel /> : tab === 'eKompaun' ? <EisPanel /> : <Panel title={tab}><p className="p-4">Menunggu rekod rasmi untuk laporan ini.</p></Panel>}
+        </AppShell>;
+    }
 
     return (
         <AppShell subtitle="Statistik dan trend keseluruhan bandaraya" title="Dashboard Eksekutif">

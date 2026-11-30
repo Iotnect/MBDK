@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { MapVisual } from '../components/MapVisual';
 import { addPublicCameraLayer } from '../components/PublicCameraLayer';
+import { isDemoAuth } from '../auth';
 
 export function PublicMapPage() {
     useEffect(() => {
@@ -27,11 +28,11 @@ export function PublicMapPage() {
                 </div>
             </header>
             <main aria-label="Peta awam Klang" className="min-h-0 flex-1" id="public-map" tabIndex={-1}>
-                <MapVisual fullScreen publicView onMapReady={addPublicCameraLayer} />
+                <MapVisual fullScreen publicView onMapReady={isDemoAuth ? addPublicCameraLayer : undefined} />
             </main>
             <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-slate-300 bg-white px-4 py-3 text-[11px] leading-5 text-slate-600 sm:px-6">
                 <p className="flex items-center gap-2"><span aria-hidden="true" className="inline-block w-6 border-t-2 border-dashed border-rose-600" />Sempadan daerah Klang daripada OSM, bukan sempadan rasmi MBDK.</p>
-                <p>2 kamera demo. Klik penanda kamera untuk melihat gambar dan maklumat.</p>
+                {isDemoAuth && <p>2 kamera demo. Klik penanda kamera untuk melihat gambar dan maklumat.</p>}
             </footer>
         </div>
     );

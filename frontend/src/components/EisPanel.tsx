@@ -20,7 +20,7 @@ const amount = (rows: EisRow[]) => formatCents(totalCents(rows));
 const buttonClass = 'min-h-11 cursor-pointer rounded-md border border-slate-500 px-3 py-2 text-xs text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:cursor-wait disabled:opacity-50 light:text-slate-900 light:hover:bg-slate-200';
 
 export function EisPanel({ year, cutoff, skbAmount }: { year?: number; cutoff?: string; skbAmount?: number | null } = {}) {
-    const demo = import.meta.env.VITE_EIS_DEMO === 'true';
+    const demo = isDemoAuth && import.meta.env.VITE_EIS_DEMO === 'true';
     const enabled = demo || (!isDemoAuth && import.meta.env.VITE_EIS_ENABLED === 'true');
     const { signedIn, permissions, expireSession } = useAuth();
     const canView = signedIn && permissions.includes('view-eis');
@@ -73,14 +73,14 @@ export function EisPanel({ year, cutoff, skbAmount }: { year?: number; cutoff?: 
         setSnapshot(null);
         if (!canView || !enabled || demo) { return; }
         void load();
-        const timer = setInterval(() => { if (!document.hidden && !loadingRef.current) { void load(); } }, 60_000);
+        const timer = setInterval(() => { if (!document.hidden && !loadingRef.current) { void load(); } }, 300_000);
         return () => { requestRef.current?.abort(); clearInterval(timer); };
     }, [canView, enabled, demo, year]);
 
     if (!canView) { return null; }
     const months = data ? Array.from({ length: Math.max(data.paymentMonthsThrough, ...data.issued.map((row) => row.month)) }, (_, index) => index + 1) : [];
 
-    return <Panel eyebrow="eKompaun EIS" title={data ? `Kompaun ${data.year}` : 'Kompaun dan bayaran'} action={<StatusBadge tone={!enabled ? 'offline' : demo ? 'info' : data ? stale || error ? 'warning' : 'normal' : 'info'}>{!enabled ? 'Belum disambung' : demo ? 'Demo' : data ? error ? 'Kemas kini gagal' : stale ? 'Data lama' : 'Snapshot terkini' : 'Akses terhad'}</StatusBadge>}>
+    return <Panel eyebrow="eKompaun EIS" title={data ? `Kompaun ${data.year}` : 'Kompaun dan bayaran'} action={<StatusBadge tone={!enabled ? 'offline' : error || stale ? 'warning' : data && !demo ? 'normal' : 'info'}>{!enabled ? 'Belum disambung' : demo ? 'Demo' : data ? error ? 'Kemas kini gagal' : stale ? 'Data lama' : 'Snapshot terkini' : busy ? 'Memuatkan' : 'Data belum tersedia'}</StatusBadge>}>
         <div className="flex flex-col gap-3 p-4 text-sm text-slate-300 light:text-slate-700" aria-busy={busy}>
             {demo && <p className="text-xs font-semibold">Demo · data contoh sahaja · tiada e-mel dihantar</p>}
             {demo && !data && <p>Tiada rekod demo eKompaun untuk tahun {year}. Rekod tahun lain tidak dipaparkan.</p>}
@@ -110,7 +110,7 @@ export function EisPanel({ year, cutoff, skbAmount }: { year?: number; cutoff?: 
                     <p>Perbezaan jumlah: {formatCents(totalCents(data.paid) - BigInt(Math.round(skbAmount * 100)))}. Liputan tarikh harian SKB tidak boleh disamakan dengan agregat bulanan eKompaun. Perbezaan ini bukan nilai tunggakan atau bukti ralat kutipan.</p>
                 </div>}
             </>}
-            {enabled && !demo && <><button className={buttonClass} disabled={busy} onClick={() => void load(true)} type="button">{busy ? 'Menyegerakkan…' : 'Segerakkan sumber eKompaun'}</button><p className="text-xs">Semakan snapshot setiap 60 saat. Penyegerakan berjadual setiap jam; butang ini menarik data terus daripada sumber. Snapshot yang berusia kurang seminit digunakan semula.</p></>}
+            {enabled && !demo && <><button className={buttonClass} disabled={busy} onClick={() => void load(true)} type="button">{busy ? 'Menyegerakkan…' : 'Segerakkan sumber eKompaun'}</button><p className="text-xs">Semakan snapshot setiap 5 minit. Penyegerakan berjadual setiap 5 minit; butang ini menarik data terus daripada sumber. Snapshot yang berusia kurang seminit digunakan semula.</p></>}
         </div>
         <SourceFooter source={demo ? 'eKompaun · data sintetik demo' : 'eKompaun · agregat bulanan'} updated={data ? new Date(data.receivedAt).toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' }) : 'Tiada snapshot dipaparkan'} />
     </Panel>;

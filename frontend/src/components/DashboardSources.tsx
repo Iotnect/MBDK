@@ -28,33 +28,56 @@ function SourcePanel<T>({ resource, empty, children }: {
 }) {
     const source = sources[resource];
     const [result, setResult] = useState<ApiEnvelope<T[]> | null>(null);
-    const [failed, setFailed] = useState(false);
+    const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         if (isDemoAuth) { return; }
         const controller = new AbortController();
-        void fetch('/api/v1/dashboard/' + resource, {
-            headers: { Accept: 'application/json' },
-            signal: controller.signal,
-        }).then(async (response) => {
-            if (!response.ok) { throw new Error('Dashboard source unavailable'); }
-            const data = await response.json() as ApiEnvelope<T[]>;
-            if (!controller.signal.aborted) { setResult(data); }
-        }).catch(() => {
-            if (!controller.signal.aborted) { setFailed(true); }
-        });
-        return () => controller.abort();
+        let timer: ReturnType<typeof setTimeout>;
+        async function load() {
+            try {
+                const response = await fetch('/api/v1/dashboard/' + resource, {
+                    headers: { Accept: 'application/json' }, signal: controller.signal, cache: 'no-store',
+                });
+                const messages: Record<number, string> = {
+                    401: 'Sesi telah tamat. Sila log masuk semula.',
+                    403: 'Akaun ini tiada akses kepada sumber ini.',
+                    404: 'Endpoint dashboard belum tersedia pada pelayan.',
+                    429: 'Had permintaan dicapai. Cuba lagi sebentar.',
+                    502: 'Pelayan gagal mendapatkan data daripada penyedia.',
+                    503: 'Perkhidmatan data belum tersedia.',
+                };
+                if (!response.ok) {
+                    if (response.status === 401 || response.status === 403) { setResult(null); }
+                    throw new Error(messages[response.status] ?? 'Ralat pelayan HTTP ' + response.status + '.');
+                }
+                if (!response.headers.get('content-type')?.includes('application/json')) {
+                    throw new Error('Pelayan tidak memulangkan respons API JSON.');
+                }
+                const data = await response.json() as ApiEnvelope<T[]>;
+                if (!Array.isArray(data.data)) { throw new Error('Format data tidak dikenali.'); }
+                if (!controller.signal.aborted) { setResult(data); setError(''); }
+            } catch (cause) {
+                if (controller.signal.aborted) { return; }
+                if (cause instanceof TypeError) { setError('Sambungan rangkaian ke dashboard gagal.'); }
+                else { setError(cause instanceof Error ? cause.message : 'Permintaan data gagal.'); }
+            } finally {
+                if (!controller.signal.aborted) { timer = setTimeout(load, 300_000); }
+            }
+        }
+        void load();
+        return () => { controller.abort(); clearTimeout(timer); };
     }, [resource, attempt]);
 
     const receivedAt = result?.meta?.receivedAt;
     return <Panel title={source.title}>
         {isDemoAuth && <p className={messageClass}>Data sumber tersedia dalam sesi kakitangan.</p>}
-        {!isDemoAuth && !result && !failed && <p className={messageClass} role="status">Memuatkan data sumber…</p>}
-        {failed && <div className={messageClass}>
-            <p role="status">Sumber data tidak dapat dicapai.</p>
+        {!isDemoAuth && !result && !error && <p className={messageClass} role="status">Memuatkan data sumber…</p>}
+        {error && <div className={messageClass}>
+            <p role="status">{error} {result && 'Paparan menggunakan data terakhir yang diterima.'}</p>
             <button className={linkClass} type="button" onClick={() => {
-                setFailed(false);
+                setError('');
                 setAttempt((previous) => previous + 1);
             }}>Cuba semula</button>
         </div>}

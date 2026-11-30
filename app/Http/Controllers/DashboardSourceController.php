@@ -26,7 +26,7 @@ class DashboardSourceController extends Controller
         $firstDate = $today->toDateString();
         $lastDate = $today->addDays(6)->toDateString();
 
-        return $this->sourceResponse('weather-klang-'.$firstDate, 'MET Malaysia / data.gov.my', 900, function () use ($firstDate, $lastDate): array {
+        return $this->sourceResponse('weather-klang-'.$firstDate, 'MET Malaysia / data.gov.my', function () use ($firstDate, $lastDate): array {
             $rows = $this->fetch('https://api.data.gov.my/weather/forecast/', [
                 'filter' => self::KLANG_LOCATION.'@location__location_id',
                 'sort' => 'date',
@@ -63,7 +63,7 @@ class DashboardSourceController extends Controller
 
     public function gis(): JsonResponse
     {
-        return $this->sourceResponse('gis-mbdk', 'ArcGIS MBDK', 3600, function (): array {
+        return $this->sourceResponse('gis-mbdk', 'ArcGIS MBDK', function (): array {
             $webMap = $this->fetch(
                 'https://gesweb.mpklang.gov.my/portal/sharing/rest/content/items/03b4fafac39247be9a52cbdfb45d3359/data',
                 ['f' => 'json'],
@@ -79,7 +79,7 @@ class DashboardSourceController extends Controller
 
     public function traffic(): JsonResponse
     {
-        return $this->sourceResponse('traffic-ppk', 'PPK Technology', 120, function (): array {
+        return $this->sourceResponse('traffic-ppk', 'PPK Technology', function (): array {
             $rows = $this->fetch('https://mbdk.ppktechnology.org/Home/GetAreas');
             abort_unless(array_is_list($rows), 502, 'Format respons PPK tidak dikenali.');
 
@@ -108,7 +108,7 @@ class DashboardSourceController extends Controller
 
     public function floodCameras(): JsonResponse
     {
-        return $this->sourceResponse('flood-cameras-klang', 'Info Banjir JPS Selangor', 180, function (): array {
+        return $this->sourceResponse('flood-cameras-klang', 'Info Banjir JPS Selangor', function (): array {
             $rows = $this->fetch('https://infobanjirjps.selangor.gov.my/JPSAPI/api/CCTVS/GetCCTVsByDistrict/6');
             abort_unless(array_is_list($rows), 502, 'Format respons kamera JPS tidak dikenali.');
 
@@ -132,7 +132,7 @@ class DashboardSourceController extends Controller
 
     public function airQuality(): JsonResponse
     {
-        return $this->sourceResponse('air-quality-klang', 'APIMS · Jabatan Alam Sekitar', 300, function (): array {
+        return $this->sourceResponse('air-quality-klang', 'APIMS · Jabatan Alam Sekitar', function (): array {
             $payload = $this->fetch('https://eqms.doe.gov.my/api3/publicportalapims/mapcaqm');
             $stations = $payload['data'] ?? null;
             abort_unless(is_array($stations) && array_is_list($stations), 502, 'Format respons APIMS tidak dikenali.');
@@ -191,9 +191,9 @@ class DashboardSourceController extends Controller
     }
 
     /** @param callable(): array<array-key, mixed> $load */
-    private function sourceResponse(string $key, string $source, int $seconds, callable $load): JsonResponse
+    private function sourceResponse(string $key, string $source, callable $load): JsonResponse
     {
-        $snapshot = Cache::remember('dashboard-source:'.$key, $seconds, fn (): array => [
+        $snapshot = Cache::remember('dashboard-source:v2:'.$key, 300, fn (): array => [
             'data' => $load(),
             'meta' => ['source' => $source, 'receivedAt' => now()->toIso8601String()],
         ]);

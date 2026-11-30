@@ -23,7 +23,7 @@ test('SKB report refreshes automatically and source failure uses explicitly labe
     await expect(page.getByText('Hasil sebenar', { exact: true }).locator('..').getByText('RM 349.38 Juta')).toBeVisible();
     await expect(page.getByTitle('RM 349,384,883.47', { exact: true })).toBeVisible();
     const before = requests;
-    await page.clock.fastForward(60_000);
+    await page.clock.fastForward(300_000);
     await expect.poll(() => requests).toBeGreaterThan(before);
     failed = true;
     await page.getByLabel('Data sehingga', { exact: true }).fill('2024-10-31');
@@ -31,7 +31,7 @@ test('SKB report refreshes automatically and source failure uses explicitly labe
     await expect(page.getByRole('rowheader', { name: 'Hasil Cukai' }).locator('..').getByText('RM 80.00')).toBeVisible();
     const stoppedAt = requests;
     await page.getByRole('combobox', { name: 'Sumber data', exact: true }).selectOption('manual');
-    await page.clock.fastForward(60_000);
+    await page.clock.fastForward(300_000);
     expect(requests).toBe(stoppedAt);
 });
 
