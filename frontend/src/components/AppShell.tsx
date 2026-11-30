@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { canAccessModule, isDemoAuth, useAuth } from '../auth';
 
-const crestUrl = `${import.meta.env.BASE_URL}mbdk-crest.png`;
+const crestUrl = `${import.meta.env.BASE_URL}logo.mbdk.png`;
 import type { UserRole } from '../types';
 
 const roleNames: Record<UserRole, string> = {
