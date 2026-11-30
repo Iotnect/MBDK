@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import {
     AlertTriangle,
     BellRing,
@@ -13,7 +14,6 @@ import {
     Lightbulb,
     MessageSquareText,
     ParkingCircle,
-    Radio,
     ShieldAlert,
     Siren,
     TrafficCone,
@@ -21,12 +21,12 @@ import {
     Waves,
     Wifi,
 } from 'lucide-react';
-import { CctvVideo } from '../components/CctvVideo';
+import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { SkbPanel } from '../components/SkbPanel';
 import { AppShell } from '../components/AppShell';
 import { MapVisual } from '../components/MapVisual';
 import { useAuth } from '../auth';
-import { cameraFeeds, integrations, parkingZones, smartDomains } from '../data/mock';
+import { integrations, parkingZones, smartDomains } from '../data/mock';
 
 type Tone = 'cyan' | 'emerald' | 'amber' | 'red' | 'violet';
 
@@ -69,7 +69,7 @@ const quickLinks = [
 
 const smartDomainIcons = [Landmark, Users, Lightbulb, Bike, ShieldAlert, Wifi, Siren];
 
-function WallPanel({ title, action, children, className = '' }: { title: string; action?: string; children: React.ReactNode; className?: string }) {
+function WallPanel({ title, action, children, className = '' }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
     return (
         <section className={`min-w-0 overflow-hidden rounded-lg border border-cyan-950 light:border-slate-300 bg-[#08182a] light:bg-white shadow-[inset_0_1px_0_rgba(56,189,248,.05)] ${className}`}>
             <header className="flex h-9 items-center justify-between gap-3 border-b border-cyan-950 light:border-slate-300 bg-[#0a1d32] light:bg-white px-3">
@@ -93,16 +93,6 @@ function MetricTile({ label, value, detail, icon: Icon, tone }: (typeof headline
                 <span className="block truncate text-[8px] text-slate-500 light:text-slate-600">{detail}</span>
             </span>
         </article>
-    );
-}
-
-function CameraTile({ name, index }: { name: string; index: number }) {
-    return (
-        <div className="relative min-h-24 overflow-hidden bg-[#07111e]">
-            <CctvVideo index={index} name={name} />
-            <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded bg-emerald-500/85 px-1.5 py-0.5 text-[7px] font-bold text-white"><Radio size={7} /> LIVE</span>
-            <div className="absolute inset-x-0 bottom-0 bg-slate-950/85 light:bg-slate-100/85 px-2 py-1 text-[8px] text-slate-300 light:text-slate-700">{name}</div>
-        </div>
     );
 }
 
@@ -152,13 +142,8 @@ export function CommandCentrePage() {
                         </div>
                     </WallPanel>
 
-                    <WallPanel action="Lihat semua" className="xl:col-span-3" title="Paparan CCTV Langsung">
-                        <div className="grid h-[480px] grid-cols-2 grid-rows-3 gap-px bg-cyan-950">
-                            {cameraFeeds.slice(0, 6).map((camera, index) => <CameraTile index={index} key={camera[0]} name={camera[1]} />)}
-                        </div>
-                        <div className="grid grid-cols-3 divide-x divide-cyan-950 light:divide-slate-300 border-t border-cyan-950 light:border-slate-300 bg-[#071421] light:bg-white">
-                            {[['ANPR', '1,245'], ['Vehicle', '1,582'], ['People', '346']].map(([label, value]) => <div className="p-2 text-center" key={label}><p className="text-[8px] text-slate-600 light:text-slate-500">{label}</p><p className="text-xs font-bold text-cyan-300 light:text-cyan-700">{value}</p></div>)}
-                        </div>
+                    <WallPanel action={<Link className="inline-flex min-h-11 cursor-pointer items-center" to="/cctv">Lihat semua</Link>} className="flex flex-col xl:col-span-3 [&>header]:h-11" title="Paparan CCTV Langsung">
+                        <LocalCctvPanel compact gridClassName="grid min-h-[480px] flex-1 grid-cols-2 grid-rows-3 gap-px bg-cyan-950" limit={6} />
                     </WallPanel>
 
                     <div className="grid gap-3 sm:grid-cols-2 xl:col-span-2 xl:grid-cols-1">

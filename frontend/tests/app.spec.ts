@@ -178,40 +178,60 @@ test('header keeps the theme toggle between Command Centre and weather without o
     }
 });
 
-test('CCTV demo feeds autoplay, loop and keep playing in every CCTV view', async ({ page }, testInfo) => {
-    test.setTimeout(60_000);
-    await page.goto('/login');
-    await page.getByRole('button', { name: /Jabatan Teknologi Maklumat/ }).click();
-    await page.getByRole('button', { name: 'Teruskan dengan MFA' }).click();
-    await page.getByRole('button', { name: 'Sahkan & buka dashboard' }).click();
-
-    for (const path of ['/dashboard', '/command-centre', '/cctv']) {
-        await page.goto(path);
-        const videos = page.locator('video');
-        for (const index of [0, 1]) {
-            const video = videos.nth(index);
-            await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState)).toBeGreaterThanOrEqual(2);
-            await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0);
-            await expect(video).toHaveAttribute('src', `/cctv_demo/cctv_demo_${index + 1}_edited.mp4`);
-            expect(await video.evaluate((element: HTMLVideoElement) => element.controls)).toBe(false);
-            expect(await video.evaluate((element: HTMLVideoElement) => element.muted)).toBe(true);
+test('CCTV views share the live camera catalog with eight dashboard feeds and six command centre feeds', async ({ page }, testInfo) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('mbdk-demo-auth', 'true');
+        localStorage.setItem('mbdk-demo-role', 'it');
+    });
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'fixture-csrf', user: { id: 1, name: 'Pegawai Ujian', email: 'fixture@example.test', role: 'it' }, permissions: [],
+    } } }));
+    const cameras = Array.from({ length: 10 }, (_, index) => ({
+        id: `cam${index + 1}`, name: `Kamera DSS ${index + 1}`, channel: `fixture-channel-${index + 1}`, source: null as string | null,
+    }));
+    const starts = new Map<string, number>();
+    let startsBeforeLoad = new Map<string, number>();
+    let loadedMedia = new Set<string>();
+    let demoRequests = 0;
+    page.on('request', (request) => { if (request.url().includes('.mp4')) { demoRequests++; } });
+    await page.route(/\/api\/v1\/(?:staff\/)?cctv(?:\/|$)/, async (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith('/connect')) {
+            const id = path.split('/').at(-2)!;
+            const camera = cameras.find((item) => item.id === id)!;
+            starts.set(id, (starts.get(id) ?? 0) + 1);
+            camera.source = path.replace('/connect', '/media');
+            await route.fulfill({ json: { data: { source: camera.source } } });
+        } else if (path.endsWith('/media')) {
+            loadedMedia.add(path.split('/').at(-2)!);
+            await route.fulfill({ status: 502, json: { message: 'Stream ujian belum tersedia.' } });
+        } else {
+            startsBeforeLoad = new Map(starts);
+            loadedMedia = new Set();
+            await route.fulfill({ json: { automatic: true, data: cameras } });
         }
-        const first = videos.first();
-        await first.evaluate((video: HTMLVideoElement) => video.pause());
-        await expect.poll(() => first.evaluate((video: HTMLVideoElement) => video.paused)).toBe(false);
-        await first.evaluate((video: HTMLVideoElement) => { video.currentTime = video.duration - 0.25; });
-        await expect.poll(() => first.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeLessThan(3);
-    }
+    });
 
-    const secondTile = page.getByRole('button', { name: /Buka kamera/ }).nth(1);
-    await secondTile.click();
-    const dialog = page.getByRole('dialog', { name: 'Paparan penuh CCTV' });
-    await expect(dialog).toContainText('Dewan Hamzah - Lobi');
-    const expanded = dialog.locator('video');
-    await expect(expanded).toHaveAttribute('src', '/cctv_demo/cctv_demo_2_edited.mp4');
-    await expect.poll(() => expanded.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(0);
-    await expect(dialog.getByRole('button', { name: 'Main semula' })).toHaveCount(0);
-    await page.screenshot({ path: testInfo.outputPath('cctv-demo.png') });
-    await dialog.getByRole('button', { name: 'Tutup paparan' }).click();
-    await expect(dialog).toHaveCount(0);
+    for (const [path, count] of [['/dashboard', 8], ['/command-centre', 6], ['/cctv', 10]] as const) {
+        if (path === '/cctv') { await page.getByRole('link', { name: 'Lihat semua', exact: true }).click(); }
+        else { await page.goto(path); }
+        await expect(page).toHaveURL(new RegExp(path + '$'));
+        const videos = page.locator('video');
+        await expect(videos).toHaveCount(count);
+        await expect.poll(() => loadedMedia.size).toBe(count);
+        for (const camera of cameras.slice(0, count)) {
+            expect(starts.get(camera.id) ?? 0).toBe((startsBeforeLoad.get(camera.id) ?? 0) + 1);
+        }
+        expect(await videos.evaluateAll((items) => items.map((video) => video.getAttribute('aria-label'))))
+            .toEqual(cameras.slice(0, count).map((camera) => `Suapan langsung ${camera.name}`));
+        expect(await videos.evaluateAll((items) => items.every((video) => video.autoplay && video.muted && !video.controls && !video.loop))).toBe(true);
+        await expect(page.getByRole('button', { name: 'Paparan demo', exact: true })).toHaveCount(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+        await page.screenshot({ path: testInfo.outputPath(`live-${path.slice(1)}-dark.png`), fullPage: true });
+        await page.getByRole('button', { name: 'Aktifkan light mode', exact: true }).click();
+        await page.screenshot({ path: testInfo.outputPath(`live-${path.slice(1)}-light.png`), fullPage: true });
+        await page.getByRole('button', { name: 'Aktifkan dark mode', exact: true }).click();
+    }
+    expect(demoRequests).toBe(0);
+    expect(starts.size).toBe(10);
 });

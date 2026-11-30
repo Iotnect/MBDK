@@ -11,7 +11,7 @@ async function staffSession(page: import('@playwright/test').Page) {
 }
 
 const cameras = [
-    { id: 'cam1', name: 'Krematorium · CAM 1', channel: '1000004$1$0$0', source: '/stale-cached-stream.m3u8' },
+    { id: 'cam1', name: 'Krematorium · CAM 1', channel: '1000004$1$0$0', source: null },
     { id: 'cam2', name: 'Krematorium · CAM 2', channel: '1000004$1$0$1', source: null },
 ];
 
@@ -38,7 +38,7 @@ test('staff CCTV connects with the session and CSRF token', async ({ page }) => 
     });
 
     await page.goto('/cctv');
-    await expect(page.getByRole('button', { name: 'DSS · Live' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Pemantauan CCTV & Amaran AI' })).toBeVisible();
     await expect.poll(() => connected && requestedMedia).toBe(true);
     await expect(page.getByText('URL daripada Postman', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Video belum tersedia' })).toBeVisible();
@@ -89,8 +89,7 @@ test('both cameras connect on opening and reload and recover without visible con
     await page.getByRole('button', { name: 'Aktifkan light mode', exact: true }).click();
     await expect(page.locator('.app-shell')).toHaveAttribute('data-theme', 'light');
     await page.screenshot({ path: testInfo.outputPath('cctv-autoplay-light.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Paparan demo', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Pengesanan terkini' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Paparan demo', exact: true })).toHaveCount(0);
 });
 
 test('ten different cameras open ten independent video streams without duplicated preview tiles', async ({ page }) => {
@@ -202,7 +201,7 @@ test('a failed automatic DSS connection retries without a click and stops after 
     await page.clock.fastForward(10_001);
     await expect.poll(() => starts).toBe(2);
     await expect(page.getByRole('alert')).toHaveText('DSS sedang diperbaharui.');
-    await page.getByRole('button', { name: 'Paparan demo', exact: true }).click();
+    await page.goto('/smart-city');
     await page.clock.fastForward(30_000);
     expect(starts).toBe(2);
 });
@@ -224,6 +223,20 @@ test('a previously connected camera plays without credentials and does not expos
     await expect(page.getByRole('status')).toContainText('Video belum tersedia');
     await expect(page.getByLabel('streamUrl Krematorium · CAM 1')).toHaveCount(0);
     expect(starts).toBe(0);
+});
+
+test('preview cameras remain restricted to roles with CCTV access', async ({ page }) => {
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'fixture-csrf', user: { id: 2, name: 'Pengurusan', email: 'manager@example.test', role: 'management' }, permissions: [],
+    } } }));
+    let requests = 0;
+    await page.route(/\/api\/v1\/(?:staff\/)?cctv(?:\/|$)/, (route) => { requests++; return route.abort(); });
+    for (const path of ['/dashboard', '/command-centre']) {
+        await page.goto(path);
+        await expect(page.getByText('Akses CCTV memerlukan kebenaran pemantauan kamera.')).toBeVisible();
+        await expect(page.locator('video')).toHaveCount(0);
+    }
+    expect(requests).toBe(0);
 });
 
 test('anonymous users cannot open the local CCTV page or request streams', async ({ page }) => {

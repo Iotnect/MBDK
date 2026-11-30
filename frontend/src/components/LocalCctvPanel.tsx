@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readLocalCameras, startDssCamera, type LocalCamera } from '../services/cctv';
 import { Panel } from './ui';
+import { canAccessModule, isDemoAuth, useAuth } from '../auth';
 
 const buttonClass = 'min-h-11 cursor-pointer rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 disabled:cursor-wait disabled:opacity-50 light:border-slate-300 light:text-slate-800 light:hover:bg-slate-100';
 
-function HlsVideo({ source, name, revision, onReconnect }: { source: string; name: string; revision: number; onReconnect?: () => void }) {
+function HlsVideo({ source, name, revision, onReconnect, fill = false }: { source: string; name: string; revision: number; onReconnect?: () => void; fill?: boolean }) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const hasFrameRef = useRef(false);
@@ -158,8 +159,8 @@ function HlsVideo({ source, name, revision, onReconnect }: { source: string; nam
     }, [source, revision, onReconnect]);
     const shownStatus = error ? hasFrame ? 'Menunggu data baharu' : 'Video belum tersedia' : status;
 
-    return <div>
-        <div className="relative aspect-video bg-black">
+    return <div className={fill ? 'h-full' : undefined}>
+        <div className={`relative bg-black ${fill ? 'h-full' : 'aspect-video'}`}>
             <video ref={videoRef} aria-label={`Suapan langsung ${name}`} autoPlay className="size-full object-contain" controls={false} muted playsInline />
             <canvas aria-label={`Frame terakhir ${name}`} aria-hidden={!holding || !hasFrame} className={`absolute inset-0 size-full object-contain ${holding && hasFrame ? '' : 'hidden'}`} height={540} ref={canvasRef} role="img" width={960} />
             {!hasFrame && <p aria-hidden="true" className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-slate-300">{error && !retryable ? 'Video tidak dapat dimainkan' : 'Sedang menyambung kamera…'}</p>}
@@ -169,7 +170,7 @@ function HlsVideo({ source, name, revision, onReconnect }: { source: string; nam
     </div>;
 }
 
-function CameraCard({ camera, automatic, staff }: { camera: LocalCamera; automatic: boolean; staff: boolean }) {
+function CameraCard({ camera, automatic, staff, compact }: { camera: LocalCamera; automatic: boolean; staff: boolean; compact: boolean }) {
     const [source, setSource] = useState(automatic ? null : camera.source);
     const [revision, setRevision] = useState(0);
     const [error, setError] = useState<string | null>(null);
@@ -195,30 +196,48 @@ function CameraCard({ camera, automatic, staff }: { camera: LocalCamera; automat
         return () => { active = false; clearTimeout(retry); };
     }, [automatic, camera.id, connectionAttempt, reconnect, staff]);
 
+    const media = source ? <HlsVideo fill={compact} name={camera.name} onReconnect={automatic ? reconnect : undefined} revision={revision} source={source} /> : <div className={`flex items-center justify-center bg-black p-4 text-center text-xs text-slate-300 ${compact ? 'h-full' : 'aspect-video'}`}><p role="status">{automatic ? 'Sedang menyambung kamera…' : 'Belum disambungkan'}</p></div>;
+
+    if (compact) {
+        return <article aria-label={camera.name} className="relative min-h-[137px] min-w-0 overflow-hidden bg-black">
+            <div className="absolute inset-0">{media}</div>
+            <p className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-slate-950/95 px-2 py-1 text-[10px] font-semibold text-slate-100" title={camera.name}>{camera.name}</p>
+            {error && <p className="sr-only" role="alert">{error}</p>}
+        </article>;
+    }
+
     return <Panel title={camera.name}>
-        {source ? <HlsVideo name={camera.name} onReconnect={automatic ? reconnect : undefined} revision={revision} source={source} /> : <div className="flex aspect-video items-center justify-center bg-black p-4 text-center text-xs text-slate-300"><p role="status">{automatic ? 'Sedang menyambung kamera…' : 'Belum disambungkan'}</p></div>}
+        {media}
         {error && <p className="sr-only" role="alert">{error}</p>}
     </Panel>;
 }
 
-export function LocalCctvPanel({ staff = false }: { staff?: boolean } = {}) {
+export function LocalCctvPanel({ staff = !isDemoAuth && import.meta.env.VITE_DSS_LIVE === 'true', limit, compact = false, gridClassName }: { staff?: boolean; limit?: number; compact?: boolean; gridClassName?: string } = {}) {
+    const { role } = useAuth();
+    const allowed = canAccessModule(role, ['enforcement', 'it']);
+    const enabled = staff || (import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname));
     const [cameras, setCameras] = useState<LocalCamera[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
     const [automatic, setAutomatic] = useState(false);
     useEffect(() => {
+        if (!allowed || !enabled) { return; }
         const controller = new AbortController();
         setError(null);
         void readLocalCameras(controller.signal, staff).then((session) => { setCameras(session.data); setAutomatic(session.automatic); }).catch((reason: unknown) => {
             if (!controller.signal.aborted) { setError(reason instanceof Error ? reason.message : 'Sambungan CCTV DSS tidak tersedia.'); }
         });
         return () => controller.abort();
-    }, [attempt, staff]);
+    }, [attempt, staff, allowed, enabled]);
 
-    return <section aria-label="CCTV DSS langsung" className="flex flex-col gap-4">
-        <p className="max-w-3xl text-sm leading-6 text-slate-300 light:text-slate-700">Suapan langsung {cameras?.length ? `${cameras.length} kamera berbeza ` : ''}daripada DSS Pro. Video dimainkan secara automatik tanpa audio.</p>
+    if (!allowed) { return <p className="p-4 text-sm text-slate-300 light:text-slate-700" role="status">Akses CCTV memerlukan kebenaran pemantauan kamera.</p>; }
+    if (!enabled) { return <p className="p-4 text-sm text-slate-300 light:text-slate-700" role="status">Sambungan CCTV langsung belum diaktifkan.</p>; }
+    const selectedCameras = cameras?.slice(0, limit);
+
+    return <section aria-label="CCTV DSS langsung" className={compact ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col gap-4'}>
+        {!compact && <p className="max-w-3xl text-sm leading-6 text-slate-300 light:text-slate-700">Suapan langsung {selectedCameras?.length ? `${selectedCameras.length} kamera berbeza ` : ''}daripada DSS Pro. Video dimainkan secara automatik tanpa audio.</p>}
         {error ? <div className="panel flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p><button className={buttonClass} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula</button></div>
-            : cameras?.length ? <div className={`grid items-start gap-4 ${cameras.length > 2 ? 'sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'xl:grid-cols-2'}`}>{cameras.map((camera) => <CameraCard automatic={automatic} camera={camera} key={camera.id} staff={staff} />)}</div>
+            : selectedCameras?.length ? <div className={gridClassName ?? `grid items-start gap-4 ${selectedCameras.length > 2 ? 'sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'xl:grid-cols-2'}`}>{selectedCameras.map((camera) => <CameraCard automatic={automatic} camera={camera} compact={compact} key={camera.id} staff={staff} />)}</div>
                 : cameras ? <p className="text-sm text-slate-400 light:text-slate-600" role="status">Tiada kamera DSS dikonfigurasi.</p>
                 : <p className="text-sm text-slate-400 light:text-slate-600" role="status">{staff ? 'Memuatkan kamera DSS…' : 'Memuatkan kamera local…'}</p>}
     </section>;

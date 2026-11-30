@@ -1,13 +1,13 @@
 import { AlertTriangle, ArrowRight, Camera, CheckCircle2, CloudCog, Siren } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { CctvVideo } from '../components/CctvVideo';
+import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { AppShell } from '../components/AppShell';
 import { MapVisual } from '../components/MapVisual';
 import { TrendChart } from '../components/Charts';
 import { EisPanel } from '../components/EisPanel';
 import { SkbPanel } from '../components/SkbPanel';
 import { MetricCard, Panel, SourceFooter, StatusBadge } from '../components/ui';
-import { alerts, cameraFeeds, cityStats, integrations } from '../data/mock';
+import { alerts, cityStats, integrations } from '../data/mock';
 
 export function DashboardPage() {
     return (
@@ -23,17 +23,8 @@ export function DashboardPage() {
                         <MapVisual />
                         <SourceFooter source="OpenStreetMap · GeoJSON tempatan" updated="Peta asas · tanpa data langsung" />
                     </Panel>
-                    <Panel action={<Link className="text-[10px] font-semibold text-cyan-300 light:text-cyan-700" to="/cctv">Lihat semua</Link>} eyebrow="DSS Pro + SUK" title="Paparan CCTV langsung">
-                        <div className="grid grid-cols-2 gap-px bg-slate-700/40 p-px">
-                            {cameraFeeds.slice(0, 4).map(([id, name, status], index) => (
-                                <div className="relative h-[137px] overflow-hidden bg-slate-950 light:bg-slate-100" key={id}>
-                                    <CctvVideo index={index} name={name} />
-                                    <div className="absolute left-2 top-2"><StatusBadge tone={status}>{status === 'normal' ? 'Live' : status}</StatusBadge></div>
-                                    <div className="absolute inset-x-0 bottom-0 bg-ink-950/90 p-2"><p className="truncate text-[10px] font-semibold text-slate-200 light:text-slate-800">{name}</p><p className="mt-0.5 text-[9px] text-slate-600 light:text-slate-500">{id} · SIMULASI {index + 1}</p></div>
-                                </div>
-                            ))}
-                        </div>
-                        <SourceFooter source="Suapan simulasi · bukan CCTV sebenar" />
+                    <Panel action={<Link className="text-[10px] font-semibold text-cyan-300 light:text-cyan-700" to="/cctv">Lihat semua</Link>} className="flex flex-col" eyebrow="DSS Pro" title="Paparan CCTV langsung">
+                        <LocalCctvPanel compact gridClassName="grid flex-1 grid-cols-2 gap-px bg-slate-700/40 p-px" limit={8} />
                     </Panel>
                 </div>
 

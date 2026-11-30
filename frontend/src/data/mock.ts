@@ -73,17 +73,6 @@ export const executiveTabs = [
     'Hasil & Belanja',
 ];
 
-export const cameraFeeds = [
-    ['CAM-001', 'Dewan Hamzah - Pintu Utama', 'normal'],
-    ['CAM-014', 'Dewan Hamzah - Lobi', 'normal'],
-    ['CAM-021', 'Jalan Tengku Kelana', 'warning'],
-    ['CAM-032', 'Bulatan Kota', 'normal'],
-    ['CAM-041', 'Pasar Jawa', 'normal'],
-    ['CAM-046', 'Persiaran Sultan Ibrahim', 'normal'],
-    ['CAM-052', 'Taman Rakyat', 'offline'],
-    ['CAM-063', 'Kawasan Parkir Selatan', 'warning'],
-] as const;
-
 export const parkingZones = [
     { name: 'Parkir Dewan Hamzah', capacity: 180, available: 76, status: 'Sederhana' },
     { name: 'Parkir Pasar Jawa', capacity: 150, available: 18, status: 'Hampir penuh' },
