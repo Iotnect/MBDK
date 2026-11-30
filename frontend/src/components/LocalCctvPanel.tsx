@@ -162,6 +162,7 @@ function HlsVideo({ source, name, revision, onReconnect }: { source: string; nam
         <div className="relative aspect-video bg-black">
             <video ref={videoRef} aria-label={`Suapan langsung ${name}`} autoPlay className="size-full object-contain" controls={false} muted playsInline />
             <canvas aria-label={`Frame terakhir ${name}`} aria-hidden={!holding || !hasFrame} className={`absolute inset-0 size-full object-contain ${holding && hasFrame ? '' : 'hidden'}`} height={540} ref={canvasRef} role="img" width={960} />
+            {!hasFrame && <p aria-hidden="true" className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-slate-300">{error && !retryable ? 'Video tidak dapat dimainkan' : 'Sedang menyambung kamera…'}</p>}
         </div>
         <p className="sr-only" role="status">{shownStatus}</p>
         {error && <p className="sr-only" role="alert">{error}</p>}
@@ -195,7 +196,7 @@ function CameraCard({ camera, automatic, staff }: { camera: LocalCamera; automat
     }, [automatic, camera.id, connectionAttempt, reconnect, staff]);
 
     return <Panel title={camera.name}>
-        {source ? <HlsVideo name={camera.name} onReconnect={automatic ? reconnect : undefined} revision={revision} source={source} /> : <div className="aspect-video bg-black"><p className="sr-only" role="status">{automatic ? 'Menyambung kamera…' : 'Belum disambungkan'}</p></div>}
+        {source ? <HlsVideo name={camera.name} onReconnect={automatic ? reconnect : undefined} revision={revision} source={source} /> : <div className="flex aspect-video items-center justify-center bg-black p-4 text-center text-xs text-slate-300"><p role="status">{automatic ? 'Sedang menyambung kamera…' : 'Belum disambungkan'}</p></div>}
         {error && <p className="sr-only" role="alert">{error}</p>}
     </Panel>;
 }

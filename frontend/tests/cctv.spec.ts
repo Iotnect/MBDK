@@ -146,6 +146,7 @@ test('buffering retains the last decoded frame and reconnects automatically with
     });
     await page.goto('/cctv');
     await expect(page.getByRole('status')).toContainText('Video belum tersedia');
+    await expect(page.getByText('Sedang menyambung kamera…', { exact: true })).toBeVisible();
     await page.locator('video').evaluate(async (video: HTMLVideoElement) => {
         const source = document.createElement('canvas');
         source.width = 320; source.height = 180;
@@ -155,6 +156,7 @@ test('buffering retains the last decoded frame and reconnects automatically with
         await video.play();
     });
     await expect(page.getByRole('status')).toContainText('Langsung');
+    await expect(page.getByText('Sedang menyambung kamera…', { exact: true })).toHaveCount(0);
     await expect(page.locator('video')).toHaveJSProperty('controls', false);
     const card = page.getByRole('heading', { name: cameras[0].name, exact: true }).locator('xpath=ancestor::section[1]');
     await expect(card.getByRole('button')).toHaveCount(0);
