@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class DashboardSourceTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    private function signIn(): void
+    {
+        $user = User::factory()->create(['role' => 'enforcement']);
+        $this->actingAs($user)->withSession(['staff.verified_user' => $user->id, 'staff.last_activity' => now()->timestamp]);
+    }
+
+    public function test_guest_cannot_call_dashboard_sources(): void
+    {
+        Http::fake();
+
+        foreach (['weather', 'traffic', 'gis', 'flood-cameras', 'air-quality'] as $source) {
+            $this->getJson('/api/v1/dashboard/'.$source)->assertUnauthorized();
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_weather_only_includes_current_klang_district_forecasts_in_date_order_and_reuses_cache(): void
+    {
+        $this->travelTo(today('Asia/Kuala_Lumpur')->setDate(2026, 11, 30)->setTime(8, 0));
+        $this->signIn();
+        $forecast = [
+            'location' => ['location_id' => 'Ds054'],
+            'summary_forecast' => 'Hujan',
+            'min_temp' => 24,
+            'max_temp' => 32,
+        ];
+        Http::preventStrayRequests();
+        Http::fake(['https://api.data.gov.my/weather/forecast/?*' => Http::response([
+            [...$forecast, 'date' => '2026-12-01'],
+            [...$forecast, 'date' => '2026-11-29'],
+            [...$forecast, 'date' => '2026-12-07'],
+            [...$forecast, 'date' => '2026-11-30', 'location' => ['location_id' => 'Tn181']],
+            [...$forecast, 'date' => '2026-11-30'],
+        ])]);
+
+        $this->getJson('/api/v1/dashboard/weather')->assertOk()
+            ->assertJsonPath('data', [
+                ['date' => '2026-11-30', 'summary' => 'Hujan', 'minTemp' => 24, 'maxTemp' => 32],
+                ['date' => '2026-12-01', 'summary' => 'Hujan', 'minTemp' => 24, 'maxTemp' => 32],
+            ])->assertJsonPath('meta.source', 'MET Malaysia / data.gov.my')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->getJson('/api/v1/dashboard/weather')->assertOk();
+        Http::assertSentCount(1);
+        Http::assertSent(function ($request): bool {
+            parse_str(parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return $query === ['filter' => 'Ds054@location__location_id', 'sort' => 'date', 'limit' => '7'];
+        });
+    }
+
+    public function test_gis_only_returns_selected_layers_without_provider_details(): void
+    {
+        $this->signIn();
+        Http::preventStrayRequests();
+        Http::fake(['https://gesweb.mpklang.gov.my/portal/sharing/rest/content/items/03b4fafac39247be9a52cbdfb45d3359/data?*' => Http::response([
+            'operationalLayers' => [
+                ['title' => 'HOTSPOT BANJIR', 'url' => 'https://example.test/layer'],
+                ['title' => 'Lapisan lain'],
+                ['title' => 'SEMPADAN MBDK'],
+            ],
+        ])]);
+
+        $this->getJson('/api/v1/dashboard/gis')->assertOk()
+            ->assertJsonPath('data', ['SEMPADAN MBDK', 'HOTSPOT BANJIR'])
+            ->assertJsonPath('meta.source', 'ArcGIS MBDK');
+    }
+
+    public function test_traffic_returns_normalized_ppk_status(): void
+    {
+        $this->signIn();
+        Http::preventStrayRequests();
+        Http::fake(['https://mbdk.ppktechnology.org/Home/GetAreas' => Http::response([
+            ['areaId' => 104000, 'areaName' => 'Persimpangan contoh', 'status' => 'Non Active', 'juncAlive' => '0'],
+            ['areaId' => 104001, 'areaName' => 'Persimpangan baru', 'status' => 'Maintenance'],
+        ])]);
+
+        $this->getJson('/api/v1/dashboard/traffic')->assertOk()->assertJsonPath('data', [
+            ['id' => '104000', 'name' => 'Persimpangan contoh', 'status' => 'inactive'],
+            ['id' => '104001', 'name' => 'Persimpangan baru', 'status' => 'unknown'],
+        ]);
+    }
+
+    public function test_flood_cameras_return_only_enabled_klang_cameras_and_their_availability(): void
+    {
+        $this->signIn();
+        Http::preventStrayRequests();
+        Http::fake(['https://infobanjirjps.selangor.gov.my/JPSAPI/api/CCTVS/GetCCTVsByDistrict/6' => Http::response([
+            ['id' => 1, 'districtId' => 6, 'cameraName' => 'Kamera Klang', 'imageUrl' => 'https://example.test/image.jpg', 'isEnabled' => true, 'isOnline' => false],
+            ['id' => 2, 'districtId' => 6, 'cameraName' => 'Kamera tidak tersedia', 'isEnabled' => false, 'isOnline' => true],
+            ['id' => 3, 'districtId' => 3, 'cameraName' => 'Kamera Hulu Langat', 'isEnabled' => true, 'isOnline' => true],
+        ])]);
+
+        $this->getJson('/api/v1/dashboard/flood-cameras')->assertOk()
+            ->assertJsonPath('data', [['id' => '1', 'name' => 'Kamera Klang', 'online' => false]]);
+    }
+
+    public function test_apims_returns_the_official_klang_station_reading_and_observation_time(): void
+    {
+        $this->signIn();
+        Http::preventStrayRequests();
+        Http::fake(['https://eqms.doe.gov.my/api3/publicportalapims/mapcaqm' => Http::response(['data' => [
+            ['STATION_ID' => 'CA18B', 'STATE_ID' => 10, 'STATION_STATUS' => 1, 'API' => 28, 'CLASS' => 'Good', 'RECORD_DT' => '2026-11-30T11:00:00'],
+            ['STATION_ID' => 'CA21B', 'STATE_ID' => 10, 'STATION_STATUS' => 1, 'API' => 51, 'CLASS' => 'Moderate', 'RECORD_DT' => '2026-11-30T11:00:00'],
+        ]])]);
+
+        $this->getJson('/api/v1/dashboard/air-quality')->assertOk()->assertJsonPath('data', [
+            ['station' => 'Klang', 'index' => 51, 'category' => 'Sederhana', 'observedAt' => '2026-11-30T11:00:00+08:00'],
+        ]);
+    }
+
+    public function test_apims_does_not_report_a_reading_for_an_inactive_station(): void
+    {
+        $this->signIn();
+        Http::preventStrayRequests();
+        Http::fake(['https://eqms.doe.gov.my/api3/publicportalapims/mapcaqm' => Http::response(['data' => [
+            ['STATION_ID' => 'CA21B', 'STATE_ID' => 10, 'STATION_STATUS' => 0, 'API' => 0, 'RECORD_DT' => '2026-11-30T11:00:00'],
+        ]])]);
+
+        $this->getJson('/api/v1/dashboard/air-quality')->assertOk()->assertJsonPath('data', []);
+    }
+
+    public function test_provider_failure_returns_502_and_is_not_cached(): void
+    {
+        $this->signIn();
+        Http::preventStrayRequests();
+        Http::fake(['https://mbdk.ppktechnology.org/Home/GetAreas' => Http::sequence()
+            ->push('private service error', 500)
+            ->push([])]);
+
+        $this->getJson('/api/v1/dashboard/traffic')->assertStatus(502)->assertDontSee('private service error');
+        $this->getJson('/api/v1/dashboard/traffic')->assertOk()->assertJsonPath('data', []);
+        Http::assertSentCount(2);
+    }
+}

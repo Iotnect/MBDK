@@ -1,0 +1,127 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { isDemoAuth } from '../auth';
+import type { ApiEnvelope } from '../services/api';
+import { Panel, SourceFooter, StatusBadge } from './ui';
+
+const sources = {
+    weather: { name: 'MET Malaysia / data.gov.my', title: 'Ramalan cuaca Klang', url: 'https://developer.data.gov.my/realtime-api/weather', link: 'Rujukan MET Malaysia' },
+    gis: { name: 'ArcGIS MBDK', title: 'Katalog lapisan GIS', url: 'https://gesweb.mpklang.gov.my/portal/apps/webappviewer/index.html?id=ea886e0dd157448c953128f6b7cb3196', link: 'Buka peta GIS MBDK' },
+    traffic: { name: 'PPK Technology', title: 'Status persimpangan', url: 'https://mbdk.ppktechnology.org/', link: 'Buka portal PPK' },
+    'flood-cameras': { name: 'Info Banjir JPS Selangor', title: 'Kamera banjir daerah Klang', url: 'https://infobanjirjps.selangor.gov.my/camera-district.html?districtId=6&lang=en', link: 'Lihat imej kamera di portal JPS' },
+    'air-quality': { name: 'APIMS · Jabatan Alam Sekitar', title: 'Indeks Pencemar Udara Klang', url: 'https://eqms.doe.gov.my/APIMS/main', link: 'Buka portal APIMS' },
+};
+
+const dateLabel = new Intl.DateTimeFormat('ms-MY', { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'Asia/Kuala_Lumpur' });
+const timestampLabel = new Intl.DateTimeFormat('ms-MY', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' });
+const linkClass = 'inline-flex min-h-11 items-center rounded px-1 text-sm font-medium text-cyan-300 underline underline-offset-4 light:text-cyan-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500';
+const messageClass = 'px-4 py-3 text-sm text-slate-300 light:text-slate-700';
+const listClass = 'divide-y divide-slate-700/50 px-4 text-sm text-slate-200 light:divide-slate-300/60 light:text-slate-800';
+
+function SourceLink({ url, children }: { url: string; children: ReactNode }) {
+    return <a className={linkClass} href={url} rel="noopener noreferrer" target="_blank">{children}</a>;
+}
+
+function SourcePanel<T>({ resource, empty, children }: {
+    resource: keyof typeof sources;
+    empty: string;
+    children: (rows: T[]) => ReactNode;
+}) {
+    const source = sources[resource];
+    const [result, setResult] = useState<ApiEnvelope<T[]> | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+
+    useEffect(() => {
+        if (isDemoAuth) { return; }
+        const controller = new AbortController();
+        void fetch('/api/v1/dashboard/' + resource, {
+            headers: { Accept: 'application/json' },
+            signal: controller.signal,
+        }).then(async (response) => {
+            if (!response.ok) { throw new Error('Dashboard source unavailable'); }
+            const data = await response.json() as ApiEnvelope<T[]>;
+            if (!controller.signal.aborted) { setResult(data); }
+        }).catch(() => {
+            if (!controller.signal.aborted) { setFailed(true); }
+        });
+        return () => controller.abort();
+    }, [resource, attempt]);
+
+    const receivedAt = result?.meta?.receivedAt;
+    return <Panel title={source.title}>
+        {isDemoAuth && <p className={messageClass}>Data sumber tersedia dalam sesi kakitangan.</p>}
+        {!isDemoAuth && !result && !failed && <p className={messageClass} role="status">Memuatkan data sumber…</p>}
+        {failed && <div className={messageClass}>
+            <p role="status">Sumber data tidak dapat dicapai.</p>
+            <button className={linkClass} type="button" onClick={() => {
+                setFailed(false);
+                setAttempt((previous) => previous + 1);
+            }}>Cuba semula</button>
+        </div>}
+        {result && (result.data.length ? children(result.data) : <p className={messageClass}>{empty}</p>)}
+        <div className="px-4"><SourceLink url={source.url}>{source.link}</SourceLink></div>
+        {receivedAt && <SourceFooter source={source.name} updated={'Data diterima ' + timestampLabel.format(new Date(receivedAt))} />}
+    </Panel>;
+}
+
+type ForecastDay = { date: string; summary: string; minTemp: number | null; maxTemp: number | null };
+type Junction = { id: string; name: string; status: 'active' | 'inactive' | 'unknown' };
+type FloodCamera = { id: string; name: string; online: boolean | null };
+type AirReading = { station: string; index: number; category: string | null; observedAt: string };
+
+const junctionStatus = {
+    active: { tone: 'normal', label: 'Aktif' },
+    inactive: { tone: 'offline', label: 'Tidak aktif' },
+    unknown: { tone: 'info', label: 'Status tidak diketahui' },
+} as const;
+
+export function KlangWeatherPanel() {
+    return <SourcePanel<ForecastDay> resource="weather" empty="Tiada ramalan untuk daerah Klang.">
+        {(rows) => <ul className={listClass}>{rows.map((day) => <li className="grid gap-1 py-2 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:gap-3" key={day.date}>
+            <time className="font-semibold" dateTime={day.date}>{dateLabel.format(new Date(day.date + 'T00:00:00+08:00'))}</time>
+            <span>{day.summary}</span>
+            {day.minTemp !== null && day.maxTemp !== null && <span className="tabular-nums">{day.minTemp}–{day.maxTemp} °C</span>}
+        </li>)}</ul>}
+    </SourcePanel>;
+}
+
+export function GisCatalogPanel() {
+    return <SourcePanel<string> resource="gis" empty="Tiada lapisan terpilih dalam katalog GIS.">
+        {(rows) => <ul className={listClass}>{rows.map((title) => <li className="py-2" key={title}>{title}</li>)}</ul>}
+    </SourcePanel>;
+}
+
+export function TrafficStatusPanel() {
+    return <SourcePanel<Junction> resource="traffic" empty="PPK belum menyenaraikan sebarang persimpangan.">
+        {(rows) => <ul className={listClass}>{rows.map((junction) => <li className="flex flex-wrap items-center justify-between gap-2 py-2" key={junction.id}>
+            <span>{junction.name}</span>
+            <StatusBadge tone={junctionStatus[junction.status].tone}>{junctionStatus[junction.status].label}</StatusBadge>
+        </li>)}</ul>}
+    </SourcePanel>;
+}
+
+export function FloodCamerasPanel() {
+    return <SourcePanel<FloodCamera> resource="flood-cameras" empty="JPS belum menyenaraikan sebarang kamera untuk daerah Klang.">
+        {(rows) => <details className="px-4">
+            <summary className="min-h-11 cursor-pointer rounded py-3 text-sm text-slate-200 light:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500">
+                {rows.length} kamera, {rows.filter((camera) => camera.online === true).length} dalam talian
+            </summary>
+            <ul className={listClass}>{rows.map((camera) => <li className="flex flex-wrap items-center justify-between gap-2 py-2" key={camera.id}>
+                <span>{camera.name}</span>
+                <span>{camera.online === null ? 'Status tidak diketahui' : camera.online ? 'Dalam talian' : 'Luar talian'}</span>
+            </li>)}</ul>
+        </details>}
+    </SourcePanel>;
+}
+
+export function AirQualityPanel() {
+    return <SourcePanel<AirReading> resource="air-quality" empty="Tiada bacaan IPU daripada stesen Klang.">
+        {([reading]) => <div className="grid gap-1 px-4 pt-3 text-sm text-slate-300 light:text-slate-700">
+            <p className="flex flex-wrap items-baseline gap-2">
+                <strong className="text-2xl font-semibold tabular-nums text-slate-100 light:text-slate-900">IPU {reading.index}</strong>
+                {reading.category && <span>{reading.category}</span>}
+            </p>
+            <time dateTime={reading.observedAt}>Waktu bacaan {timestampLabel.format(new Date(reading.observedAt))}</time>
+        </div>}
+    </SourcePanel>;
+}

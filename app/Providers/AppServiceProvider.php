@@ -33,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
                 && in_array($ability, ['access-staff', 'view-eis', 'view-skb', 'write-finance', 'view-cctv'], true);
         });
 
-        foreach (['staff-session-read' => 60, 'staff-login' => 5, 'staff-verify' => 5, 'staff-logout' => 20, 'eis-read' => 60, 'skb-read' => 20, 'finance-read' => 60, 'finance-write' => 20] as $name => $attempts) {
+        foreach (['staff-session-read' => 60, 'staff-login' => 5, 'staff-verify' => 5, 'staff-logout' => 20, 'eis-read' => 60, 'skb-read' => 20, 'finance-read' => 60, 'finance-write' => 20, 'dashboard-source-read' => 30] as $name => $attempts) {
             RateLimiter::for($name, fn (Request $request): Limit => Limit::perMinute($attempts)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
         }
         Gate::define('access-staff', fn (User $user): bool => in_array($user->role, ['management', 'enforcement', 'it'], true));

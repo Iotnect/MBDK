@@ -55,6 +55,29 @@ class SkbIntegrationTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_confirmed_expenditure_dataset_can_be_configured(): void
+    {
+        $this->signIn();
+        $datasetId = '1da35028-84b1-11ef-868f-b883034ed765';
+        config(['skb.datasets.expenditure.id' => $datasetId]);
+        Http::preventStrayRequests();
+        Http::fake(['https://skb.mpklang.gov.my/data-api/api/dataset/'.$datasetId.'/data?*' => Http::response([])]);
+
+        $this->getJson('/api/v1/skb/expenditure?datefiscal=2024-12-31&dateto=2024-12-29')
+            ->assertOk()->assertJsonPath('meta.notice', null);
+        Http::assertSentCount(1);
+    }
+
+    public function test_expenditure_rejects_the_non_revenue_dataset_id(): void
+    {
+        $this->signIn();
+        config(['skb.datasets.expenditure.id' => config('skb.datasets.other.id')]);
+        Http::fake();
+
+        $this->getJson('/api/v1/skb/expenditure?datefiscal=2024-12-31&dateto=2024-12-29')->assertStatus(503);
+        Http::assertNothingSent();
+    }
+
     public function test_guest_cannot_retrieve_financial_data(): void
     {
         $this->getJson('/api/v1/skb/summary')->assertUnauthorized();

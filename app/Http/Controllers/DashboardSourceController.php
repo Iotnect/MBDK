@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
+class DashboardSourceController extends Controller
+{
+    private const KLANG_LOCATION = 'Ds054';
+
+    private const GIS_LAYERS = [
+        'SEMPADAN DAERAH KLANG',
+        'SEMPADAN MBDK',
+        'LAMPU ISYARAT',
+        'HOTSPOT BANJIR',
+    ];
+
+    public function weather(): JsonResponse
+    {
+        $today = today('Asia/Kuala_Lumpur');
+        $firstDate = $today->toDateString();
+        $lastDate = $today->addDays(6)->toDateString();
+
+        return $this->sourceResponse('weather-klang-'.$firstDate, 'MET Malaysia / data.gov.my', 900, function () use ($firstDate, $lastDate): array {
+            $rows = $this->fetch('https://api.data.gov.my/weather/forecast/', [
+                'filter' => self::KLANG_LOCATION.'@location__location_id',
+                'sort' => 'date',
+                'limit' => 7,
+            ]);
+            abort_unless(array_is_list($rows), 502, 'Format respons MET Malaysia tidak dikenali.');
+
+            $forecast = [];
+            foreach ($rows as $row) {
+                if (data_get($row, 'location.location_id') !== self::KLANG_LOCATION) {
+                    continue;
+                }
+                $date = $row['date'] ?? null;
+                if (! is_string($date) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) || $date < $firstDate || $date > $lastDate) {
+                    continue;
+                }
+                $summary = $row['summary_forecast'] ?? null;
+                if (! is_string($summary) || trim($summary) === '') {
+                    continue;
+                }
+                $forecast[$date] = [
+                    'date' => $date,
+                    'summary' => $summary,
+                    'minTemp' => is_int($row['min_temp'] ?? null) ? $row['min_temp'] : null,
+                    'maxTemp' => is_int($row['max_temp'] ?? null) ? $row['max_temp'] : null,
+                ];
+            }
+            abort_if($rows !== [] && $forecast === [], 502, 'Ramalan semasa untuk daerah Klang tidak tersedia.');
+            ksort($forecast);
+
+            return array_values($forecast);
+        });
+    }
+
+    public function gis(): JsonResponse
+    {
+        return $this->sourceResponse('gis-mbdk', 'ArcGIS MBDK', 3600, function (): array {
+            $webMap = $this->fetch(
+                'https://gesweb.mpklang.gov.my/portal/sharing/rest/content/items/03b4fafac39247be9a52cbdfb45d3359/data',
+                ['f' => 'json'],
+            );
+            $layers = $webMap['operationalLayers'] ?? null;
+            abort_unless(is_array($layers) && array_is_list($layers), 502, 'Katalog GIS MBDK tidak tersedia.');
+
+            $titles = array_filter(array_column($layers, 'title'), is_string(...));
+
+            return array_values(array_intersect(self::GIS_LAYERS, $titles));
+        });
+    }
+
+    public function traffic(): JsonResponse
+    {
+        return $this->sourceResponse('traffic-ppk', 'PPK Technology', 120, function (): array {
+            $rows = $this->fetch('https://mbdk.ppktechnology.org/Home/GetAreas');
+            abort_unless(array_is_list($rows), 502, 'Format respons PPK tidak dikenali.');
+
+            $junctions = [];
+            foreach ($rows as $row) {
+                $id = data_get($row, 'areaId');
+                $name = data_get($row, 'areaName');
+                if ((! is_string($id) && ! is_int($id)) || trim((string) $id) === '' || ! is_string($name) || trim($name) === '') {
+                    continue;
+                }
+                $junctions[$id] = [
+                    'id' => (string) $id,
+                    'name' => trim($name),
+                    'status' => match ($row['status'] ?? null) {
+                        'Active' => 'active',
+                        'Non Active' => 'inactive',
+                        default => 'unknown',
+                    },
+                ];
+            }
+            abort_if($rows !== [] && $junctions === [], 502, 'Format persimpangan PPK tidak dikenali.');
+
+            return array_values($junctions);
+        });
+    }
+
+    public function floodCameras(): JsonResponse
+    {
+        return $this->sourceResponse('flood-cameras-klang', 'Info Banjir JPS Selangor', 180, function (): array {
+            $rows = $this->fetch('https://infobanjirjps.selangor.gov.my/JPSAPI/api/CCTVS/GetCCTVsByDistrict/6');
+            abort_unless(array_is_list($rows), 502, 'Format respons kamera JPS tidak dikenali.');
+
+            $cameras = [];
+            foreach ($rows as $row) {
+                if (data_get($row, 'isEnabled') !== true || data_get($row, 'districtId') !== 6) {
+                    continue;
+                }
+                $id = $row['id'] ?? null;
+                $name = $row['cameraName'] ?? null;
+                if ((! is_int($id) && ! is_string($id)) || trim((string) $id) === '' || ! is_string($name) || trim($name) === '') {
+                    continue;
+                }
+                $online = $row['isOnline'] ?? null;
+                $cameras[$id] = ['id' => (string) $id, 'name' => trim($name), 'online' => is_bool($online) ? $online : null];
+            }
+
+            return array_values($cameras);
+        });
+    }
+
+    public function airQuality(): JsonResponse
+    {
+        return $this->sourceResponse('air-quality-klang', 'APIMS · Jabatan Alam Sekitar', 300, function (): array {
+            $payload = $this->fetch('https://eqms.doe.gov.my/api3/publicportalapims/mapcaqm');
+            $stations = $payload['data'] ?? null;
+            abort_unless(is_array($stations) && array_is_list($stations), 502, 'Format respons APIMS tidak dikenali.');
+
+            foreach ($stations as $station) {
+                if (data_get($station, 'STATION_ID') !== 'CA21B' || data_get($station, 'STATE_ID') !== 10) {
+                    continue;
+                }
+                $index = $station['API'] ?? null;
+                $recordedAt = $station['RECORD_DT'] ?? null;
+                if (($station['STATION_STATUS'] ?? null) !== 1 || ! is_int($index) || $index < 0 || ! is_string($recordedAt) || ! preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/D', $recordedAt)) {
+                    return [];
+                }
+                $format = 'Y-m-d\TH:i:s';
+                $observedAt = DateTimeImmutable::createFromFormat($format, $recordedAt, new DateTimeZone('Asia/Kuala_Lumpur'));
+                if ($observedAt === false || $observedAt->format($format) !== $recordedAt) {
+                    return [];
+                }
+
+                return [[
+                    'station' => 'Klang',
+                    'index' => $index,
+                    'category' => match ($station['CLASS'] ?? null) {
+                        'Good' => 'Baik',
+                        'Moderate' => 'Sederhana',
+                        'Unhealthy' => 'Tidak sihat',
+                        'Very Unhealthy' => 'Sangat tidak sihat',
+                        'Hazardous' => 'Berbahaya',
+                        default => null,
+                    },
+                    'observedAt' => $observedAt->format(DATE_ATOM),
+                ]];
+            }
+
+            return [];
+        });
+    }
+
+    /**
+     * @param  array<string, string|int>  $query
+     * @return array<array-key, mixed>
+     */
+    private function fetch(string $url, array $query = []): array
+    {
+        try {
+            $response = Http::acceptJson()->connectTimeout(4)->timeout(9)->withoutRedirecting()->get($url, $query);
+        } catch (ConnectionException) {
+            abort(502, 'Sambungan ke sumber data gagal.');
+        }
+
+        abort_unless($response->successful(), 502, 'Sumber data tidak tersedia.');
+        $payload = $response->json();
+        abort_unless(is_array($payload), 502, 'Format sumber data tidak dikenali.');
+
+        return $payload;
+    }
+
+    /** @param callable(): array<array-key, mixed> $load */
+    private function sourceResponse(string $key, string $source, int $seconds, callable $load): JsonResponse
+    {
+        $snapshot = Cache::remember('dashboard-source:'.$key, $seconds, fn (): array => [
+            'data' => $load(),
+            'meta' => ['source' => $source, 'receivedAt' => now()->toIso8601String()],
+        ]);
+
+        return response()->json($snapshot)->header('Cache-Control', 'private, no-store');
+    }
+}

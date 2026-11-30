@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CctvController;
+use App\Http\Controllers\DashboardSourceController;
 use App\Http\Controllers\EisDashboardController;
 use App\Http\Controllers\FinancialEntryController;
 use App\Http\Controllers\SkbDashboardController;
@@ -48,6 +49,16 @@ Route::post('api/v1/eis/refresh', [EisDashboardController::class, 'refresh'])
 
 Route::get('api/v1/skb/{dataset}', SkbDashboardController::class)
     ->where('dataset', '[a-z-]+')->middleware(['auth', EnsureStaffSession::class, 'can:view-skb', 'throttle:skb-read'])->name('skb.dataset');
+
+Route::prefix('api/v1/dashboard')->name('dashboard.')
+    ->middleware(['auth', EnsureStaffSession::class, 'throttle:dashboard-source-read'])
+    ->group(function (): void {
+        Route::get('/weather', [DashboardSourceController::class, 'weather'])->name('weather');
+        Route::get('/gis', [DashboardSourceController::class, 'gis'])->name('gis');
+        Route::get('/traffic', [DashboardSourceController::class, 'traffic'])->name('traffic');
+        Route::get('/flood-cameras', [DashboardSourceController::class, 'floodCameras'])->name('flood-cameras');
+        Route::get('/air-quality', [DashboardSourceController::class, 'airQuality'])->name('air-quality');
+    });
 
 Route::get('api/v1/finance/entries', [FinancialEntryController::class, 'index'])
     ->middleware(['auth', EnsureStaffSession::class, 'can:view-skb', 'throttle:finance-read'])->name('finance.entries.index');

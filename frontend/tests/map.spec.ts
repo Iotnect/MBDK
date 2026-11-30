@@ -78,7 +78,7 @@ test('local Klang map supports search, layers, coordinates and road selection wh
     await map.getByRole('button', { name: 'Papar seluruh daerah Klang' }).click();
     await page.getByRole('button', { name: /Jalan Kapar.*Klik untuk lihat/ }).click();
     await expect(map.getByRole('status')).toHaveText('Jalan Kapar');
-    await expect(page.getByText('API trafik belum disambung')).toBeVisible();
+    await expect(page.getByText('Peta asas', { exact: true })).toBeVisible();
     await expect(page.getByText('Tiada data', { exact: true })).toHaveCount(4);
     await page.screenshot({ path: testInfo.outputPath('klang-traffic.png'), fullPage: true });
     await map.screenshot({ path: testInfo.outputPath('klang-map.png') });

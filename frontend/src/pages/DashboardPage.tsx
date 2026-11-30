@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, Camera, CheckCircle2, CloudCog, Siren } from
 import { Link } from 'react-router-dom';
 import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { AppShell } from '../components/AppShell';
+import { AirQualityPanel, FloodCamerasPanel, GisCatalogPanel, KlangWeatherPanel, TrafficStatusPanel } from '../components/DashboardSources';
 import { MapVisual } from '../components/MapVisual';
 import { TrendChart } from '../components/Charts';
 import { EisPanel } from '../components/EisPanel';
@@ -19,13 +20,23 @@ export function DashboardPage() {
                 </div>
 
                 <div className="grid gap-4 xl:grid-cols-[1.6fr_.8fr]">
-                    <Panel action={<StatusBadge tone="info">Peta OSM</StatusBadge>} className="min-h-80" eyebrow="Peta GIS bersepadu" title="Situasi bandar semasa">
+                    <Panel action={<StatusBadge tone="info">Peta OSM</StatusBadge>} className="min-h-80" eyebrow="Peta asas" title="Situasi bandar semasa">
                         <MapVisual />
                         <SourceFooter source="OpenStreetMap · GeoJSON tempatan" updated="Peta asas · tanpa data langsung" />
                     </Panel>
                     <Panel action={<Link className="text-[10px] font-semibold text-cyan-300 light:text-cyan-700" to="/cctv">Lihat semua</Link>} className="flex flex-col" eyebrow="DSS Pro" title="Paparan CCTV langsung">
                         <LocalCctvPanel compact gridClassName="grid flex-1 grid-cols-2 gap-px bg-slate-700/40 p-px" limit={8} />
                     </Panel>
+                </div>
+
+                <div className="grid items-start gap-4 xl:grid-cols-[1.6fr_.8fr]">
+                    <KlangWeatherPanel />
+                    <div className="grid gap-4">
+                        <AirQualityPanel />
+                        <FloodCamerasPanel />
+                    </div>
+                    <GisCatalogPanel />
+                    <TrafficStatusPanel />
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cityStats.map((metric) => <MetricCard key={metric.label} metric={metric} />)}</div>
