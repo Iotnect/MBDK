@@ -4,12 +4,23 @@ import { Panel } from './ui';
 
 const buttonClass = 'min-h-11 cursor-pointer rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 disabled:cursor-wait disabled:opacity-50 light:border-slate-300 light:text-slate-800 light:hover:bg-slate-100';
 
-function HlsVideo({ source, name, onReconnect }: { source: string; name: string; onReconnect?: () => void }) {
+function HlsVideo({ source, name, revision, onReconnect }: { source: string; name: string; revision: number; onReconnect?: () => void }) {
     const videoRef = useRef<HTMLVideoElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const hasFrameRef = useRef(false);
+    const userPaused = useRef(false);
+    const lastProgress = useRef(0);
     const [status, setStatus] = useState('Menyambung…');
     const [error, setError] = useState<string | null>(null);
+    const [controlError, setControlError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
     const [retryable, setRetryable] = useState(true);
+    const [hasFrame, setHasFrame] = useState(false);
+    const [holding, setHolding] = useState(false);
+    const [paused, setPaused] = useState(false);
+    const [needsPlay, setNeedsPlay] = useState(false);
+    const [lastFrameAt, setLastFrameAt] = useState<number | null>(null);
 
     useEffect(() => {
         if (!error || !retryable || !onReconnect) { return; }
@@ -22,12 +33,71 @@ function HlsVideo({ source, name, onReconnect }: { source: string; name: string;
         if (!video) { return; }
         const controller = new AbortController();
         let dispose: (() => void) | undefined;
+        let frameCallback = 0;
+        let recoveryRequested = false;
+        let lastSnapshot = 0;
+        let latestMediaTime = -1;
         setError(null);
         setRetryable(true);
-        setStatus('Menyambung…');
+        setHolding(hasFrameRef.current);
+        setStatus(hasFrameRef.current ? 'Menyambung semula…' : 'Menyambung…');
+        lastProgress.current = Date.now();
+
+        const snapshot = () => {
+            const canvas = canvasRef.current;
+            if (!canvas || !video.videoWidth || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) { return; }
+            const width = Math.min(video.videoWidth, 960);
+            const height = Math.round(width * video.videoHeight / video.videoWidth);
+            if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+            try {
+                canvas.getContext('2d', { alpha: false })?.drawImage(video, 0, 0, width, height);
+                hasFrameRef.current = true;
+                setHasFrame(true);
+            } catch { /* A frame may become unavailable while the media buffer changes. */ }
+        };
+        const freeze = () => { snapshot(); setHolding(hasFrameRef.current); };
+        const progress = () => {
+            if (video.currentTime === latestMediaTime || video.paused || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) { return; }
+            latestMediaTime = video.currentTime;
+            const now = Date.now();
+            lastProgress.current = now;
+            recoveryRequested = false;
+            setHolding(false);
+            setStatus('Langsung');
+            if (now - lastSnapshot >= 1_000) {
+                snapshot();
+                lastSnapshot = now;
+                setLastFrameAt(now);
+            }
+        };
+        const presented = () => {
+            progress();
+            frameCallback = video.requestVideoFrameCallback(presented);
+        };
+        if (video.requestVideoFrameCallback) { frameCallback = video.requestVideoFrameCallback(presented); }
+
         const timeout = setTimeout(() => {
+            freeze();
             setError('Video belum diterima. Semak kamera, pilihan stream dan URL DSS yang terkini.');
         }, 35_000);
+        const watchdog = setInterval(() => {
+            if (!hasFrameRef.current || userPaused.current) { return; }
+            const age = Date.now() - lastProgress.current;
+            if (age >= 4_000) { freeze(); setStatus('Menunggu data baharu'); }
+            if (age >= 30_000 && !recoveryRequested && onReconnect) {
+                recoveryRequested = true;
+                onReconnect();
+            }
+        }, 1_000);
+        const play = () => {
+            if (userPaused.current) { return; }
+            void video.play().catch(() => {
+                if (controller.signal.aborted) { return; }
+                clearTimeout(timeout);
+                setNeedsPlay(true);
+                setStatus('Tekan Main untuk mula');
+            });
+        };
 
         async function start() {
             try {
@@ -42,17 +112,18 @@ function HlsVideo({ source, name, onReconnect }: { source: string; name: string;
                 if (!Hls.isSupported()) {
                     if (video.canPlayType('application/vnd.apple.mpegurl')) {
                         video.src = source;
-                        void video.play().catch(() => { clearTimeout(timeout); setStatus('Tekan Play untuk mula'); });
+                        play();
                         return;
                     }
                     setRetryable(false);
                     throw new Error('Browser ini tidak menyokong HLS. Cuba Chrome atau Edge terkini.');
                 }
-                const hls = new Hls({ maxBufferLength: 20, backBufferLength: 10 });
+                const hls = new Hls({ maxBufferLength: 30, backBufferLength: 10, lowLatencyMode: false, liveSyncDurationCount: 4 });
                 dispose = () => hls.destroy();
-                hls.on(Hls.Events.MANIFEST_PARSED, () => { void video!.play().catch(() => { clearTimeout(timeout); setStatus('Tekan Play untuk mula'); }); });
+                hls.on(Hls.Events.MANIFEST_PARSED, play);
                 hls.on(Hls.Events.ERROR, (_event, data) => {
                     if (!data.fatal) { return; }
+                    freeze();
                     clearTimeout(timeout);
                     setRetryable(data.type !== Hls.ErrorTypes.MEDIA_ERROR);
                     setError(data.type === Hls.ErrorTypes.MEDIA_ERROR
@@ -64,48 +135,78 @@ function HlsVideo({ source, name, onReconnect }: { source: string; name: string;
                 hls.attachMedia(video);
             } catch (reason) {
                 if (!controller.signal.aborted) {
+                    freeze();
                     clearTimeout(timeout);
                     setError(reason instanceof Error ? reason.message : 'Sambungan video gagal.');
                 }
             }
         }
         void start();
-        const playing = () => { clearTimeout(timeout); setError(null); setStatus('Langsung'); };
-        const waiting = () => setStatus('Menimbal…');
-        const progressing = () => {
-            if (!video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-                setStatus('Langsung');
-            }
-        };
-        const paused = () => setStatus('Dijeda');
-        const failed = () => { clearTimeout(timeout); setRetryable(video.error?.code === MediaError.MEDIA_ERR_NETWORK); setError('Video tidak dapat dimainkan. Semak stream dan codec kamera.'); };
+        const playing = () => { clearTimeout(timeout); setError(null); setNeedsPlay(false); progress(); };
+        const waiting = () => { freeze(); setStatus(hasFrameRef.current ? 'Menunggu data baharu' : 'Menyambung…'); };
+        const pausedVideo = () => { if (userPaused.current) { freeze(); setStatus('Dijeda'); } };
+        const failed = () => { freeze(); clearTimeout(timeout); setRetryable(video.error?.code === MediaError.MEDIA_ERR_NETWORK); setError('Video tidak dapat dimainkan. Semak stream dan codec kamera.'); };
         video.addEventListener('playing', playing);
         video.addEventListener('waiting', waiting);
-        video.addEventListener('timeupdate', progressing);
-        video.addEventListener('pause', paused);
+        video.addEventListener('stalled', waiting);
+        video.addEventListener('timeupdate', progress);
+        video.addEventListener('pause', pausedVideo);
         video.addEventListener('error', failed);
         return () => {
             controller.abort();
             clearTimeout(timeout);
+            clearInterval(watchdog);
+            if (frameCallback) { video.cancelVideoFrameCallback(frameCallback); }
             dispose?.();
             video.removeEventListener('playing', playing);
             video.removeEventListener('waiting', waiting);
-            video.removeEventListener('timeupdate', progressing);
-            video.removeEventListener('pause', paused);
+            video.removeEventListener('stalled', waiting);
+            video.removeEventListener('timeupdate', progress);
+            video.removeEventListener('pause', pausedVideo);
             video.removeEventListener('error', failed);
             video.pause();
+            video.srcObject = null;
             video.removeAttribute('src');
             video.load();
         };
-    }, [source, attempt]);
+    }, [source, revision, attempt, onReconnect]);
+
+    const togglePlayback = () => {
+        const video = videoRef.current;
+        if (!video) { return; }
+        if (userPaused.current || needsPlay) {
+            userPaused.current = false;
+            lastProgress.current = Date.now();
+            setPaused(false);
+            setNeedsPlay(false);
+            setStatus('Menunggu data baharu');
+            void video.play().catch(() => { setNeedsPlay(true); setStatus('Tekan Main untuk mula'); });
+        } else {
+            userPaused.current = true;
+            setPaused(true);
+            video.pause();
+        }
+    };
+    const shownStatus = paused ? 'Dijeda' : error ? hasFrame ? 'Menunggu data baharu' : 'Video belum tersedia' : status;
 
     return <div>
-        <div className="relative aspect-video bg-black">
-            <video ref={videoRef} aria-label={`Suapan langsung ${name}`} autoPlay className="size-full object-contain" controls muted playsInline />
+        <div className="relative aspect-video bg-black" ref={viewportRef}>
+            <video ref={videoRef} aria-label={`Suapan langsung ${name}`} autoPlay={!paused} className="size-full object-contain" controls={false} muted playsInline />
+            <canvas aria-label={`Frame terakhir ${name}`} aria-hidden={!holding || !hasFrame} className={`absolute inset-0 size-full object-contain ${holding && hasFrame ? '' : 'hidden'}`} height={540} ref={canvasRef} role="img" width={960} />
+            {!hasFrame && <p className="absolute inset-0 flex items-center justify-center bg-black p-4 text-center text-xs text-slate-300">{error ? 'Video belum tersedia' : 'Menunggu video kamera…'}</p>}
         </div>
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 p-3">
-            <p className={`min-w-0 flex-1 text-xs ${error ? 'text-red-300 light:text-red-700' : 'text-slate-300 light:text-slate-700'}`} role="status">{error ?? status}</p>
-            <button className={buttonClass} onClick={onReconnect ?? (() => setAttempt((value) => value + 1))} type="button">Sambung semula</button>
+        <div className="flex flex-col gap-2 p-3">
+            <div className="min-h-10 text-xs leading-5 text-slate-300 light:text-slate-700" role="status">
+                <p>{shownStatus}</p>
+                {lastFrameAt !== null && <p>Frame diterima <time dateTime={new Date(lastFrameAt).toISOString()}>{new Date(lastFrameAt).toLocaleTimeString('ms-MY', { hour12: false })}</time></p>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+                <button aria-label={`${paused || needsPlay ? 'Mainkan' : 'Jeda'} video ${name}`} className={buttonClass} disabled={!hasFrame && !needsPlay} onClick={togglePlayback} type="button">{paused || needsPlay ? 'Main' : 'Jeda'}</button>
+                <button aria-label={`Skrin penuh ${name}`} className={buttonClass} disabled={!hasFrame} onClick={() => { setControlError(null); void viewportRef.current?.requestFullscreen().catch(() => setControlError('Browser tidak membenarkan skrin penuh.')); }} type="button">Skrin penuh</button>
+                <button className={buttonClass} onClick={onReconnect ?? (() => setAttempt((value) => value + 1))} type="button">Sambung semula</button>
+            </div>
+            {error && <details><summary className="min-h-11 cursor-pointer py-3 text-xs text-slate-300 light:text-slate-700">Butiran sambungan</summary><p className="text-xs leading-5 text-red-300 light:text-red-700" role="alert">{error}</p></details>}
+            {controlError && <p className="text-xs text-red-300 light:text-red-700" role="alert">{controlError}</p>}
         </div>
     </div>;
 }
@@ -126,7 +227,6 @@ function CameraCard({ camera, automatic, staff, compact }: { camera: LocalCamera
         let retry: ReturnType<typeof setTimeout> | undefined;
         setBusy(true);
         setError(null);
-        setSource(null);
         void startDssCamera(camera.id, staff).then((nextSource) => {
             if (active) {
                 setSource(nextSource);
@@ -167,7 +267,7 @@ function CameraCard({ camera, automatic, staff, compact }: { camera: LocalCamera
     }
 
     return <Panel eyebrow={camera.channel} title={camera.name}>
-        {source ? <HlsVideo key={revision} name={camera.name} onReconnect={automatic && !stopped ? reconnect : undefined} source={source} /> : <div className="flex aspect-video items-center justify-center bg-black p-6 text-center text-sm text-slate-300" role="status">{automatic && !stopped ? busy ? 'Menyambung kamera…' : 'Menunggu sambungan semula…' : 'Belum disambungkan'}</div>}
+        {source ? <HlsVideo name={camera.name} onReconnect={automatic && !stopped ? reconnect : undefined} revision={revision} source={source} /> : <div className="flex aspect-video items-center justify-center bg-black p-6 text-center text-sm text-slate-300" role="status">{automatic && !stopped ? busy ? 'Menyambung kamera…' : 'Menunggu sambungan semula…' : 'Belum disambungkan'}</div>}
         <details open={!compact || stopped || Boolean(error) || !automatic}>
             <summary className="min-h-11 cursor-pointer px-4 py-3 text-xs font-semibold text-slate-200 light:text-slate-800">Kawalan kamera</summary>
         <div className="flex flex-col gap-3 border-t border-slate-700/50 p-4 light:border-slate-300">

@@ -41,7 +41,7 @@ test('staff CCTV connects with the session and CSRF token', async ({ page }) => 
     await expect(page.getByRole('button', { name: 'DSS · Live' })).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => connected && requestedMedia).toBe(true);
     await expect(page.getByText('URL daripada Postman', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('status').filter({ hasText: 'Video belum tersedia.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Video belum tersedia' })).toBeVisible();
 });
 
 test('both cameras connect on opening and reload; recovery renews DSS URLs and respects Stop', async ({ page }, testInfo) => {
@@ -68,8 +68,11 @@ test('both cameras connect on opening and reload; recovery renews DSS URLs and r
     const first = page.getByRole('heading', { name: 'Krematorium · CAM 1', exact: true }).locator('xpath=ancestor::section[1]');
     const second = page.getByRole('heading', { name: 'Krematorium · CAM 2', exact: true }).locator('xpath=ancestor::section[1]');
     await expect.poll(() => [starts.cam1, starts.cam2]).toEqual([1, 1]);
-    await expect(first.getByRole('status')).toContainText('Playlist atau video tidak tersedia');
-    await expect(second.getByRole('status')).toContainText('Playlist atau video tidak tersedia');
+    await expect(first.getByRole('status')).toContainText('Video belum tersedia');
+    await expect(second.getByRole('status')).toContainText('Video belum tersedia');
+    await first.getByText('Butiran sambungan', { exact: true }).click();
+    await expect(first.getByRole('alert')).toContainText('Playlist atau video tidak tersedia');
+    await first.getByText('Butiran sambungan', { exact: true }).click();
     await expect(first.locator('video')).toHaveJSProperty('autoplay', true);
     await expect(first.locator('video')).toHaveJSProperty('muted', true);
     await expect(page.getByRole('button', { name: 'Sambung DSS', exact: true })).toHaveCount(0);
@@ -122,9 +125,68 @@ test('ten different cameras open ten independent video streams without duplicate
     await expect.poll(() => media.size).toBe(10);
     const names = await page.locator('video').evaluateAll((videos) => videos.map((video) => video.getAttribute('aria-label')));
     expect(new Set(names).size).toBe(10);
-    await expect(page.locator('canvas')).toHaveCount(0);
+    await expect(page.locator('canvas[aria-label^="Frame terakhir"]')).toHaveCount(10);
+    await expect(page.getByRole('img', { name: /Frame terakhir/ })).toHaveCount(0);
     await expect(page.getByText('Suapan langsung 10 kamera berbeza', { exact: false })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test('buffering and reconnection retain the last decoded frame and show its age without native loading controls', async ({ page }) => {
+    await staffSession(page);
+    let starts = 0;
+    let releaseConnection: (() => void) | undefined;
+    await page.route('**/api/v1/cctv**', async (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith('/connect')) {
+            starts++;
+            if (starts === 2) { await new Promise<void>((resolve) => { releaseConnection = resolve; }); }
+            await route.fulfill({ json: { data: { source: '/api/v1/cctv/cam1/media' } } });
+        } else if (path.endsWith('/media')) {
+            await route.fulfill({ status: 502, json: { message: 'Playlist tidak tersedia.' } });
+        } else {
+            await route.fulfill({ json: { automatic: true, data: [{ ...cameras[0], source: null }] } });
+        }
+    });
+    await page.goto('/cctv');
+    await expect(page.getByRole('status')).toContainText('Video belum tersedia');
+    await page.locator('video').evaluate(async (video: HTMLVideoElement) => {
+        const source = document.createElement('canvas');
+        source.width = 320; source.height = 180;
+        const context = source.getContext('2d')!;
+        context.fillStyle = '#00a040'; context.fillRect(0, 0, 320, 180);
+        video.srcObject = source.captureStream(5);
+        await video.play();
+    });
+    await expect(page.getByRole('status')).toContainText('Langsung');
+    await expect(page.getByRole('status')).toContainText('Frame diterima');
+    await expect(page.locator('video')).toHaveJSProperty('controls', false);
+    await page.getByRole('button', { name: 'Skrin penuh Krematorium · CAM 1', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.tagName)).toBe('DIV');
+    await page.evaluate(() => document.exitFullscreen());
+    await page.getByRole('button', { name: 'Jeda video Krematorium · CAM 1', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status')).toContainText('Dijeda');
+    await page.getByRole('button', { name: 'Mainkan video Krematorium · CAM 1', exact: true }).click();
+    await page.locator('video').evaluate((video: HTMLVideoElement) => { video.pause(); video.dispatchEvent(new Event('waiting')); });
+    const still = page.getByRole('img', { name: 'Frame terakhir Krematorium · CAM 1', exact: true });
+    await expect(still).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('Menunggu data baharu');
+    const pixels = await still.evaluate((canvas: HTMLCanvasElement) => Array.from(canvas.getContext('2d')!.getImageData(10, 10, 1, 1).data));
+    const receivedAt = await page.locator('time[datetime]').getAttribute('datetime');
+    expect(pixels[0]).toBeLessThan(5);
+    expect(pixels[1]).toBeGreaterThanOrEqual(155);
+    expect(pixels[1]).toBeLessThanOrEqual(165);
+    expect(pixels[2]).toBeGreaterThanOrEqual(60);
+    expect(pixels[3]).toBe(255);
+
+    await page.getByRole('button', { name: 'Sambung semula', exact: true }).click();
+    await expect.poll(() => starts).toBe(2);
+    await expect(still).toBeVisible();
+    releaseConnection!();
+    await expect(page.getByRole('status')).toContainText('Menunggu data baharu');
+    await expect(still).toBeVisible();
+    expect(await still.evaluate((canvas: HTMLCanvasElement) => Array.from(canvas.getContext('2d')!.getImageData(10, 10, 1, 1).data))).toEqual(pixels);
+    await expect(page.locator('time[datetime]')).toHaveAttribute('datetime', receivedAt!);
 });
 
 test('a failed automatic DSS connection retries without a click and stops retrying after Stop', async ({ page }) => {
