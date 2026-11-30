@@ -38,7 +38,7 @@ test('staff CCTV connects with the session and CSRF token', async ({ page }) => 
     });
 
     await page.goto('/cctv');
-    await expect(page.getByRole('button', { name: 'Krematorium · DSS Live' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'DSS · Live' })).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => connected && requestedMedia).toBe(true);
     await expect(page.getByText('URL daripada Postman', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Video belum tersedia.' })).toBeVisible();
@@ -65,28 +65,19 @@ test('both cameras connect on opening and reload; recovery renews DSS URLs and r
         }
     });
     await page.goto('/cctv');
-    const first = page.getByRole('heading', { name: 'Krematorium · CAM 1', exact: true }).first().locator('xpath=ancestor::section[1]');
-    const second = page.getByRole('heading', { name: 'Krematorium · CAM 2', exact: true }).first().locator('xpath=ancestor::section[1]');
+    const first = page.getByRole('heading', { name: 'Krematorium · CAM 1', exact: true }).locator('xpath=ancestor::section[1]');
+    const second = page.getByRole('heading', { name: 'Krematorium · CAM 2', exact: true }).locator('xpath=ancestor::section[1]');
     await expect.poll(() => [starts.cam1, starts.cam2]).toEqual([1, 1]);
     await expect(first.getByRole('status')).toContainText('Playlist atau video tidak tersedia');
     await expect(second.getByRole('status')).toContainText('Playlist atau video tidak tersedia');
     await expect(first.locator('video')).toHaveJSProperty('autoplay', true);
     await expect(first.locator('video')).toHaveJSProperty('muted', true);
     await expect(page.getByRole('button', { name: 'Sambung DSS', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '10 paparan demo', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('img', { name: /Paparan ulangan langsung/ })).toHaveCount(8);
-    await page.getByRole('button', { name: '2 kamera asal', exact: true }).click();
-    await expect(page.getByRole('img', { name: /Paparan ulangan langsung/ })).toHaveCount(0);
-    await page.getByRole('button', { name: '10 paparan demo', exact: true }).click();
-    await expect(page.getByRole('img', { name: /Paparan ulangan langsung/ })).toHaveCount(8);
-    expect([starts.cam1, starts.cam2]).toEqual([1, 1]);
-    await first.getByText('Kawalan kamera sumber', { exact: true }).click();
     await first.getByRole('button', { name: 'Putuskan kamera' }).click();
     await expect(first.getByRole('status')).toHaveText('Belum disambungkan');
     await page.clock.fastForward(5_001);
     await expect.poll(() => starts.cam2).toBe(2);
     expect(starts.cam1).toBe(1);
-    await second.getByText('Kawalan kamera sumber', { exact: true }).click();
     await second.getByRole('button', { name: 'Putuskan kamera' }).click();
     await first.getByRole('button', { name: 'Sambung semula', exact: true }).click();
     await expect.poll(() => starts.cam1).toBe(2);
@@ -101,6 +92,39 @@ test('both cameras connect on opening and reload; recovery renews DSS URLs and r
     await page.screenshot({ path: testInfo.outputPath('cctv-autoplay-light.png'), fullPage: true });
     await page.getByRole('button', { name: 'Paparan demo', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Pengesanan terkini' })).toBeVisible();
+});
+
+test('ten different cameras open ten independent video streams without duplicated preview tiles', async ({ page }) => {
+    await staffSession(page);
+    const tenCameras = [...cameras, ...Array.from({ length: 8 }, (_, index) => ({
+        id: `cam${index + 3}`, name: `Lokasi Ujian ${index + 3} · Kamera`, channel: `fixture-${index + 3}`, source: null,
+    }))];
+    const starts = new Set<string>();
+    const media = new Set<string>();
+    await page.route('**/api/v1/cctv**', async (route) => {
+        const path = new URL(route.request().url()).pathname;
+        const id = path.split('/').at(-2)!;
+        if (path.endsWith('/connect')) {
+            starts.add(id);
+            await route.fulfill({ json: { data: { source: `/api/v1/cctv/${id}/media` } } });
+        } else if (path.endsWith('/media')) {
+            media.add(id);
+            await route.fulfill({ status: 502, json: { message: 'Stream ujian belum tersedia.' } });
+        } else {
+            await route.fulfill({ json: { automatic: true, data: tenCameras } });
+        }
+    });
+
+    await page.goto('/cctv');
+
+    await expect(page.locator('video')).toHaveCount(10);
+    await expect.poll(() => starts.size).toBe(10);
+    await expect.poll(() => media.size).toBe(10);
+    const names = await page.locator('video').evaluateAll((videos) => videos.map((video) => video.getAttribute('aria-label')));
+    expect(new Set(names).size).toBe(10);
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await expect(page.getByText('Suapan langsung 10 kamera berbeza', { exact: false })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
 test('a failed automatic DSS connection retries without a click and stops retrying after Stop', async ({ page }) => {

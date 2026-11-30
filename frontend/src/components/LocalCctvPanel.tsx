@@ -2,19 +2,14 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { connectLocalCamera, disconnectLocalCamera, readLocalCameras, startDssCamera, type LocalCamera } from '../services/cctv';
 import { Panel } from './ui';
 
-const buttonClass = 'min-h-11 cursor-pointer rounded-lg border border-slate-500 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 disabled:cursor-wait disabled:opacity-50 light:border-slate-500 light:text-slate-800 light:hover:bg-slate-100';
+const buttonClass = 'min-h-11 cursor-pointer rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 disabled:cursor-wait disabled:opacity-50 light:border-slate-300 light:text-slate-800 light:hover:bg-slate-100';
 
-function HlsVideo({ source, name, onReconnect, onVideo }: { source: string; name: string; onReconnect?: () => void; onVideo?: (video: HTMLVideoElement | null) => void }) {
+function HlsVideo({ source, name, onReconnect }: { source: string; name: string; onReconnect?: () => void }) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const [status, setStatus] = useState('Menyambung…');
     const [error, setError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
     const [retryable, setRetryable] = useState(true);
-
-    useEffect(() => {
-        onVideo?.(videoRef.current);
-        return () => onVideo?.(null);
-    }, [onVideo]);
 
     useEffect(() => {
         if (!error || !retryable || !onReconnect) { return; }
@@ -115,7 +110,7 @@ function HlsVideo({ source, name, onReconnect, onVideo }: { source: string; name
     </div>;
 }
 
-function CameraCard({ camera, automatic, staff, compact, onVideo }: { camera: LocalCamera; automatic: boolean; staff: boolean; compact: boolean; onVideo: (id: string, video: HTMLVideoElement | null) => void }) {
+function CameraCard({ camera, automatic, staff, compact }: { camera: LocalCamera; automatic: boolean; staff: boolean; compact: boolean }) {
     const [source, setSource] = useState(automatic ? null : camera.source);
     const [revision, setRevision] = useState(0);
     const [url, setUrl] = useState('');
@@ -124,7 +119,6 @@ function CameraCard({ camera, automatic, staff, compact, onVideo }: { camera: Lo
     const [stopped, setStopped] = useState(false);
     const [connectionAttempt, setConnectionAttempt] = useState(0);
     const reconnect = useCallback(() => setConnectionAttempt((value) => value + 1), []);
-    const publishVideo = useCallback((video: HTMLVideoElement | null) => onVideo(camera.id, video), [camera.id, onVideo]);
 
     useEffect(() => {
         if (!automatic || stopped) { return; }
@@ -173,9 +167,9 @@ function CameraCard({ camera, automatic, staff, compact, onVideo }: { camera: Lo
     }
 
     return <Panel eyebrow={camera.channel} title={camera.name}>
-        {source ? <HlsVideo key={revision} name={camera.name} onReconnect={automatic && !stopped ? reconnect : undefined} onVideo={publishVideo} source={source} /> : <div className="flex aspect-video items-center justify-center bg-black p-6 text-center text-sm text-slate-300" role="status">{automatic && !stopped ? busy ? 'Menyambung kamera…' : 'Menunggu sambungan semula…' : 'Belum disambungkan'}</div>}
+        {source ? <HlsVideo key={revision} name={camera.name} onReconnect={automatic && !stopped ? reconnect : undefined} source={source} /> : <div className="flex aspect-video items-center justify-center bg-black p-6 text-center text-sm text-slate-300" role="status">{automatic && !stopped ? busy ? 'Menyambung kamera…' : 'Menunggu sambungan semula…' : 'Belum disambungkan'}</div>}
         <details open={!compact || stopped || Boolean(error) || !automatic}>
-            <summary className="min-h-11 cursor-pointer px-4 py-3 text-xs font-semibold text-slate-200 light:text-slate-800">Kawalan kamera sumber</summary>
+            <summary className="min-h-11 cursor-pointer px-4 py-3 text-xs font-semibold text-slate-200 light:text-slate-800">Kawalan kamera</summary>
         <div className="flex flex-col gap-3 border-t border-slate-700/50 p-4 light:border-slate-300">
             {automatic && <div className="flex flex-wrap items-center justify-between gap-3"><p className="flex-1 text-xs leading-5 text-slate-300 light:text-slate-700">Video dimainkan secara automatik tanpa audio. Sambungan dicuba semula jika terputus.</p>{stopped && <button className={buttonClass} disabled={busy} onClick={() => { setStopped(false); reconnect(); }} type="button">Sambung semula</button>}</div>}
             {!automatic && <p className="text-xs leading-5 text-slate-300 light:text-slate-700">{staff ? 'Sambungan DSS belum dikonfigurasi.' : 'Login automatik belum diaktifkan. Untuk ujian sementara, gunakan URL yang berjaya dimainkan dalam VLC.'}</p>}
@@ -199,78 +193,11 @@ function CameraCard({ camera, automatic, staff, compact, onVideo }: { camera: Lo
     </Panel>;
 }
 
-function MirroredFeed({ camera, video, number }: { camera: LocalCamera; video: HTMLVideoElement | null; number: number }) {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-    const [ready, setReady] = useState(false);
-    const [paused, setPaused] = useState(false);
-    const [waiting, setWaiting] = useState(true);
-    const [fullscreenError, setFullscreenError] = useState(false);
-
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        const context = canvas?.getContext('2d', { alpha: false });
-        setReady(false);
-        setPaused(video?.paused ?? false);
-        setWaiting(!video || video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA);
-        if (!video || !canvas || !context) { return; }
-        let frame = 0;
-        let animation = 0;
-        let lastDraw = 0;
-        let drawn = false;
-        const draw = (now: number) => {
-            if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth && now - lastDraw >= 66) {
-                const width = Math.min(video.videoWidth, 960);
-                const height = Math.round(width * video.videoHeight / video.videoWidth);
-                if (canvas.width !== width || canvas.height !== height) {
-                    canvas.width = width;
-                    canvas.height = height;
-                }
-                context.drawImage(video, 0, 0, width, height);
-                lastDraw = now;
-                if (!drawn) { drawn = true; setReady(true); setWaiting(false); }
-            }
-            if (video.requestVideoFrameCallback) { frame = video.requestVideoFrameCallback(draw); }
-            else { animation = requestAnimationFrame(draw); }
-        };
-        const pause = () => setPaused(true);
-        const play = () => { setPaused(false); setWaiting(false); };
-        const buffer = () => setWaiting(true);
-        video.addEventListener('pause', pause);
-        video.addEventListener('playing', play);
-        video.addEventListener('waiting', buffer);
-        draw(performance.now());
-        return () => {
-            if (frame) { video.cancelVideoFrameCallback(frame); }
-            cancelAnimationFrame(animation);
-            video.removeEventListener('pause', pause);
-            video.removeEventListener('playing', play);
-            video.removeEventListener('waiting', buffer);
-        };
-    }, [video]);
-
-    return <Panel eyebrow={`Paparan demo ${String(number).padStart(2, '0')}`} title={camera.name}>
-        <div className="relative aspect-video bg-black">
-            <canvas aria-label={`Paparan ulangan langsung ${number}: ${camera.name}`} className="size-full object-contain" height={540} ref={canvasRef} role="img" width={960} />
-            {!ready && <p className="absolute inset-0 flex items-center justify-center bg-black p-4 text-center text-xs text-slate-300">Menunggu video kamera sumber…</p>}
-        </div>
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 p-3">
-            <p className="min-w-0 flex-1 text-xs text-slate-300 light:text-slate-700">{paused ? 'Dijeda pada kamera sumber' : waiting ? 'Menunggu video kamera sumber' : 'Ulangan langsung untuk demo'}</p>
-            <button className={buttonClass} disabled={!ready} onClick={() => { setFullscreenError(false); void canvasRef.current?.requestFullscreen().catch(() => setFullscreenError(true)); }} type="button">Skrin penuh</button>
-        </div>
-        {fullscreenError && <p className="px-3 pb-3 text-xs text-red-300 light:text-red-700" role="alert">Browser tidak membenarkan skrin penuh. Cuba sekali lagi.</p>}
-    </Panel>;
-}
-
 export function LocalCctvPanel({ staff = false }: { staff?: boolean } = {}) {
-    const [cameras, setCameras] = useState<LocalCamera[]>([]);
+    const [cameras, setCameras] = useState<LocalCamera[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
     const [automatic, setAutomatic] = useState(false);
-    const [expanded, setExpanded] = useState(true);
-    const [videos, setVideos] = useState<Record<string, HTMLVideoElement | null>>({});
-    const publishVideo = useCallback((id: string, video: HTMLVideoElement | null) => {
-        setVideos((current) => current[id] === video ? current : { ...current, [id]: video });
-    }, []);
     useEffect(() => {
         const controller = new AbortController();
         setError(null);
@@ -280,19 +207,11 @@ export function LocalCctvPanel({ staff = false }: { staff?: boolean } = {}) {
         return () => controller.abort();
     }, [attempt, staff]);
 
-    return <section aria-label={staff ? 'CCTV Krematorium langsung' : 'CCTV Krematorium local'} className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-3xl text-sm leading-6 text-slate-300 light:text-slate-700">{expanded ? '10 paparan demo daripada 2 kamera Krematorium. Petak tambahan mengulang video langsung CAM 1 dan CAM 2, bukan kamera berbeza.' : 'Suapan langsung Krematorium daripada DSS Pro. CAM 1 dan CAM 2 dimainkan secara automatik apabila halaman ini dibuka.'}</p>
-            <div aria-label="Bilangan paparan langsung" className="flex flex-wrap gap-2">{([false, true] as const).map((value) => <button aria-pressed={expanded === value} className={expanded === value ? 'min-h-11 cursor-pointer rounded-lg border border-cyan-600 bg-cyan-700 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-800' : buttonClass} key={String(value)} onClick={() => setExpanded(value)} type="button">{value ? '10 paparan demo' : '2 kamera asal'}</button>)}</div>
-        </div>
+    return <section aria-label="CCTV DSS langsung" className="flex flex-col gap-4">
+        <p className="max-w-3xl text-sm leading-6 text-slate-300 light:text-slate-700">Suapan langsung {cameras?.length ? `${cameras.length} kamera berbeza ` : ''}daripada DSS Pro. Video dimainkan secara automatik tanpa audio.</p>
         {error ? <div className="panel flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p><button className={buttonClass} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula</button></div>
-            : cameras.length ? <div className={`grid items-start gap-4 ${expanded ? 'sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'xl:grid-cols-2'}`}>
-                {cameras.map((camera) => <CameraCard automatic={automatic} camera={camera} compact={expanded} key={camera.id} onVideo={publishVideo} staff={staff} />)}
-                {expanded && Array.from({ length: Math.max(0, 10 - cameras.length) }, (_, index) => {
-                    const camera = cameras[index % cameras.length];
-                    return <MirroredFeed camera={camera} key={`demo-${index}`} number={cameras.length + index + 1} video={videos[camera.id] ?? null} />;
-                })}
-            </div>
+            : cameras?.length ? <div className={`grid items-start gap-4 ${cameras.length > 2 ? 'sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'xl:grid-cols-2'}`}>{cameras.map((camera) => <CameraCard automatic={automatic} camera={camera} compact={cameras.length > 2} key={camera.id} staff={staff} />)}</div>
+                : cameras ? <p className="text-sm text-slate-400 light:text-slate-600" role="status">Tiada kamera DSS dikonfigurasi.</p>
                 : <p className="text-sm text-slate-400 light:text-slate-600" role="status">{staff ? 'Memuatkan kamera DSS…' : 'Memuatkan kamera local…'}</p>}
     </section>;
 }

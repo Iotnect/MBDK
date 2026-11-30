@@ -41,7 +41,7 @@ export function CctvPage() {
         <AppShell subtitle="Integrasi DSS Pro dan CCTV SUK Selangor" title="Pemantauan CCTV & Amaran AI">
             <div className="flex flex-col gap-4">
                 {liveAvailable && <div aria-label="Sumber paparan CCTV" className="flex flex-wrap gap-2">
-                    {([['live', staffLive ? 'Krematorium · DSS Live' : 'Krematorium · Local'], ['demo', 'Paparan demo']] as const).map(([value, label]) => <button aria-pressed={view === value} className={`min-h-11 cursor-pointer rounded-lg border px-4 py-2 text-xs font-semibold ${view === value ? 'border-cyan-600 bg-cyan-700 text-white' : 'border-slate-600 text-slate-300 hover:bg-slate-800 light:border-slate-300 light:text-slate-700 light:hover:bg-slate-100'}`} key={value} onClick={() => { setView(value); setSelectedCamera(null); }} type="button">{label}</button>)}
+                    {([['live', staffLive ? 'DSS · Live' : 'DSS · Local'], ['demo', 'Paparan demo']] as const).map(([value, label]) => <button aria-pressed={view === value} className={`min-h-11 cursor-pointer rounded-lg border px-4 py-2 text-xs font-semibold ${view === value ? 'border-cyan-600 bg-cyan-700 text-white' : 'border-slate-600 text-slate-300 hover:bg-slate-800 light:border-slate-300 light:text-slate-700 light:hover:bg-slate-100'}`} key={value} onClick={() => { setView(value); setSelectedCamera(null); }} type="button">{label}</button>)}
                 </div>}
                 {view === 'live' ? <LocalCctvPanel staff={staffLive} /> : <>
                 <div className="flex flex-wrap items-center justify-between gap-3">

@@ -60,9 +60,10 @@ class DssSession
     {
         $channel = config('cctv.cameras.'.$camera.'.channel');
         abort_unless(is_string($channel), 404);
-        abort_unless(in_array(config('cctv.stream_type'), [1, 2, 3], true), 503, 'Pilihan stream DSS tidak sah.');
+        $streamType = config('cctv.cameras.'.$camera.'.stream_type', config('cctv.stream_type'));
+        abort_unless(in_array($streamType, [1, 2, 3], true), 503, 'Pilihan stream DSS tidak sah.');
         $path = '/brms/api/v1.1/video/live/channel/'.$channel.'/hls';
-        $parameters = ['streamType' => config('cctv.stream_type'), 'protocol' => 'https'];
+        $parameters = ['streamType' => $streamType, 'protocol' => 'https'];
         $response = $this->request('GET', $path, $parameters, $this->token());
         if ($response->status() === 401 || $response->json('code') === 7000) {
             Cache::forget($this->cacheKey());

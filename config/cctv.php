@@ -16,5 +16,13 @@ return [
     'cameras' => [
         'cam1' => ['name' => 'Krematorium · CAM 1', 'channel' => '1000004$1$0$0', 'resource' => '1000004$0'],
         'cam2' => ['name' => 'Krematorium · CAM 2', 'channel' => '1000004$1$0$1', 'resource' => '1000004$1'],
+        'cam3' => ['name' => 'Stadium Suleiman · Pintu Masuk', 'channel' => '1000014$1$0$0', 'resource' => '1000014$0'],
+        'cam4' => ['name' => 'Stadium Suleiman · Tempat Duduk', 'channel' => '1000014$1$0$1', 'resource' => '1000014$1', 'stream_type' => 1],
+        'cam5' => ['name' => 'Tengku Kelana · IPC', 'channel' => '1000045$1$0$0', 'resource' => '1000045$0', 'stream_type' => 2],
+        'cam6' => ['name' => 'Tengku Kelana · Tangga 2', 'channel' => '1000045$1$0$6', 'resource' => '1000045$6', 'stream_type' => 2],
+        'cam7' => ['name' => 'Tengku Kelana · Kaunter Pertanyaan', 'channel' => '1000045$1$0$15', 'resource' => '1000045$15', 'stream_type' => 2],
+        'cam8' => ['name' => 'Jalan Raya Barat · Laluan Belakang 2', 'channel' => '1000047$1$0$0', 'resource' => '1000047$0', 'stream_type' => 2],
+        'cam9' => ['name' => 'Jalan Raya Barat · Pintu Utama JPB', 'channel' => '1000047$1$0$4', 'resource' => '1000047$4', 'stream_type' => 2],
+        'cam10' => ['name' => 'Jalan Raya Barat · Parkir 1', 'channel' => '1000047$1$0$6', 'resource' => '1000047$6', 'stream_type' => 2],
     ],
 ];

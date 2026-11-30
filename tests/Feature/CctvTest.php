@@ -49,6 +49,23 @@ class CctvTest extends TestCase
             ->assertJsonMissingPath('csrfToken');
     }
 
+    public function test_camera_catalog_exposes_ten_distinct_channels_with_separate_media_routes(): void
+    {
+        $response = $this->withToken(self::KEY)->getJson('/api/v1/cctv')->assertOk()->assertJsonCount(10, 'data');
+        $cameras = $response->json('data');
+        $this->assertCount(10, array_unique(array_column($cameras, 'channel')));
+
+        foreach (['cam3', 'cam4', 'cam5', 'cam6', 'cam7', 'cam8', 'cam9', 'cam10'] as $id) {
+            $resource = rawurlencode(config('cctv.cameras.'.$id.'.resource'));
+            $url = 'https://192.0.2.10:7096/live/cameraid/'.$resource.'/substream/1.m3u8?token=fixture-token';
+
+            $this->postJson('/api/v1/cctv/'.$id, ['url' => $url])->assertOk()
+                ->assertJsonPath('data.source', '/api/v1/cctv/'.$id.'/media')->assertDontSee('fixture-token');
+        }
+
+        $this->postJson('/api/v1/cctv/cam11', ['url' => self::SOURCE])->assertNotFound();
+    }
+
     public function test_connect_encrypts_the_url_and_never_returns_the_dss_token(): void
     {
         $this->withToken(self::KEY)->postJson('/api/v1/cctv/cam1', ['url' => self::SOURCE])

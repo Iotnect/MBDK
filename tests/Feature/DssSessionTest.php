@@ -149,6 +149,23 @@ class DssSessionTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_camera_specific_stream_selection_is_used_without_changing_other_cameras(): void
+    {
+        $this->seedSession();
+        config(['cctv.cameras.cam1.stream_type' => 2]);
+        Http::preventStrayRequests();
+        Http::fake([self::BASE.'/brms/api/v1.1/video/live/channel/*' => fn ($request) => Http::response([
+            'code' => 1000, 'data' => ['streamUrl' => str_contains($request->url(), '/1000004$1$0$1/')
+                ? str_replace('%240/', '%241/', self::SOURCE) : self::SOURCE],
+        ])]);
+
+        $this->withToken(self::KEY)->postJson('/api/v1/cctv/cam1/connect')->assertOk();
+        $this->withToken(self::KEY)->postJson('/api/v1/cctv/cam2/connect')->assertOk();
+
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/1000004$1$0$0/hls?') && (string) $request['streamType'] === '2');
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/1000004$1$0$1/hls?') && (string) $request['streamType'] === '3');
+    }
+
     private function seedSession(): void
     {
         Cache::put('dss.session.'.hash('sha256', self::BASE.'|fixture-user'), [
