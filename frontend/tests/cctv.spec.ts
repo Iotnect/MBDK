@@ -44,6 +44,33 @@ test('staff CCTV connects with the session and CSRF token', async ({ page }) => 
     await expect(page.getByRole('status').filter({ hasText: 'Video belum tersedia' })).toBeVisible();
 });
 
+test('Command Centre displays six staff cameras in two columns and three rows', async ({ page }, testInfo) => {
+    test.skip(process.env.VITE_AUTH_MODE !== 'session' || process.env.VITE_DSS_LIVE !== 'true', 'Requires staff DSS mode.');
+    await staffSession(page);
+    if (testInfo.project.name === 'desktop-chrome') {
+        await page.setViewportSize({ width: 1920, height: 900 });
+    }
+    const cameraCatalog = Array.from({ length: 8 }, (_, index) => ({
+        id: `cam${index + 1}`, name: `Kamera DSS ${index + 1}`, channel: `fixture-${index + 1}`, source: null,
+    }));
+    await page.route('**/api/v1/staff/cctv', (route) => route.fulfill({ json: { automatic: false, data: cameraCatalog } }));
+    await page.route('**/api/v1/dashboard/*', (route) => route.fulfill({ json: { data: [] } }));
+
+    await page.goto('/command-centre');
+    const tiles = page.getByRole('region', { name: 'CCTV DSS langsung' }).getByRole('article');
+    await expect(tiles).toHaveCount(6);
+    const positions = await tiles.evaluateAll((items) => items.map((item) => {
+        const { x, y } = item.getBoundingClientRect();
+        return { x, y };
+    }));
+    const columns = [...new Set(positions.map(({ x }) => x))];
+    const rows = [...new Set(positions.map(({ y }) => y))];
+    expect(columns).toHaveLength(2);
+    expect(rows).toHaveLength(3);
+    expect(positions).toEqual(rows.flatMap((y) => columns.map((x) => ({ x, y }))));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
 test('both cameras connect on opening and reload and recover without visible controls', async ({ page }, testInfo) => {
     await staffSession(page);
     await page.clock.install();

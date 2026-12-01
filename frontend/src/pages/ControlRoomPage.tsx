@@ -70,6 +70,7 @@ const quickLinks = [
 ] as const;
 
 const smartDomainIcons = [Landmark, Users, Lightbulb, Bike, ShieldAlert, Wifi, Siren];
+const cctvGridClassName = 'grid min-h-[480px] flex-1 grid-cols-2 grid-rows-3 gap-px bg-cyan-950';
 
 function WallPanel({ title, action, children, className = '' }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
     return (
@@ -132,7 +133,9 @@ export function CommandCentrePage() {
         return <AppShell title="Command Centre" subtitle="Pemantauan operasi Klang">
             <div className="grid items-start gap-4 xl:grid-cols-2">
                 <WallPanel title="Peta GIS Bandar Klang"><MapVisual /></WallPanel>
-                <WallPanel title="Paparan CCTV Langsung"><LocalCctvPanel compact limit={6} /></WallPanel>
+                <WallPanel title="Paparan CCTV Langsung">
+                    <LocalCctvPanel compact gridClassName={cctvGridClassName} limit={6} />
+                </WallPanel>
                 <KlangWeatherPanel />
                 <TrafficStatusPanel />
                 <AirQualityPanel />
@@ -178,7 +181,7 @@ export function CommandCentrePage() {
                     </WallPanel>
 
                     <WallPanel action={<Link className="inline-flex min-h-11 cursor-pointer items-center" to="/cctv">Lihat semua</Link>} className="flex flex-col xl:col-span-3 [&>header]:h-11" title="Paparan CCTV Langsung">
-                        <LocalCctvPanel compact gridClassName="grid min-h-[480px] flex-1 grid-cols-2 grid-rows-3 gap-px bg-cyan-950" limit={6} />
+                        <LocalCctvPanel compact gridClassName={cctvGridClassName} limit={6} />
                     </WallPanel>
 
                     <div className="grid gap-3 sm:grid-cols-2 xl:col-span-2 xl:grid-cols-1">
