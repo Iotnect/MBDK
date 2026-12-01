@@ -64,6 +64,7 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
     await expect(weather.getByText('24–31 °C')).toBeVisible();
 
     await page.goto('/traffic');
+    await expect(page.getByText('Menunggu keputusan MBDK untuk memilih sumber data trafik.', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Status persimpangan' })).toBeVisible();
     await expect(page.getByText('Peta asas', { exact: true })).toBeVisible();
 

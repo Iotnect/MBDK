@@ -62,6 +62,7 @@ export function TrafficPage() {
         ['Jalan Meru', 'Tiada data', 'offline'], ['Jalan Tengku Kelana', 'Tiada data', 'offline'], ['Persiaran Sultan Ibrahim', 'Tiada data', 'offline'], ['Jalan Kapar', 'Tiada data', 'offline'],
     ] as const;
     return <AppShell subtitle="Aliran trafik, lampu isyarat, jalan dan penguatkuasaan" title="Trafik & Lampu Isyarat Pintar"><div className="flex flex-col gap-4">
+        <p className="panel p-4 text-sm text-slate-200 light:text-slate-800">Menunggu keputusan MBDK untuk memilih sumber data trafik.</p>
         <TrafficStatusPanel />
         {isDemoAuth && <>
         <div className="grid gap-3 sm:grid-cols-3">{[['Aliran kenderaan', '—', TrafficCone], ['Persimpangan aktif', '—', Zap], ['Anomali semasa', '—', AlertOctagon]].map(([label, value, Icon]) => <div className="panel flex items-center gap-4 p-4" key={label as string}><span className="rounded-xl bg-cyan-500/10 p-3 text-cyan-300 light:text-cyan-700"><Icon size={18} /></span><span><b className="block text-xl text-white light:text-slate-900">{value as string}</b><span className="text-[10px] text-slate-500 light:text-slate-600">{label as string}</span></span></div>)}</div>
