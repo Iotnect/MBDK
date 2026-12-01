@@ -86,17 +86,25 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await page.route('**/api/v1/skb/**', (route) => route.fulfill({ status: 503, json: {} }));
     await page.route('**/api/v1/finance/entries**', (route) => route.fulfill({ json: { data: [], recent: [] } }));
 
-    for (const [path, text] of [
-        ['/drone', 'Menunggu sambungan telemetri'],
-        ['/parking', 'Menunggu data petak parkir'],
-        ['/ai-analytics', 'Menunggu peristiwa analitik'],
-        ['/smart-city', 'Menunggu rekod indikator'],
-        ['/admin', 'Menunggu sambungan direktori'],
+    for (const [path, message, heading] of [
+        ['/drone', 'Menunggu sambungan telemetri', 'Unit dron MBDK'],
+        ['/parking', 'Menunggu data petak parkir', 'Contoh ketersediaan'],
+        ['/ai-analytics', 'Menunggu peristiwa analitik', 'Log analitik simulasi'],
+        ['/smart-city', 'Menunggu rekod indikator', 'Domain Bandar Pintar'],
+        ['/admin', 'Menunggu sambungan direktori', 'Kesihatan integrasi'],
     ]) {
         await page.goto(path);
-        await expect(page.getByText(text)).toBeVisible();
+        const pending = page.getByText(message);
+        const demoData = page.getByRole('heading', { name: heading, exact: true });
+        await expect(pending).toBeVisible();
+        await expect(page.getByText('Data demonstrasi', { exact: true })).toBeVisible();
+        await expect(demoData).toBeVisible();
+        expect((await demoData.boundingBox())!.y).toBeGreaterThan((await pending.boundingBox())!.y);
         await expect(page.getByRole('heading', { name: 'Ramalan cuaca Klang' })).toHaveCount(0);
     }
+    await page.getByRole('button', { name: 'Log audit', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Log audit sistem' })).toBeVisible();
+
     await page.goto('/cctv');
     await expect(page.getByRole('heading', { name: 'Pemantauan CCTV & Amaran AI' })).toBeVisible();
     await page.goto('/command-centre');
@@ -105,7 +113,21 @@ test('staff see operational cards and pending feeds on their respective pages', 
     }
     await page.goto('/executive?tab=finance');
     await expect(page.getByRole('heading', { name: 'Hasil & Belanja', exact: true })).toBeVisible();
+    for (const [tab, metric] of [
+        ['Populasi Penduduk', 'Jumlah penduduk'],
+        ['Low Carbon City', 'Sisa dikitar semula'],
+        ['Smart City', 'Inisiatif siap'],
+        ['Safe City', 'Jenayah indeks'],
+        ['Aduan', 'Aduan diterima'],
+    ]) {
+        await page.getByRole('button', { name: tab, exact: true }).click();
+        await expect(page.getByText('Menunggu rekod rasmi untuk laporan ini.')).toBeVisible();
+        await expect(page.getByText('Data demonstrasi', { exact: true })).toBeVisible();
+        await expect(page.getByText(metric, { exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Trend trafik dan aduan' })).toBeVisible();
+    }
     await page.getByRole('button', { name: 'eKompaun', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Kompaun dan bayaran' })).toBeVisible();
     await expect(page.getByText('Data belum tersedia', { exact: true })).toBeVisible();
+    await expect(page.getByText('Data demonstrasi', { exact: true })).toHaveCount(0);
 });

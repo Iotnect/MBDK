@@ -14,6 +14,15 @@ export function StatusBadge({ tone, children }: { tone: Severity; children: Reac
     return <span className={`inline-flex items-center rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider ${toneClasses[tone]}`}>{children}</span>;
 }
 
+export function DemoDataNotice({ pendingMessage }: { pendingMessage?: string }) {
+    return (
+        <div className="panel flex flex-col gap-1 px-4 py-3">
+            {pendingMessage && <p className="text-sm text-slate-200 light:text-slate-800">{pendingMessage}</p>}
+            <p className="text-xs font-semibold text-amber-300 light:text-amber-800">Data demonstrasi</p>
+        </div>
+    );
+}
+
 export function MetricCard({ metric }: { metric: StatMetric }) {
     const positive = metric.change?.startsWith('+');
 
