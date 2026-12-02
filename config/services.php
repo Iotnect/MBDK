@@ -7,6 +7,8 @@ return [
     ],
     'smart_city' => [
         'workbook' => env('SMART_CITY_WORKBOOK_URL'),
+        'carbon' => env('SMART_CITY_CARBON_URL'),
+        'safe' => env('SMART_CITY_SAFE_URL'),
         'folder' => env('SMART_CITY_FOLDER_URL'),
     ],
 

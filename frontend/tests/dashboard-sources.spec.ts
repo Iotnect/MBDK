@@ -107,11 +107,13 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await expect(page.getByRole('heading', { name: 'Log audit sistem' })).toBeVisible();
 
     await page.route('**/api/v1/portal-forms/smart-city', route => route.fulfill({ json: { data: {
-        form: 'https://example.test/form', workbook: 'https://example.test/workbook', folder: 'https://example.test/folder',
+        form: 'https://example.test/form', workbook: 'https://example.test/workbook', carbon: 'https://example.test/carbon', safe: 'https://example.test/safe', folder: 'https://example.test/folder',
     } } }));
     await page.goto('/smart-city');
     await expect(page.getByRole('link', { name: /Buka BANDAR PINTAR.xlsx/ })).toHaveAttribute('href', 'https://example.test/workbook');
     await expect(page.getByRole('link', { name: /Buka folder semua fail Excel/ })).toHaveAttribute('href', 'https://example.test/folder');
+    await expect(page.getByRole('link', { name: /Buka BANDAR RENDAH KARBON.xlsx/ })).toHaveAttribute('href', 'https://example.test/carbon');
+    await expect(page.getByRole('link', { name: /Buka BANDAR SELAMAT.xlsx/ })).toHaveAttribute('href', 'https://example.test/safe');
     await page.goto('/parking');
     await expect(page.getByRole('heading', { name: 'Kompaun parkir · PPJ TLK 2007' })).toBeVisible();
     await page.route('**/api/v1/eis/dashboard**', route => route.fulfill({ json: { data: {

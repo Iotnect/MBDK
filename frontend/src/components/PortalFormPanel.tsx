@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Panel } from './ui';
 
-interface SourceLinks { form: string | null; workbook?: string; folder?: string }
+interface SourceLinks { form: string | null; workbook?: string; carbon?: string; safe?: string; folder?: string }
 
 export function PortalFormPanel({ parking = false }: { parking?: boolean }) {
     const [links, setLinks] = useState<SourceLinks>();
@@ -30,6 +30,8 @@ export function PortalFormPanel({ parking = false }: { parking?: boolean }) {
         {links && <div className="flex flex-wrap items-center gap-4">
             {parking && (links.form ? <a className="rounded bg-cyan-700 px-4 py-3 font-semibold text-white" href={links.form} target="_blank" rel="noopener noreferrer">Key-in warta TLK ↗</a> : <p role="status">Pautan borang rasmi MBDK belum tersedia.</p>)}
             {links.workbook && <a className="rounded bg-cyan-700 px-4 py-3 font-semibold text-white" href={links.workbook} target="_blank" rel="noopener noreferrer">Buka BANDAR PINTAR.xlsx ↗</a>}
+            {links.carbon && <a className="rounded bg-cyan-700 px-4 py-3 font-semibold text-white" href={links.carbon} target="_blank" rel="noopener noreferrer">Buka BANDAR RENDAH KARBON.xlsx ↗</a>}
+            {links.safe && <a className="rounded bg-cyan-700 px-4 py-3 font-semibold text-white" href={links.safe} target="_blank" rel="noopener noreferrer">Buka BANDAR SELAMAT.xlsx ↗</a>}
             {links.folder && <a className="py-3 underline" href={links.folder} target="_blank" rel="noopener noreferrer">Buka folder semua fail Excel ↗</a>}
         </div>}
         {error && <div role="status">{error} <button className="underline" type="button" onClick={() => setAttempt((value) => value + 1)}>Cuba semula</button></div>}
