@@ -26,11 +26,11 @@ export function PortalFormPanel({ parking = false }: { parking?: boolean }) {
     }, [attempt, parking]);
 
     return <Panel title={parking ? 'Warta tempat letak kereta' : 'Program pelaksanaan Smart City'}><div className="grid gap-3 p-4 text-sm">
-        <p>{parking ? 'Kemasukan maklumat warta TLK melalui borang portal MBDK.' : 'Kemasukan rekod indikator dan inisiatif melalui borang portal MBDK.'}</p>
+        <p>{parking ? 'Kemasukan maklumat warta TLK melalui borang portal MBDK.' : 'Buka fail Excel Smart City untuk melihat dan mengemas kini rekod. Kebenaran akses diurus oleh SharePoint MBDK.'}</p>
         {links && <div className="flex flex-wrap items-center gap-4">
-            {links.form ? <a className="rounded bg-cyan-700 px-4 py-3 font-semibold text-white" href={links.form} target="_blank" rel="noopener noreferrer">{parking ? 'Key-in warta TLK' : 'Key-in Bandar Pintar'} ↗</a> : <p role="status">Pautan borang rasmi MBDK belum tersedia.</p>}
-            {links.workbook && <a className="py-3 underline" href={links.workbook} target="_blank" rel="noopener noreferrer">Rujuk BANDAR PINTAR.xlsx ↗</a>}
-            {links.folder && <a className="py-3 underline" href={links.folder} target="_blank" rel="noopener noreferrer">Buka folder rujukan ↗</a>}
+            {parking && (links.form ? <a className="rounded bg-cyan-700 px-4 py-3 font-semibold text-white" href={links.form} target="_blank" rel="noopener noreferrer">Key-in warta TLK ↗</a> : <p role="status">Pautan borang rasmi MBDK belum tersedia.</p>)}
+            {links.workbook && <a className="rounded bg-cyan-700 px-4 py-3 font-semibold text-white" href={links.workbook} target="_blank" rel="noopener noreferrer">Buka BANDAR PINTAR.xlsx ↗</a>}
+            {links.folder && <a className="py-3 underline" href={links.folder} target="_blank" rel="noopener noreferrer">Buka folder semua fail Excel ↗</a>}
         </div>}
         {error && <div role="status">{error} <button className="underline" type="button" onClick={() => setAttempt((value) => value + 1)}>Cuba semula</button></div>}
         {!links && !error && <p role="status">Memuatkan pautan…</p>}

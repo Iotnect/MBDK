@@ -110,8 +110,8 @@ test('staff see operational cards and pending feeds on their respective pages', 
         form: 'https://example.test/form', workbook: 'https://example.test/workbook', folder: 'https://example.test/folder',
     } } }));
     await page.goto('/smart-city');
-    await expect(page.getByRole('link', { name: /Key-in Bandar Pintar/ })).toHaveAttribute('href', 'https://example.test/form');
-    await expect(page.getByRole('link', { name: /Buka folder rujukan/ })).toHaveAttribute('href', 'https://example.test/folder');
+    await expect(page.getByRole('link', { name: /Buka BANDAR PINTAR.xlsx/ })).toHaveAttribute('href', 'https://example.test/workbook');
+    await expect(page.getByRole('link', { name: /Buka folder semua fail Excel/ })).toHaveAttribute('href', 'https://example.test/folder');
     await page.goto('/parking');
     await expect(page.getByRole('heading', { name: 'Kompaun parkir · PPJ TLK 2007' })).toBeVisible();
     await page.route('**/api/v1/eis/dashboard**', route => route.fulfill({ json: { data: {
