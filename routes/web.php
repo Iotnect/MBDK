@@ -69,3 +69,6 @@ Route::post('api/v1/finance/entries', [FinancialEntryController::class, 'store']
 Route::get('api/v1/portal-forms/{module}', PortalFormController::class)
     ->whereIn('module', ['smart-city', 'parking-warta'])
     ->middleware(['auth', EnsureStaffSession::class, 'can:access-staff'])->name('portal-forms.show');
+
+Route::post('api/v1/portal-forms/smart-city/open', [PortalFormController::class, 'open'])
+    ->middleware(['auth', EnsureStaffSession::class, 'can:access-staff', 'throttle:5,1'])->name('portal-forms.open');

@@ -110,13 +110,29 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await expect(page.getByRole('heading', { name: 'Log audit sistem' })).toBeVisible();
 
     await page.route('**/api/v1/portal-forms/smart-city', route => route.fulfill({ json: { data: {
-        form: 'https://example.test/form', workbook: 'https://example.test/workbook', carbon: 'https://example.test/carbon', safe: 'https://example.test/safe', folder: 'https://example.test/folder',
+        form: null, workbook: true, carbon: true, safe: true, folder: true,
     } } }));
     await page.goto('/smart-city');
-    await expect(page.getByRole('link', { name: /Buka BANDAR PINTAR.xlsx/ })).toHaveAttribute('href', 'https://example.test/workbook');
-    await expect(page.getByRole('link', { name: /Buka folder semua fail Excel/ })).toHaveAttribute('href', 'https://example.test/folder');
-    await expect(page.getByRole('link', { name: /Buka BANDAR RENDAH KARBON.xlsx/ })).toHaveAttribute('href', 'https://example.test/carbon');
-    await expect(page.getByRole('link', { name: /Buka BANDAR SELAMAT.xlsx/ })).toHaveAttribute('href', 'https://example.test/safe');
+    await expect(page.getByRole('button', { name: /Buka portal Bandar Pintar/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Buka portal Bandar Rendah Karbon/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Buka portal Bandar Selamat/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Buka folder/ })).toHaveCount(0);
+    await page.getByRole('button', { name: /Buka portal Bandar Pintar/ }).click();
+    await expect(page.getByText('Sahkan akaun dashboard')).toBeVisible();
+    await page.getByLabel('Nama pengguna').fill('staff@example.test');
+    await page.getByLabel('Kata laluan').fill('incorrect');
+    await page.route('**/api/v1/portal-forms/smart-city/open', route => route.fulfill({ status: 422, json: {} }));
+    await page.getByRole('button', { name: 'Sahkan dan buka portal' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Nama pengguna atau kata laluan tidak sah.' })).toBeVisible();
+    await expect(page.getByLabel('Kata laluan')).toHaveValue('');
+    await page.route('**/api/v1/portal-forms/smart-city/open', route => route.fulfill({ json: { url: '/login' } }));
+    await page.getByLabel('Kata laluan').fill('correct-password');
+    const popup = page.waitForEvent('popup');
+    await page.getByRole('button', { name: 'Sahkan dan buka portal' }).click();
+    const opened = await popup;
+    await expect(opened).toHaveURL(/\/login$/);
+    await expect(page.getByText('Sahkan akaun dashboard')).toHaveCount(0);
+    await opened.close();
     await page.goto('/parking');
     await expect(page.getByRole('heading', { name: 'Kompaun parkir · PPJ TLK 2007' })).toBeVisible();
     await page.route('**/api/v1/eis/dashboard**', route => route.fulfill({ json: { data: {
