@@ -4,6 +4,7 @@ use App\Http\Controllers\CctvController;
 use App\Http\Controllers\DashboardSourceController;
 use App\Http\Controllers\EisDashboardController;
 use App\Http\Controllers\FinancialEntryController;
+use App\Http\Controllers\PortalFormController;
 use App\Http\Controllers\SkbDashboardController;
 use App\Http\Controllers\StaffSessionController;
 use App\Http\Middleware\EnsureCctvAccess;
@@ -64,3 +65,7 @@ Route::get('api/v1/finance/entries', [FinancialEntryController::class, 'index'])
     ->middleware(['auth', EnsureStaffSession::class, 'can:view-skb', 'throttle:finance-read'])->name('finance.entries.index');
 Route::post('api/v1/finance/entries', [FinancialEntryController::class, 'store'])
     ->middleware(['auth', EnsureStaffSession::class, 'can:write-finance', 'throttle:finance-write'])->name('finance.entries.store');
+
+Route::get('api/v1/portal-forms/{module}', PortalFormController::class)
+    ->whereIn('module', ['smart-city', 'parking-warta'])
+    ->middleware(['auth', EnsureStaffSession::class, 'can:access-staff'])->name('portal-forms.show');

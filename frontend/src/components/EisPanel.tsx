@@ -6,7 +6,7 @@ import { CompoundMonthChart } from './Charts';
 import { readStaffSession } from '../services/session';
 
 interface EisRow { type: string; department: string; month: number; year: number; count: number; amount?: string }
-interface EisData { year: number; paymentMonthsThrough: number; receivedAt: string; issued: EisRow[]; paid: EisRow[] }
+interface EisData { hasDetails?: boolean; issuedDetails?: (EisRow & { actDescription: string })[]; paidDetails?: (EisRow & { actDescription: string })[]; year: number; paymentMonthsThrough: number; receivedAt: string; issued: EisRow[]; paid: EisRow[] }
 
 function totalCents(rows: EisRow[]): bigint {
     return rows.reduce((total, row) => total + BigInt((row.amount ?? '0.00').replace('.', '')), 0n);
@@ -19,7 +19,7 @@ const amount = (rows: EisRow[]) => formatCents(totalCents(rows));
 
 const buttonClass = 'min-h-11 cursor-pointer rounded-md border border-slate-500 px-3 py-2 text-xs text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:cursor-wait disabled:opacity-50 light:text-slate-900 light:hover:bg-slate-200';
 
-export function EisPanel({ year, cutoff, skbAmount }: { year?: number; cutoff?: string; skbAmount?: number | null } = {}) {
+export function EisPanel({ year, cutoff, skbAmount, parking = false }: { parking?: boolean; year?: number; cutoff?: string; skbAmount?: number | null } = {}) {
     const demo = isDemoAuth && import.meta.env.VITE_EIS_DEMO === 'true';
     const enabled = demo || (!isDemoAuth && import.meta.env.VITE_EIS_ENABLED === 'true');
     const { signedIn, permissions, expireSession } = useAuth();
@@ -32,7 +32,11 @@ export function EisPanel({ year, cutoff, skbAmount }: { year?: number; cutoff?: 
     const requestRef = useRef<AbortController | null>(null);
     const loadingRef = useRef(false);
     const candidate = canView ? demo ? eisDemo : snapshot : null;
-    const data = candidate && (year === undefined || candidate.year === year) ? candidate : null;
+    const selected: EisData | null = candidate && (year === undefined || candidate.year === year) ? candidate : null;
+
+    const hasParkingBreakdown = selected?.hasDetails && Array.isArray(selected.issuedDetails) && Array.isArray(selected.paidDetails);
+    const parkingLaw = (row: { actDescription: string }) => row.actDescription.trim().toUpperCase() === 'PPJ TLK 2007';
+    const data = parking ? hasParkingBreakdown && selected ? { ...selected, issued: selected.issuedDetails!.filter(parkingLaw), paid: selected.paidDetails!.filter(parkingLaw) } : null : selected;
 
     async function load(refresh = false) {
         requestRef.current?.abort();
@@ -77,11 +81,12 @@ export function EisPanel({ year, cutoff, skbAmount }: { year?: number; cutoff?: 
         return () => { requestRef.current?.abort(); clearInterval(timer); };
     }, [canView, enabled, demo, year]);
 
-    if (!canView) { return null; }
+    if (!canView) { return parking ? <Panel title="Kompaun parkir"><p className="p-4 text-sm">Akaun ini tiada akses eKompaun.</p></Panel> : null; }
     const months = data ? Array.from({ length: Math.max(data.paymentMonthsThrough, ...data.issued.map((row) => row.month)) }, (_, index) => index + 1) : [];
 
-    return <Panel eyebrow="eKompaun EIS" title={data ? `Kompaun ${data.year}` : 'Kompaun dan bayaran'} action={<StatusBadge tone={!enabled ? 'offline' : error || stale ? 'warning' : data && !demo ? 'normal' : 'info'}>{!enabled ? 'Belum disambung' : demo ? 'Demo' : data ? error ? 'Kemas kini gagal' : stale ? 'Data lama' : 'Snapshot terkini' : busy ? 'Memuatkan' : 'Data belum tersedia'}</StatusBadge>}>
+    return <Panel eyebrow="eKompaun EIS" title={parking ? 'Kompaun parkir · PPJ TLK 2007' : data ? `Kompaun ${data.year}` : 'Kompaun dan bayaran'} action={<StatusBadge tone={!enabled ? 'offline' : error || stale ? 'warning' : data && !demo ? 'normal' : 'info'}>{!enabled ? 'Belum disambung' : demo ? 'Demo' : data ? error ? 'Kemas kini gagal' : stale ? 'Data lama' : 'Snapshot terkini' : busy ? 'Memuatkan' : 'Data belum tersedia'}</StatusBadge>}>
         <div className="flex flex-col gap-3 p-4 text-sm text-slate-300 light:text-slate-700" aria-busy={busy}>
+            {parking && selected && !hasParkingBreakdown && <p>Pecahan mengikut akta belum tersedia.</p>}
             {demo && <p className="text-xs font-semibold">Demo · data contoh sahaja · tiada e-mel dihantar</p>}
             {demo && !data && <p>Tiada rekod demo eKompaun untuk tahun {year}. Rekod tahun lain tidak dipaparkan.</p>}
             {year !== undefined && <p className="text-xs">eKompaun menggunakan agregat tahun {year}; tarikh liputan mengikut snapshot sumber.</p>}

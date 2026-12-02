@@ -1,3 +1,4 @@
+import { PortalFormPanel } from '../components/PortalFormPanel';
 import { isDemoAuth } from '../auth';
 import { useState } from 'react';
 import { BadgeCheck, BrainCircuit, Download, FileClock, Filter, Network, Plus, Search, Server, Settings, ShieldCheck, Sparkles, UserCog, Users } from 'lucide-react';
@@ -7,6 +8,7 @@ import { integrations, smartDomains } from '../data/mock';
 import { DemoDataNotice, Panel, SourceFooter, StatusBadge } from '../components/ui';
 
 export function SmartCityPage() {
+    if (!isDemoAuth) { return <AppShell title="Smart City · Bandar Pintar Klang 2035" subtitle="Program pelaksanaan dan pemetaan indikator"><PortalFormPanel /></AppShell>; }
     return <AppShell subtitle="Pemantauan pelaksanaan inisiatif pintar mengikut MS ISO 37122:2019" title="Smart City · Bandar Pintar Klang 2035"><div className="flex flex-col gap-4">
         <DemoDataNotice pendingMessage={isDemoAuth ? undefined : 'Menunggu rekod indikator Bandar Pintar dan kemajuan inisiatif.'} />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.1fr_1.1fr_.8fr_.8fr]">
@@ -34,7 +36,8 @@ const aiCapabilities = [
 
 export function AiAnalyticsPage() {
     return <AppShell subtitle="Katalog keupayaan analitik video dan konfigurasi ROI" title="Fungsi Integrasi & Analitik AI"><div className="flex flex-col gap-4">
-        <DemoDataNotice pendingMessage={isDemoAuth ? undefined : 'Menunggu peristiwa analitik video dan konfigurasi ROI.'} />
+        {!isDemoAuth && <Panel title="Notifikasi insiden CCTV"><p className="p-4 text-sm">Menunggu peristiwa analitik daripada sistem CCTV untuk memaparkan kamera, jenis insiden dan waktu pengesanan.</p></Panel>}
+        <DemoDataNotice />
         <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4"><div className="flex gap-3"><ShieldCheck className="shrink-0 text-amber-300 light:text-amber-700" size={18} /><div><p className="text-xs font-semibold text-amber-100 light:text-amber-900">Demonstrasi tanpa pemprosesan biometrik</p><p className="mt-1 text-[10px] leading-5 text-amber-200/60 light:text-amber-700/60">Semua pengesanan, keyakinan dan ROI ialah data sintetik. Tiada individu sebenar dikenal pasti atau dijejak.</p></div></div></div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{aiCapabilities.map(([title, description, stat, tone]) => <article className="panel p-4" key={title}><div className="flex items-center justify-between"><span className="rounded-lg bg-cyan-500/10 p-2.5 text-cyan-300 light:text-cyan-700"><BrainCircuit size={18} /></span><StatusBadge tone={tone}>{tone === 'normal' ? 'Aktif' : tone === 'warning' ? 'Pantau' : 'Demo'}</StatusBadge></div><h2 className="mt-4 text-sm font-semibold text-slate-100 light:text-slate-900">{title}</h2><p className="mt-2 min-h-10 text-[10px] leading-5 text-slate-500 light:text-slate-600">{description}</p><div className="mt-4 flex items-center justify-between border-t border-slate-700/50 light:border-slate-300/50 pt-3"><span className="text-[10px] font-semibold text-slate-300 light:text-slate-700">{stat}</span><button aria-label={`Konfigurasi ${title}`} className="text-slate-500 light:text-slate-600 hover:text-cyan-300 light:hover:text-cyan-700" type="button"><Settings size={14} /></button></div></article>)}</div>
         <Panel eyebrow="Pengesanan terkini" title="Log analitik simulasi"><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-[10px]"><thead className="border-b border-slate-700 light:border-slate-300 text-slate-500 light:text-slate-600"><tr>{['Masa', 'Keupayaan', 'Kamera', 'Lokasi', 'Keyakinan', 'Status'].map((head) => <th className="px-4 py-3" key={head}>{head}</th>)}</tr></thead><tbody className="divide-y divide-slate-700/50 light:divide-slate-300/50">{[['06:32:18', 'Parkir Haram', 'CAM-063', 'Parkir Selatan', '96%', 'Perlu semakan'], ['06:28:44', 'Pengiraan Kenderaan', 'CAM-021', 'Jalan Tengku Kelana', '98%', 'Direkod'], ['06:21:05', 'Pagar Maya', 'CAM-014', 'Dewan Hamzah', '91%', 'Disahkan'], ['06:16:37', 'Objek Ditinggalkan', 'CAM-041', 'Pasar Jawa', '84%', 'Ditolak']].map((row) => <tr key={`${row[0]}-${row[1]}`}>{row.map((cell, index) => <td className={`px-4 py-3 ${index === 1 ? 'font-semibold text-slate-200 light:text-slate-800' : 'text-slate-400 light:text-slate-600'}`} key={`${row[0]}-${index}`}>{cell}</td>)}</tr>)}</tbody></table></div></Panel>

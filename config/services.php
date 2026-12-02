@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'portal_forms' => [
+        'smart-city' => env('SMART_CITY_FORM_URL'),
+        'parking-warta' => env('PARKING_WARTA_FORM_URL'),
+    ],
+    'smart_city' => [
+        'workbook' => env('SMART_CITY_WORKBOOK_URL'),
+        'folder' => env('SMART_CITY_FOLDER_URL'),
+    ],
 
     'eis' => [
         'enabled' => env('EIS_ENABLED', false),

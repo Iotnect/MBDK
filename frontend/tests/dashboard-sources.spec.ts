@@ -64,7 +64,7 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
     await expect(weather.getByText('24–31 °C')).toBeVisible();
 
     await page.goto('/traffic');
-    await expect(page.getByText('Menunggu keputusan MBDK untuk memilih sumber data trafik.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lampu jalan SB Lighting' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Status persimpangan' })).toBeVisible();
     await expect(page.getByText('Peta asas', { exact: true })).toBeVisible();
 
@@ -87,11 +87,11 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await page.route('**/api/v1/skb/**', (route) => route.fulfill({ status: 503, json: {} }));
     await page.route('**/api/v1/finance/entries**', (route) => route.fulfill({ json: { data: [], recent: [] } }));
 
+    await page.route('**/api/v1/portal-forms/parking-warta', route => route.fulfill({ json: { data: { form: null } } }));
     for (const [path, message, heading] of [
-        ['/drone', 'Menunggu sambungan telemetri', 'Unit dron MBDK'],
-        ['/parking', 'Menunggu data petak parkir', 'Contoh ketersediaan'],
+        ['/drone', 'Menunggu sambungan API Flight Hub', 'Unit dron MBDK'],
+        ['/parking', 'Kemasukan maklumat warta TLK', 'Contoh ketersediaan'],
         ['/ai-analytics', 'Menunggu peristiwa analitik', 'Log analitik simulasi'],
-        ['/smart-city', 'Menunggu rekod indikator', 'Domain Bandar Pintar'],
         ['/admin', 'Menunggu sambungan direktori', 'Kesihatan integrasi'],
     ]) {
         await page.goto(path);
@@ -106,6 +106,22 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await page.getByRole('button', { name: 'Log audit', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Log audit sistem' })).toBeVisible();
 
+    await page.route('**/api/v1/portal-forms/smart-city', route => route.fulfill({ json: { data: {
+        form: 'https://example.test/form', workbook: 'https://example.test/workbook', folder: 'https://example.test/folder',
+    } } }));
+    await page.goto('/smart-city');
+    await expect(page.getByRole('link', { name: /Key-in Bandar Pintar/ })).toHaveAttribute('href', 'https://example.test/form');
+    await expect(page.getByRole('link', { name: /Buka folder rujukan/ })).toHaveAttribute('href', 'https://example.test/folder');
+    await page.goto('/parking');
+    await expect(page.getByRole('heading', { name: 'Kompaun parkir · PPJ TLK 2007' })).toBeVisible();
+    await page.route('**/api/v1/eis/dashboard**', route => route.fulfill({ json: { data: {
+        year: 2026, paymentMonthsThrough: 1, receivedAt: '2026-12-02T08:00:00Z', issued: [], paid: [], hasDetails: true,
+        issuedDetails: [{ actDescription: 'PPJ TLK 2007', month: 1, count: 2 }, { actDescription: 'Akta lain', month: 1, count: 50 }],
+        paidDetails: [{ actDescription: 'PPJ TLK 2007', month: 1, count: 1, amount: '12.00' }],
+    }, meta: { freshness: 'recent' } } }));
+    await page.reload();
+    await expect(page.getByText('2 kompaun dikeluarkan · RM 12.00 bayaran diterima')).toBeVisible();
+    await page.route('**/api/v1/eis/dashboard**', (route) => route.fulfill({ status: 503, json: {} }));
     await page.goto('/cctv');
     await expect(page.getByRole('heading', { name: 'Pemantauan CCTV & Amaran AI' })).toBeVisible();
     await page.goto('/command-centre');
