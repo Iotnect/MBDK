@@ -68,7 +68,7 @@ export function TrafficPage() {
     ] as const;
     return <AppShell subtitle="Aliran trafik, lampu isyarat, jalan dan penguatkuasaan" title="Trafik & Lampu Isyarat Pintar"><div className="flex flex-col gap-4">
         <Panel title="Lampu jalan SB Lighting"><p className="p-4 text-sm">Menunggu API lokasi lampu jalan, status hidup atau padam, kerosakan dan penggunaan kuasa.</p></Panel>
-        <TrafficStatusPanel />
+        <TrafficStatusPanel detailed />
         {isDemoAuth && <>
         <div className="grid gap-3 sm:grid-cols-3">{[['Aliran kenderaan', '—', TrafficCone], ['Persimpangan aktif', '—', Zap], ['Anomali semasa', '—', AlertOctagon]].map(([label, value, Icon]) => <div className="panel flex items-center gap-4 p-4" key={label as string}><span className="rounded-xl bg-cyan-500/10 p-3 text-cyan-300 light:text-cyan-700"><Icon size={18} /></span><span><b className="block text-xl text-white light:text-slate-900">{value as string}</b><span className="text-[10px] text-slate-500 light:text-slate-600">{label as string}</span></span></div>)}</div>
         </>}

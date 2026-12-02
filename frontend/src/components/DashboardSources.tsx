@@ -1,4 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import L from 'leaflet';
+import { MapVisual } from './MapVisual';
 import { isDemoAuth } from '../auth';
 import type { ApiEnvelope } from '../services/api';
 import { Panel, SourceFooter, StatusBadge } from './ui';
@@ -21,7 +23,8 @@ function SourceLink({ url, children }: { url: string; children: ReactNode }) {
     return <a className={linkClass} href={url} rel="noopener noreferrer" target="_blank">{children}</a>;
 }
 
-function SourcePanel<T>({ resource, empty, children }: {
+function SourcePanel<T>({ resource, empty, children, showLink = true }: {
+    showLink?: boolean;
     resource: keyof typeof sources;
     empty: string;
     children: (rows: T[]) => ReactNode;
@@ -82,13 +85,13 @@ function SourcePanel<T>({ resource, empty, children }: {
             }}>Cuba semula</button>
         </div>}
         {result && (result.data.length ? children(result.data) : <p className={messageClass}>{empty}</p>)}
-        <div className="px-4"><SourceLink url={source.url}>{source.link}</SourceLink></div>
+        {showLink && <div className="px-4"><SourceLink url={source.url}>{source.link}</SourceLink></div>}
         {receivedAt && <SourceFooter source={source.name} updated={'Data diterima ' + timestampLabel.format(new Date(receivedAt))} />}
     </Panel>;
 }
 
 type ForecastDay = { date: string; summary: string; minTemp: number | null; maxTemp: number | null };
-type Junction = { id: string; name: string; status: 'active' | 'inactive' | 'unknown' };
+type Junction = { id: string; name: string; status: 'active' | 'inactive' | 'unknown'; latitude?: number | null; longitude?: number | null; alarmStatus?: string | null; alarmDate?: string | null };
 type FloodCamera = { id: string; name: string; online: boolean | null };
 type AirReading = { station: string; index: number; category: string | null; observedAt: string };
 
@@ -114,12 +117,32 @@ export function GisCatalogPanel() {
     </SourcePanel>;
 }
 
-export function TrafficStatusPanel() {
-    return <SourcePanel<Junction> resource="traffic" empty="PPK belum menyenaraikan sebarang persimpangan.">
-        {(rows) => <ul className={listClass}>{rows.map((junction) => <li className="flex flex-wrap items-center justify-between gap-2 py-2" key={junction.id}>
-            <span>{junction.name}</span>
+function JunctionMap({ rows }: { rows: Junction[] }) {
+    const addMarkers = useCallback((map: L.Map) => {
+        const points: L.LatLngExpression[] = [];
+        rows.forEach((junction) => {
+            if (junction.latitude == null || junction.longitude == null) { return; }
+            const point: L.LatLngExpression = [junction.latitude, junction.longitude];
+            points.push(point);
+            const popup = document.createElement('div');
+            popup.textContent = junction.name + ' · ' + junctionStatus[junction.status].label;
+            L.circleMarker(point, { radius: 8, color: junction.status === 'active' ? '#059669' : '#dc2626', fillOpacity: 0.85 }).addTo(map).bindPopup(popup);
+        });
+        if (points.length) { map.fitBounds(L.latLngBounds(points), { maxZoom: 15, padding: [35, 35] }); }
+    }, [rows]);
+    return <MapVisual compact onMapReady={addMarkers} />;
+}
+
+export function TrafficStatusPanel({ detailed = false }: { detailed?: boolean }) {
+    return <SourcePanel<Junction> resource="traffic" showLink={!detailed} empty="PPK belum menyenaraikan sebarang persimpangan.">
+        {(rows) => <>{detailed && <JunctionMap rows={rows} />}<ul className={listClass}>{rows.map((junction) => <li className="flex flex-wrap items-start justify-between gap-2 py-3" key={junction.id}>
+            <div><span>{junction.name}</span>{detailed && <div className="mt-1 text-xs text-slate-400 light:text-slate-600">
+                <p>Alarm: {junction.alarmStatus === 'No Recent Alarm' ? 'Tiada alarm terkini' : junction.alarmStatus || 'Tidak tersedia'}</p>
+                {junction.alarmDate && <p>Waktu alarm: {junction.alarmDate}</p>}
+                {junction.latitude != null && junction.longitude != null && <p>Koordinat: {junction.latitude}, {junction.longitude}</p>}
+            </div>}</div>
             <StatusBadge tone={junctionStatus[junction.status].tone}>{junctionStatus[junction.status].label}</StatusBadge>
-        </li>)}</ul>}
+        </li>)}</ul></>}
     </SourcePanel>;
 }
 

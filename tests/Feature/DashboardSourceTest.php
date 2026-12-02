@@ -84,14 +84,17 @@ class DashboardSourceTest extends TestCase
         $this->signIn();
         Http::preventStrayRequests();
         Http::fake(['https://mbdk.ppktechnology.org/Home/GetAreas' => Http::response([
-            ['areaId' => 104000, 'areaName' => 'Persimpangan contoh', 'status' => 'Non Active', 'juncAlive' => '0'],
+            ['areaId' => 104000, 'areaName' => 'Persimpangan contoh', 'status' => 'Non Active', 'juncAlive' => '0', 'latitude' => '3.01', 'longitude' => '101.43'],
             ['areaId' => 104001, 'areaName' => 'Persimpangan baru', 'status' => 'Maintenance'],
-        ])]);
+        ]), 'https://mbdk.ppktechnology.org/Home/GetAlarmStatus*' => Http::response(['alarmStatus' => 'No Recent Alarm', 'alarmDate' => '-'])]);
 
-        $this->getJson('/api/v1/dashboard/traffic')->assertOk()->assertJsonPath('data', [
-            ['id' => '104000', 'name' => 'Persimpangan contoh', 'status' => 'inactive'],
-            ['id' => '104001', 'name' => 'Persimpangan baru', 'status' => 'unknown'],
-        ]);
+        $this->getJson('/api/v1/dashboard/traffic')->assertOk()
+            ->assertJsonPath('data.0.latitude', 3.01)
+            ->assertJsonPath('data.0.longitude', 101.43)
+            ->assertJsonPath('data.0.alarmStatus', 'No Recent Alarm')
+            ->assertJsonPath('data.0.status', 'inactive')
+            ->assertJsonPath('data.1.latitude', null)
+            ->assertJsonPath('data.1.status', 'unknown');
     }
 
     public function test_flood_cameras_return_only_enabled_klang_cameras_and_their_availability(): void

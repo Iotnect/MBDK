@@ -79,7 +79,7 @@ class DashboardSourceController extends Controller
 
     public function traffic(): JsonResponse
     {
-        return $this->sourceResponse('traffic-ppk', 'PPK Technology', function (): array {
+        return $this->sourceResponse('traffic-ppk-v3', 'PPK Technology', function (): array {
             $rows = $this->fetch('https://mbdk.ppktechnology.org/Home/GetAreas');
             abort_unless(array_is_list($rows), 502, 'Format respons PPK tidak dikenali.');
 
@@ -90,7 +90,20 @@ class DashboardSourceController extends Controller
                 if ((! is_string($id) && ! is_int($id)) || trim((string) $id) === '' || ! is_string($name) || trim($name) === '') {
                     continue;
                 }
+                $latitude = filter_var($row['latitude'] ?? null, FILTER_VALIDATE_FLOAT);
+                $longitude = filter_var($row['longitude'] ?? null, FILTER_VALIDATE_FLOAT);
+                try {
+                    $alarmResponse = Http::acceptJson()->connectTimeout(3)->timeout(5)->withoutRedirecting()
+                        ->get('https://mbdk.ppktechnology.org/Home/GetAlarmStatus', ['areaId' => (string) $id]);
+                    $alarm = $alarmResponse->successful() ? $alarmResponse->json() : null;
+                } catch (ConnectionException) {
+                    $alarm = null;
+                }
                 $junctions[$id] = [
+                    'latitude' => $latitude !== false && $latitude >= -90 && $latitude <= 90 ? $latitude : null,
+                    'longitude' => $longitude !== false && $longitude >= -180 && $longitude <= 180 ? $longitude : null,
+                    'alarmStatus' => is_string($alarm['alarmStatus'] ?? null) ? $alarm['alarmStatus'] : null,
+                    'alarmDate' => is_string($alarm['alarmDate'] ?? null) && $alarm['alarmDate'] !== '-' ? $alarm['alarmDate'] : null,
                     'id' => (string) $id,
                     'name' => trim($name),
                     'status' => match ($row['status'] ?? null) {

@@ -22,7 +22,7 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
         json: { data: ['SEMPADAN MBDK', 'HOTSPOT BANJIR'], meta: { receivedAt } },
     }));
     await page.route('**/api/v1/dashboard/traffic', (route) => route.fulfill({
-        json: { data: [{ id: '104000', name: 'Jalan Batu Nilam', status: 'inactive' }], meta: { receivedAt } },
+        json: { data: [{ id: '104000', name: 'Jalan Batu Nilam', status: 'inactive', latitude: 3.01, longitude: 101.43, alarmStatus: 'No Recent Alarm', alarmDate: null }], meta: { receivedAt } },
     }));
     await page.route('**/api/v1/dashboard/flood-cameras', (route) => route.fulfill({
         json: { data: [{ id: '17', name: 'Bandar Klang', online: true }], meta: { receivedAt } },
@@ -66,6 +66,9 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
     await page.goto('/traffic');
     await expect(page.getByRole('heading', { name: 'Lampu jalan SB Lighting' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Status persimpangan' })).toBeVisible();
+    await expect(page.getByText('Alarm: Tiada alarm terkini')).toBeVisible();
+    await expect(page.getByText('Koordinat: 3.01, 101.43')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Buka portal PPK' })).toHaveCount(0);
     await expect(page.getByText('Peta asas', { exact: true })).toBeVisible();
 
     await page.goto('/gis');
