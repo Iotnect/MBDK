@@ -7,13 +7,15 @@ test.beforeEach(async ({ page }) => {
     await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ contentType: 'image/png', body: tile }));
 });
 
-test('portal link opens a full public map without requesting operational data', async ({ page }, testInfo) => {
+test('clicking the Klang preview opens the full public map without requesting operational data', async ({ page }, testInfo) => {
     const privateRequests: string[] = [];
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('request', (request) => { if (/\/api\/v1\/(eis|skb|finance)\//.test(request.url())) { privateRequests.push(request.url()); } });
     await page.goto('/');
-    await page.getByRole('link', { name: 'Lihat Peta Interaktif' }).click();
+    const preview = page.getByRole('link', { name: 'Peta Interaktif Klang' }).getByRole('img');
+    await expect.poll(() => preview.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+    await preview.click();
 
     await expect(page).toHaveURL(/\/peta-interaktif$/);
     await expect(page.getByRole('heading', { name: 'Peta Interaktif Klang' })).toBeVisible();

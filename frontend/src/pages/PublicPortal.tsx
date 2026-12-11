@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
+import { ArrowRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardList, CreditCard, MapPinned, ParkingCircle } from 'lucide-react';
 
 const crestUrl = `${import.meta.env.BASE_URL}mbdk-crest.png`;
-import { ArrowRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardList, CreditCard, MapPinned, ParkingCircle } from 'lucide-react';
+const mapPreviewUrl = `${import.meta.env.BASE_URL}klang-map-preview.webp`;
 
 const services = [
     { label: 'Bayaran MBDK', detail: 'Cukai & kompaun', icon: CreditCard, tone: 'text-emerald-700 bg-emerald-50' },
@@ -28,24 +29,28 @@ export function PublicPortal() {
 
             <main>
                 <section className="border-b border-amber-100 bg-[#fffaf0]">
-                    <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 lg:items-center lg:py-24">
+                    <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:py-24">
                         <div>
                             <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-800"><Landmark size={12} /> Bandar Diraja sejak 2024</span>
-                            <h1 className="mt-6 max-w-2xl text-4xl font-black leading-[1.05] tracking-[-0.04em] text-slate-900 md:text-6xl">Selamat Datang ke <span className="text-civic-700">Bandaraya Diraja Klang</span></h1>
+                            <h1 className="mt-6 max-w-2xl text-4xl font-black leading-[1.05] tracking-[-0.04em] text-slate-900 md:text-5xl xl:text-6xl">Selamat Datang ke <span className="text-civic-700">Bandaraya Diraja Klang</span></h1>
                             <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-600 md:text-base">Portal maklumat dan perkhidmatan digital untuk warga Klang — pantau keadaan bandar secara masa nyata, akses e-perkhidmatan, dan dapatkan hebahan rasmi Majlis.</p>
                             <div className="mt-7 flex flex-wrap gap-3">
                                 <a className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-700 hover:border-civic-700" href="https://go.mbdk.gov.my/"><Banknote size={15} /> Bayaran Online</a>
                                 <a className="flex items-center gap-2 px-3 py-3 text-xs font-semibold text-civic-700" href="#monitoring">Pemantauan Awam <ArrowRight size={14} /></a>
                             </div>
-                            <div className="mt-7 flex justify-end">
-                                <Link className="flex min-h-14 w-full cursor-pointer items-center gap-4 rounded-xl border border-civic-700 bg-white px-5 py-4 text-civic-700 shadow-sm hover:bg-red-50 active:bg-red-100 focus-visible:outline-civic-700 sm:max-w-sm" to="/peta-interaktif">
-                                    <MapPinned size={24} aria-hidden="true" />
-                                    <span className="flex-1 text-sm font-bold">Lihat Peta Interaktif</span>
-                                    <ArrowRight size={18} aria-hidden="true" />
-                                </Link>
-                            </div>
                         </div>
-
+                        <figure className="w-full max-w-xl">
+                            <Link aria-labelledby="klang-map-preview-title" className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:border-civic-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-civic-700" to="/peta-interaktif">
+                                <img alt="Sempadan daerah Klang, rangkaian jalan dan sungai" className="block h-auto w-full bg-[#dbeef4]" height={920} src={mapPreviewUrl} width={1240} />
+                                <span className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-civic-700 group-hover:bg-red-50 group-active:bg-red-100">
+                                    <span id="klang-map-preview-title">Peta Interaktif Klang</span>
+                                    <ArrowRight size={18} aria-hidden="true" />
+                                </span>
+                            </Link>
+                            <figcaption className="mt-2 text-right text-[10px] text-slate-600">
+                                <a className="underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+                            </figcaption>
+                        </figure>
                     </div>
                 </section>
 
