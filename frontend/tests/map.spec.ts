@@ -100,6 +100,7 @@ test('map shows a recoverable error when the local dataset cannot load', async (
 });
 
 test('OSM map stays light while the dashboard theme changes', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     let tilesAvailable = true;
     const tile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg==', 'base64');
     await page.route('https://tile.openstreetmap.org/**', (route) => tilesAvailable

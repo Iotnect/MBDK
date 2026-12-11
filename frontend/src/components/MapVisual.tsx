@@ -8,20 +8,32 @@ import './MapVisual.css';
 type Kind = 'boundary' | 'road' | 'water' | 'place';
 type MapFeature = Feature<Geometry, { kind: Kind; name: string; highway?: string; place?: string; osm_id: string }>;
 type MapData = FeatureCollection<Geometry, MapFeature['properties']> & { snapshot: string };
-type MapPalette = Record<'boundary' | 'land' | 'water' | 'majorRoad' | 'minorRoad' | 'place' | 'selection', string> & { landOpacity: number };
+type MapPalette = Record<'boundary' | 'land' | 'water' | 'majorRoad' | 'connectorRoad' | 'localRoad' | 'place' | 'selection', string> & { landOpacity: number };
+
+const roadStyles = {
+    major: { color: 'majorRoad', weight: 2.6 },
+    connector: { color: 'connectorRoad', weight: 1.7 },
+    local: { color: 'localRoad', weight: 1.1 },
+} as const;
 
 function readPalette(element: HTMLElement): MapPalette {
     const css = getComputedStyle(element);
     const color = (name: string) => css.getPropertyValue(`--map-${name}`).trim();
-    return { boundary: color('boundary'), land: color('land'), water: color('water'), majorRoad: color('major-road'), minorRoad: color('minor-road'), place: color('place'), selection: color('selection'), landOpacity: Number(color('land-opacity')) };
+    return { boundary: color('boundary'), land: color('land'), water: color('water'), majorRoad: color('major-road'), connectorRoad: color('connector-road'), localRoad: color('local-road'), place: color('place'), selection: color('selection'), landOpacity: Number(color('land-opacity')) };
+}
+
+function roadStyle(highway = '') {
+    if (/^(motorway|trunk|primary)(?:_link)?$/.test(highway)) { return roadStyles.major; }
+    if (/^(secondary|tertiary)(?:_link)?$/.test(highway)) { return roadStyles.connector; }
+    return roadStyles.local;
 }
 
 function featureStyle(kind: Kind, palette: MapPalette, highway = ''): L.PathOptions {
     if (kind === 'boundary') { return { color: palette.boundary, weight: 1.5, dashArray: '6 5', fillColor: palette.land, fillOpacity: palette.landOpacity }; }
     if (kind === 'water') { return { color: palette.water, weight: 2.5, opacity: 0.9 }; }
     if (kind === 'place') { return { color: palette.place, fillColor: palette.place, fillOpacity: 1, weight: 1 }; }
-    const major = /^(motorway|trunk|primary)/.test(highway);
-    return { color: major ? palette.majorRoad : palette.minorRoad, weight: major ? 2.2 : 0.8, opacity: major ? 0.95 : 0.65 };
+    const { color, weight } = roadStyle(highway);
+    return { color: palette[color], weight, opacity: 1 };
 }
 let cachedData: Promise<MapData> | undefined;
 
@@ -88,7 +100,11 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
             if (!active) { return; }
             const palette = readPalette(container.current!);
             for (const kind of ['boundary', 'water', 'road', 'place'] as const) {
-                const layer = L.geoJSON(dataset.features.filter((feature) => feature.properties.kind === kind), {
+                const features = dataset.features.filter((feature) => feature.properties.kind === kind);
+                if (kind === 'road') {
+                    features.sort((first, second) => roadStyle(first.properties.highway).weight - roadStyle(second.properties.highway).weight);
+                }
+                const layer = L.geoJSON(features, {
                     style: (feature) => ({ ...featureStyle(kind, palette, feature?.properties.highway), ...(kind === 'boundary' && publicView ? { weight: 4, dashArray: '12 9' } : {}) }),
                     pointToLayer: (_feature, latlng) => L.circleMarker(latlng, { radius: 3, ...featureStyle('place', palette) }),
                     onEachFeature: (feature, featureLayer) => {

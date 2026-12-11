@@ -56,15 +56,24 @@ test('clicking the Klang preview opens the full public map without requesting op
     expect(errors).toEqual([]);
 });
 
-test('public map retains local geography and retries when OSM tiles fail', async ({ page }) => {
+test('public map shows distinct road classes and retries when OSM tiles fail', async ({ page }) => {
     let unavailable = true;
     await page.route('https://tile.openstreetmap.org/**', (route) => unavailable ? route.abort() : route.fulfill({ contentType: 'image/png', body: tile }));
     await page.goto('/peta-interaktif');
     await expect(page.getByText('Peta asas OSM tidak dapat dimuatkan.', { exact: false })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole('textbox')).toBeEnabled();
+    const map = page.locator('.klang-map--public');
+    await expect(map.getByRole('textbox')).toBeEnabled();
+    await expect.poll(() => map.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+        const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+        const roadColors = new Set([0x9c5815, 0xbd7726, 0xc19f7d]);
+        for (let i = 0; i < pixels.length && roadColors.size; i += 4) {
+            if (pixels[i + 3] === 255) { roadColors.delete(pixels[i] * 65536 + pixels[i + 1] * 256 + pixels[i + 2]); }
+        }
+        return [...roadColors];
+    }), { message: 'The canvas should render the colors for major, connecting and local roads' }).toEqual([]);
     unavailable = false;
     await page.getByRole('button', { name: 'Muat semula peta asas' }).click();
-    await expect(page.locator('.klang-map')).toHaveClass(/has-osm-tiles/);
+    await expect(map).toHaveClass(/has-osm-tiles/);
     await expect(page.getByRole('button', { name: 'Muat semula peta asas' })).toHaveCount(0);
 });
 

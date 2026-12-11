@@ -7,8 +7,9 @@
     --map-land: #f5f3e9;
     --map-land-opacity: 1;
     --map-water: #3398c0;
-    --map-major-road: #c18835;
-    --map-minor-road: #929da4;
+    --map-major-road: #9c5815;
+    --map-connector-road: #bd7726;
+    --map-local-road: #c19f7d;
     --map-place: #47635c;
     --map-selection: #006cba;
     --map-link: #006f91;
@@ -32,7 +33,6 @@
 .klang-map.has-osm-tiles { --map-land-opacity: 0.04; }
 .klang-map--public {
     --map-boundary: #f43f5e;
-    --map-land: #24945c;
 }
 .klang-map .map-surface button { min-width: 44px; min-height: 44px; cursor: pointer; }
 .klang-map .map-surface button:hover { background: var(--map-background); }
