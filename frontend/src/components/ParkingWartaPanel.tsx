@@ -102,6 +102,8 @@ function ParkingWartaTable({ locations }: { locations: ParkingLocation[] }) {
     );
 }
 
+const parkingRetryDelays = [500, 1500];
+
 export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
     const { role } = useAuth();
     const [result, setResult] = useState<ParkingRegister | null>(null);
@@ -110,12 +112,15 @@ export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
 
     useEffect(() => {
         const controller = new AbortController();
+        let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
-        async function load() {
+        async function load(retry = 0) {
+            let retryable = true;
             try {
                 const response = await fetch('/api/v1/dashboard/parking-warta' + (compact ? '/summary' : ''), {
                     cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal,
                 });
+                retryable = response.status >= 500;
                 if (response.status === 401) { throw new Error('Sesi telah tamat. Sila log masuk semula.'); }
                 if (!response.ok) { throw new Error('Rekod warta parkir belum dapat dimuatkan.'); }
 
@@ -128,14 +133,23 @@ export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
                     setResult(register);
                 }
             } catch (cause) {
-                if (!controller.signal.aborted) {
-                    setError(cause instanceof Error ? cause.message : 'Rekod warta parkir belum dapat dimuatkan.');
+                if (controller.signal.aborted) { return; }
+
+                const delay = parkingRetryDelays[retry];
+                if (retryable && delay !== undefined) {
+                    retryTimer = setTimeout(() => { void load(retry + 1); }, delay);
+                    return;
                 }
+
+                setError(cause instanceof Error ? cause.message : 'Rekod warta parkir belum dapat dimuatkan.');
             }
         }
 
         void load();
-        return () => controller.abort();
+        return () => {
+            controller.abort();
+            clearTimeout(retryTimer);
+        };
     }, [attempt, compact]);
 
     const updatedOn = result?.meta.sourceUpdatedOn;

@@ -11,13 +11,17 @@ test('staff can open the parking register from the dashboard and find gazetted l
         { ...south, id: 21, location: 'Jalan Padang' },
     ];
     const summary = { total: rows.length, sourceUpdatedOn: '2025-12-31' };
+    let summaryRequests = 0;
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
         authorized: true, csrfToken: 'fixture-csrf', user: { id: 1, name: 'Pegawai Ujian', email: 'fixture@example.test', role: 'enforcement' }, permissions: [],
     } } }));
-    await page.route('**/api/v1/dashboard/*', (route) => route.fulfill({ json: { data: [] } }));
-    await page.route('**/api/v1/dashboard/parking-warta/summary', (route) => route.fulfill({ json: { data: summary } }));
+    await page.route('**/api/v1/dashboard/**', (route) => route.fulfill({ json: { data: [] } }));
+    await page.route('**/api/v1/dashboard/parking-warta/summary', (route) => {
+        summaryRequests += 1;
+        return summaryRequests <= 2 ? route.fulfill({ status: 500 }) : route.fulfill({ json: { data: summary } });
+    });
     await page.route('**/api/v1/dashboard/parking-warta', (route) => route.fulfill({ json: { data: rows, meta: summary } }));
     await page.route('**/api/v1/portal-forms/parking-warta', (route) => route.fulfill({ json: { data: { form: null } } }));
 
@@ -26,6 +30,8 @@ test('staff can open the parking register from the dashboard and find gazetted l
     const panelTitle = page.getByRole('heading', { name: 'Lokasi Parkir Berbayar' });
     const panel = page.locator('section').filter({ has: panelTitle });
     await expect(panel.getByText('21 rekod lokasi diwartakan')).toBeVisible();
+    expect(summaryRequests).toBe(3);
+    await expect(panel.getByRole('button', { name: 'Cuba semula' })).toHaveCount(0);
     await panel.getByRole('link', { name: 'Lihat senarai' }).click();
     await expect(page).toHaveURL(/\/parking$/);
     const register = panel.getByRole('table', { name: 'Lokasi parkir berbayar dan tarikh warta' });
@@ -52,7 +58,7 @@ test('management sees the parking total without a link to the restricted module'
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
         authorized: true, csrfToken: 'fixture-csrf', user: { id: 1, name: 'Pengurusan Ujian', email: 'fixture@example.test', role: 'management' }, permissions: [],
     } } }));
-    await page.route('**/api/v1/dashboard/*', (route) => route.fulfill({ json: { data: [] } }));
+    await page.route('**/api/v1/dashboard/**', (route) => route.fulfill({ json: { data: [] } }));
     await page.route('**/api/v1/dashboard/parking-warta/summary', (route) => route.fulfill({ json: { data: { total: 576, sourceUpdatedOn: '2025-12-31' } } }));
 
     await page.goto('/dashboard');
