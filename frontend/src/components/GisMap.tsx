@@ -15,7 +15,7 @@ const layers: { id: LayerId; label: string; color: string; description: string }
     { id: 'flood-hotspots', label: 'Hotspot banjir', color: '#ef4444', description: 'Kawasan hotspot direkodkan dalam GIS MBDK' },
 ];
 
-export function GisMap({ layerTools = false }: { layerTools?: boolean }) {
+export function GisMap() {
     const [map, setMap] = useState<L.Map | null>(null);
     const [states, setStates] = useState<Partial<Record<LayerId, LayerState>>>({});
     const [visible, setVisible] = useState<Record<LayerId, boolean>>({ district: true, council: true, signals: true, 'flood-hotspots': true });
@@ -81,13 +81,6 @@ export function GisMap({ layerTools = false }: { layerTools?: boolean }) {
     }, [map, states, visible]);
 
     return <div className="grid gap-3">
-        {layerTools && <div className="grid gap-2 px-4 pt-4">
-            <div><h3 className="text-sm font-semibold">Paparan mengikut lapisan</h3><p className="text-xs text-slate-400 light:text-slate-600">Pilih satu lapisan atau gabungkan beberapa lapisan menggunakan kotak di bawah peta.</p></div>
-            <div className="flex flex-wrap gap-2" aria-label="Pilihan paparan lapisan GIS">
-                <button className="min-h-11 rounded-lg border border-cyan-600 px-3 py-2 text-sm text-cyan-300 light:text-cyan-800" type="button" onClick={() => setVisible({ district: true, council: true, signals: true, 'flood-hotspots': true })}>Papar semua lapisan</button>
-                {layers.map(({ id, label }) => <button className="min-h-11 rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800 light:border-slate-400 light:hover:bg-slate-100" key={id} type="button" onClick={() => setVisible({ district: id === 'district', council: id === 'council', signals: id === 'signals', 'flood-hotspots': id === 'flood-hotspots' })}>Hanya {label}</button>)}
-            </div>
-        </div>}
         <MapVisual onMapReady={onMapReady} />
         <div className="grid gap-2 px-4 pb-3 sm:grid-cols-2">
             {layers.map(({ id, label, color }) => {
