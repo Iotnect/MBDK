@@ -16,6 +16,7 @@ test('public portal presents the URS civic landing content', async ({ page }, te
 
 test('staff can complete the demo MFA flow and open the dashboard', async ({ page }, testInfo) => {
     await page.goto('/login');
+    await expect(page.getByRole('img', { name: 'Jata MBDK' })).toHaveAttribute('src', /\/logo\.mbdk\.png$/);
     await page.getByRole('button', { name: /Jabatan Teknologi Maklumat/ }).click();
     await page.getByRole('button', { name: 'Teruskan dengan MFA' }).click();
 

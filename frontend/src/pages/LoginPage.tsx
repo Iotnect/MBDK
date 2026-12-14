@@ -5,7 +5,7 @@ import { isDemoAuth, useAuth } from '../auth';
 import type { OtpDelivery } from '../services/session';
 import type { UserRole } from '../types';
 
-const crestUrl = `${import.meta.env.BASE_URL}mbdk-crest.png`;
+const crestUrl = `${import.meta.env.BASE_URL}logo.mbdk.png`;
 
 const personas = [
     { role: 'it' as const, label: 'Jabatan Teknologi Maklumat', detail: 'Akses penuh · pentadbiran · konfigurasi integrasi', icon: UserCog },
@@ -51,7 +51,7 @@ export function LoginPage() {
             <section className="relative hidden overflow-hidden border-r border-slate-800 lg:flex lg:flex-col lg:items-center lg:justify-center">
                 <div className="absolute inset-0 soft-grid opacity-50" />
                 <div className="relative flex max-w-md flex-col items-center px-10 text-center">
-                    <div className="rounded-3xl border border-amber-400/20 bg-white p-5 shadow-2xl"><img alt="Jata MBDK" className="h-40 w-32 object-contain" src={crestUrl} /></div>
+                    <img alt="Jata MBDK" className="h-40 w-32 object-contain" src={crestUrl} />
                     <h1 className="mt-7 text-3xl font-bold tracking-tight text-white">Dashboard Pemantauan Pintar MBDK</h1>
                     <p className="mt-3 text-sm text-slate-400">Pemantauan bandar bersepadu untuk Bandaraya Diraja Klang</p>
                     <div className="mt-8 flex gap-5 text-slate-600"><ShieldCheck size={20} /><KeyRound size={20} /><Users size={20} /></div>
