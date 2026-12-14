@@ -13,8 +13,16 @@ test('clicking the Klang preview opens the full public map without requesting op
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('request', (request) => { if (/\/api\/v1\/(eis|skb|finance)\//.test(request.url())) { privateRequests.push(request.url()); } });
     await page.goto('/');
-    const preview = page.getByRole('link', { name: 'Peta Interaktif Klang' }).getByRole('img');
-    await expect.poll(() => preview.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+    const preview = page.getByRole('link', { name: 'Peta Interaktif Klang' }).getByRole('img', { name: /laluan utama Klang/ });
+    await expect(preview.getByText('Jambatan Kota', { exact: true })).toBeVisible();
+    await expect(preview.getByText('Lebuhraya Persekutuan', { exact: true })).toBeVisible();
+    await preview.scrollIntoViewIfNeeded();
+    const routeGlow = preview.locator('.klang-preview-route-glow');
+    await expect(routeGlow).toHaveCSS('animation-name', 'klang-preview-sweep');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(routeGlow).toHaveCSS('animation-name', 'none');
+    await expect(preview).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('homepage-map-preview.png') });
     await preview.click();
 
     await expect(page).toHaveURL(/\/peta-interaktif$/);

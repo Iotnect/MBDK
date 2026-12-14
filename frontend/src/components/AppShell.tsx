@@ -166,7 +166,7 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
     );
 
     return (
-        <div data-theme={theme} className="app-shell min-h-screen bg-ink-950 text-slate-200 light:text-slate-800">
+        <div data-theme={theme} className={`app-shell min-h-screen bg-ink-950 text-slate-200 light:text-slate-800${isCommandCentre ? ' app-shell--command-centre' : ''}`}>
             <aside className={`fixed inset-y-0 left-0 z-40 hidden border-r border-slate-800 light:border-slate-300 lg:block ${collapsed ? 'w-18' : 'w-64'}`}>
                 {sidebar}
                 <button aria-label={collapsed ? 'Buka bar sisi' : 'Kecilkan bar sisi'} className="absolute -right-3 top-24 rounded-full border border-slate-700 light:border-slate-300 bg-ink-800 p-1 text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900" onClick={() => setCollapsed((value) => !value)} type="button">

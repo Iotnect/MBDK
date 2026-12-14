@@ -131,7 +131,7 @@ export function CommandCentrePage() {
 
     if (!isDemoAuth) {
         return <AppShell title="Command Centre" subtitle="Pemantauan operasi Klang">
-            <div className="grid items-start gap-4 xl:grid-cols-2">
+            <div className="grid items-start gap-4 xl:grid-cols-2 videowall:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] videowall:grid-rows-[32.5rem_28rem] videowall:[&>section]:max-h-full videowall:[&>section]:overflow-auto">
                 <WallPanel title="Peta GIS Bandar Klang"><MapVisual /></WallPanel>
                 <WallPanel title="Paparan CCTV Langsung">
                     <LocalCctvPanel compact gridClassName={cctvGridClassName} limit={6} />
@@ -149,7 +149,7 @@ export function CommandCentrePage() {
     }
     return (
         <AppShell subtitle="Paparan operasi bersepadu untuk pusat kawalan bandar pintar" title="Command Centre">
-            <div className="flex flex-col gap-3">
+            <div className="command-centre-demo flex flex-col gap-3">
                 <div className="flex gap-2 overflow-x-auto pb-1 xl:grid xl:grid-cols-7 xl:overflow-visible xl:pb-0">
                     {headlineMetrics.map((metric) => <MetricTile key={metric.label} {...metric} />)}
                 </div>

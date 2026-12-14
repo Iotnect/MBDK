@@ -2,6 +2,12 @@
 
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
+@custom-variant videowall {
+    @media (min-width: 3840px) and (min-aspect-ratio: 4 / 1) {
+        @slot;
+    }
+}
+
 @theme {
     --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
     --color-ink-950: #050b16;
@@ -79,6 +85,29 @@ select:focus-visible {
     color: #172033;
 }
 
+.klang-preview-route-glow {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-animate] .klang-preview-route-glow {
+        stroke-dasharray: .16 1;
+        animation: klang-preview-sweep 4.5s ease-in-out both;
+    }
+}
+
+@keyframes klang-preview-sweep {
+    from {
+        opacity: 1;
+        stroke-dashoffset: .17;
+    }
+
+    to {
+        opacity: 1;
+        stroke-dashoffset: -1;
+    }
+}
+
 #root.route-pullback {
     animation: route-pullback 220ms cubic-bezier(0.4, 0, 1, 1) both;
     transform-origin: center top;
@@ -130,6 +159,18 @@ select:focus-visible {
 
 .app-shell {
     color-scheme: dark;
+}
+
+.app-shell--command-centre {
+    @variant videowall {
+        --command-centre-scale: calc(100vw / var(--command-centre-layout-width, 5120px));
+        min-height: calc(100vh / var(--command-centre-scale));
+        zoom: var(--command-centre-scale);
+    }
+}
+
+.app-shell--command-centre:has(.command-centre-demo) {
+    --command-centre-layout-width: 7000px;
 }
 
 .app-shell[data-theme="light"] {

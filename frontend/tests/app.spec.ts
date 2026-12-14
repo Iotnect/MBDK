@@ -84,6 +84,14 @@ test('command centre opens from the dashboard header and presents the operationa
 
     await page.screenshot({ fullPage: true, path: testInfo.outputPath('command-centre.png') });
 
+    if (testInfo.project.name === 'desktop-chrome') {
+        await page.setViewportSize({ width: 7680, height: 1800 });
+        await expect(shortcuts).toBeInViewport({ ratio: 1 });
+        const { scrollWidth, scrollHeight } = await page.locator('html').evaluate((element) => ({ scrollWidth: element.scrollWidth, scrollHeight: element.scrollHeight }));
+        expect(scrollWidth).toBeLessThanOrEqual(7680);
+        expect(scrollHeight).toBeLessThanOrEqual(1800);
+    }
+
     await page.getByRole('button', { name: 'Kembali ke Dashboard Utama' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 });

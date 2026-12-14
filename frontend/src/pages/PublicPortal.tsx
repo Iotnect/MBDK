@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardList, CreditCard, MapPinned, ParkingCircle } from 'lucide-react';
+import { KlangMapPreview } from '../components/KlangMapPreview';
 
 const crestUrl = `${import.meta.env.BASE_URL}mbdk-crest.png`;
-const mapPreviewUrl = `${import.meta.env.BASE_URL}klang-map-preview.webp`;
 
 const services = [
     { label: 'Bayaran MBDK', detail: 'Cukai & kompaun', icon: CreditCard, tone: 'text-emerald-700 bg-emerald-50' },
@@ -41,7 +41,7 @@ export function PublicPortal() {
                         </div>
                         <figure className="w-full max-w-xl">
                             <Link aria-labelledby="klang-map-preview-title" className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:border-civic-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-civic-700" to="/peta-interaktif">
-                                <img alt="Sempadan daerah Klang, rangkaian jalan dan sungai" className="block h-auto w-full bg-[#dbeef4]" height={920} src={mapPreviewUrl} width={1240} />
+                                <KlangMapPreview />
                                 <span className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-civic-700 group-hover:bg-red-50 group-active:bg-red-100">
                                     <span id="klang-map-preview-title">Peta Interaktif Klang</span>
                                     <ArrowRight size={18} aria-hidden="true" />

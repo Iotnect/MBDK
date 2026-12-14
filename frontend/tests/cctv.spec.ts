@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-async function staffSession(page: import('@playwright/test').Page) {
+async function staffSession(page: import('@playwright/test').Page, permissions: string[] = []) {
     await page.addInitScript(() => {
         localStorage.setItem('mbdk-demo-auth', 'true');
         localStorage.setItem('mbdk-demo-role', 'it');
     });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
-        authorized: true, csrfToken: 'fixture-csrf', user: { id: 1, name: 'Pegawai Ujian', email: 'fixture@example.test', role: 'it' }, permissions: [],
+        authorized: true, csrfToken: 'fixture-csrf', user: { id: 1, name: 'Pegawai Ujian', email: 'fixture@example.test', role: 'it' }, permissions,
     } } }));
 }
 
@@ -69,6 +69,52 @@ test('Command Centre displays six staff cameras in two columns and three rows', 
     expect(rows).toHaveLength(3);
     expect(positions).toEqual(rows.flatMap((y) => columns.map((x) => ({ x, y }))));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test('Command Centre fits the staff panels on the 7680 × 1800 video wall', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chrome' || process.env.VITE_AUTH_MODE !== 'session' || process.env.VITE_DSS_LIVE !== 'true', 'Requires desktop staff DSS mode.');
+    await page.setViewportSize({ width: 7680, height: 1800 });
+    await staffSession(page, ['view-eis', 'view-skb']);
+    await page.route('**/api/v1/staff/cctv', (route) => route.fulfill({ json: { automatic: false, data: Array.from({ length: 6 }, (_, index) => ({
+        id: `cam${index + 1}`, name: `Kamera DSS ${index + 1}`, channel: `fixture-${index + 1}`, source: null,
+    })) } }));
+    await page.route('**/api/v1/dashboard/*', (route) => route.fulfill({ json: { data: [] } }));
+    await page.route('**/api/v1/dashboard/traffic', (route) => route.fulfill({ json: { data: Array.from({ length: 40 }, (_, index) => ({
+        id: `${index + 1}`, name: `Persimpangan ${index + 1}`, status: 'active',
+    })) } }));
+    await page.route('**/api/v1/eis/dashboard**', (route) => route.fulfill({ status: 503, json: {} }));
+    await page.route('**/api/v1/skb/**', (route) => route.fulfill({ status: 503, json: {} }));
+    await page.route('**/api/v1/finance/entries**', (route) => route.fulfill({ json: { data: [], recent: [] } }));
+
+    await page.goto('/command-centre');
+    const map = page.getByRole('heading', { name: 'Peta GIS Bandar Klang' });
+    const cctv = page.getByRole('heading', { name: 'Paparan CCTV Langsung' });
+    const weather = page.getByRole('heading', { name: 'Ramalan cuaca Klang' });
+    const traffic = page.getByRole('heading', { name: 'Status persimpangan' }).locator('xpath=ancestor::section[1]');
+    const lastJunction = traffic.getByText('Persimpangan 40', { exact: true });
+    const cameras = page.getByRole('region', { name: 'CCTV DSS langsung' }).getByRole('article');
+
+    for (const { width, height } of [{ width: 7680, height: 1800 }, { width: 3840, height: 900 }]) {
+        await page.setViewportSize({ width, height });
+        await expect(cameras.last()).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole('heading', { name: 'Hasil & Belanja' })).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole('navigation', { name: 'Pautan pantas Command Centre' })).toBeInViewport({ ratio: 1 });
+
+        const mapBounds = (await map.boundingBox())!;
+        const cctvBounds = (await cctv.boundingBox())!;
+        const weatherBounds = (await weather.boundingBox())!;
+        expect(cctvBounds.y).toBeCloseTo(mapBounds.y, 0);
+        expect(weatherBounds.x).toBeGreaterThan(cctvBounds.x);
+        expect(Math.abs(weatherBounds.y - mapBounds.y)).toBeLessThan(40);
+        const { scrollWidth, scrollHeight } = await page.locator('html').evaluate((element) => ({ scrollWidth: element.scrollWidth, scrollHeight: element.scrollHeight }));
+        expect(scrollWidth).toBeLessThanOrEqual(width);
+        expect(scrollHeight).toBeLessThanOrEqual(height);
+    }
+
+    await expect(lastJunction).not.toBeInViewport();
+    await lastJunction.scrollIntoViewIfNeeded();
+    await expect(lastJunction).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test('both cameras connect on opening and reload and recover without visible controls', async ({ page }, testInfo) => {
