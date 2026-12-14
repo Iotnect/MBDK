@@ -71,9 +71,9 @@ test('Command Centre displays six staff cameras in two columns and three rows', 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
-test('Command Centre fits the staff panels on the 7680 × 1800 video wall', async ({ page }, testInfo) => {
+test('Command Centre previews the video wall on desktop and fits it at 7680 × 1800', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-chrome' || process.env.VITE_AUTH_MODE !== 'session' || process.env.VITE_DSS_LIVE !== 'true', 'Requires desktop staff DSS mode.');
-    await page.setViewportSize({ width: 7680, height: 1800 });
+    await page.setViewportSize({ width: 1920, height: 1080 });
     await staffSession(page, ['view-eis', 'view-skb']);
     await page.route('**/api/v1/staff/cctv', (route) => route.fulfill({ json: { automatic: false, data: Array.from({ length: 6 }, (_, index) => ({
         id: `cam${index + 1}`, name: `Kamera DSS ${index + 1}`, channel: `fixture-${index + 1}`, source: null,
@@ -93,9 +93,23 @@ test('Command Centre fits the staff panels on the 7680 × 1800 video wall', asyn
     const traffic = page.getByRole('heading', { name: 'Status persimpangan' }).locator('xpath=ancestor::section[1]');
     const lastJunction = traffic.getByText('Persimpangan 40', { exact: true });
     const cameras = page.getByRole('region', { name: 'CCTV DSS langsung' }).getByRole('article');
+    const preview = page.getByRole('button', { name: 'Video Wall 7680 × 1800' });
+
+    await expect(preview).toHaveAttribute('aria-pressed', 'false');
+    expect((await weather.boundingBox())!.y).toBeGreaterThan((await cctv.boundingBox())!.y + 400);
+    await preview.click();
+    await expect(preview).toHaveAttribute('aria-pressed', 'true');
+    expect((await weather.boundingBox())!.x).toBeGreaterThan((await cctv.boundingBox())!.x);
+    const previewBounds = (await page.locator('.command-centre-content').boundingBox())!;
+    expect(previewBounds.width / previewBounds.height).toBeCloseTo(7680 / 1800, 1);
+    await expect(page.getByRole('navigation', { name: 'Pautan pantas Command Centre' })).toBeInViewport({ ratio: 1 });
+    await preview.click();
+    await expect(preview).toHaveAttribute('aria-pressed', 'false');
+    expect((await weather.boundingBox())!.y).toBeGreaterThan((await cctv.boundingBox())!.y + 400);
 
     for (const { width, height } of [{ width: 7680, height: 1800 }, { width: 3840, height: 900 }]) {
         await page.setViewportSize({ width, height });
+        await expect(preview).toBeHidden();
         await expect(cameras.last()).toBeInViewport({ ratio: 1 });
         await expect(page.getByRole('heading', { name: 'Hasil & Belanja' })).toBeInViewport({ ratio: 1 });
         await expect(page.getByRole('navigation', { name: 'Pautan pantas Command Centre' })).toBeInViewport({ ratio: 1 });

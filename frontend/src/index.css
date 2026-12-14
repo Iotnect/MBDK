@@ -6,6 +6,12 @@
     @media (min-width: 3840px) and (min-aspect-ratio: 4 / 1) {
         @slot;
     }
+
+    @media (min-width: 80rem) {
+        &:where([data-video-wall-preview] .command-centre-content, [data-video-wall-preview] .command-centre-content *) {
+            @slot;
+        }
+    }
 }
 
 @theme {
@@ -171,6 +177,17 @@ select:focus-visible {
 
 .app-shell--command-centre:has(.command-centre-demo) {
     --command-centre-layout-width: 7000px;
+}
+
+@media (min-width: 80rem) and (not ((min-width: 3840px) and (min-aspect-ratio: 4 / 1))) {
+    [data-video-wall-preview] .command-centre-main {
+        container-type: inline-size;
+    }
+
+    [data-video-wall-preview] .command-centre-content {
+        min-height: calc(var(--command-centre-layout-width, 5120px) * 1800 / 7680);
+        zoom: calc(100cqw / var(--command-centre-layout-width, 5120px));
+    }
 }
 
 .app-shell[data-theme="light"] {

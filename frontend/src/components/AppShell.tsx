@@ -11,6 +11,7 @@ import {
     LayoutDashboard,
     LogOut,
     Map,
+    Maximize2,
     Menu,
     MonitorUp,
     Moon,
@@ -64,6 +65,7 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
     });
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [showVideoWallPreview, setShowVideoWallPreview] = useState(false);
     const [clock, setClock] = useState(new Date());
     const [isNavigating, setIsNavigating] = useState(false);
 
@@ -166,7 +168,7 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
     );
 
     return (
-        <div data-theme={theme} className={`app-shell min-h-screen bg-ink-950 text-slate-200 light:text-slate-800${isCommandCentre ? ' app-shell--command-centre' : ''}`}>
+        <div data-theme={theme} data-video-wall-preview={isCommandCentre && showVideoWallPreview ? '' : undefined} className={`app-shell min-h-screen bg-ink-950 text-slate-200 light:text-slate-800${isCommandCentre ? ' app-shell--command-centre' : ''}`}>
             <aside className={`fixed inset-y-0 left-0 z-40 hidden border-r border-slate-800 light:border-slate-300 lg:block ${collapsed ? 'w-18' : 'w-64'}`}>
                 {sidebar}
                 <button aria-label={collapsed ? 'Buka bar sisi' : 'Kecilkan bar sisi'} className="absolute -right-3 top-24 rounded-full border border-slate-700 light:border-slate-300 bg-ink-800 p-1 text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900" onClick={() => setCollapsed((value) => !value)} type="button">
@@ -205,6 +207,12 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
                             </button>
                         )}
 
+                        {isCommandCentre && (
+                            <button aria-pressed={showVideoWallPreview} className="hidden shrink-0 items-center gap-2 rounded-lg border border-slate-700 bg-ink-800 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-cyan-400 hover:text-cyan-300 aria-pressed:border-cyan-400 aria-pressed:text-cyan-300 light:border-slate-300 light:text-slate-700 light:aria-pressed:border-cyan-700 light:aria-pressed:text-cyan-700 xl:inline-flex videowall:hidden" onClick={() => setShowVideoWallPreview((previous) => !previous)} title="Pratonton 7680 × 1800" type="button">
+                                <Maximize2 aria-hidden="true" size={14} /> Video Wall 7680 × 1800
+                            </button>
+                        )}
+
                         <button
                             aria-label={theme === 'dark' ? 'Aktifkan light mode' : 'Aktifkan dark mode'}
                             aria-pressed={theme === 'light'}
@@ -237,7 +245,7 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
                     </div>
                 </header>
                 {signOutError && <p className="p-3 text-sm text-red-300 light:text-red-700" role="alert">{signOutError}</p>}
-                <main className="p-4 md:p-6">{children}</main>
+                <main className={`p-4 md:p-6${isCommandCentre ? ' command-centre-main' : ''}`}>{children}</main>
                 <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 light:border-slate-300 px-6 py-3 text-[9px] text-slate-600 light:text-slate-500">
                     <span>{isDemoAuth ? 'Mockup demonstrasi · Data operasi sintetik' : 'Paparan gabungan · Rujuk sumber dan tempoh data pada setiap panel'} · Peta berasaskan OpenStreetMap</span>
                     <span className="flex items-center gap-1"><ShieldCheck size={11} />URS MBDK/SEL/ET/URS/01</span>
