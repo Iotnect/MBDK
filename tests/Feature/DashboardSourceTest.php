@@ -21,7 +21,7 @@ class DashboardSourceTest extends TestCase
     {
         Http::fake();
 
-        foreach (['weather', 'traffic', 'gis', 'flood-cameras', 'air-quality'] as $source) {
+        foreach (['weather', 'traffic', 'gis', 'gis-features/signals', 'flood-cameras', 'air-quality'] as $source) {
             $this->getJson('/api/v1/dashboard/'.$source)->assertUnauthorized();
         }
 
@@ -77,6 +77,37 @@ class DashboardSourceTest extends TestCase
         $this->getJson('/api/v1/dashboard/gis')->assertOk()
             ->assertJsonPath('data', ['SEMPADAN MBDK', 'HOTSPOT BANJIR'])
             ->assertJsonPath('meta.source', 'ArcGIS MBDK');
+    }
+
+    public function test_gis_features_are_complete_cached_and_restricted_to_supported_layers(): void
+    {
+        $this->signIn();
+        Http::preventStrayRequests();
+        $feature = ['type' => 'Feature', 'properties' => ['LOKASI' => 'Simpang A'], 'geometry' => ['type' => 'Point', 'coordinates' => [101.4, 3.0]]];
+        Http::fake(['https://gis.mpklang.gov.my/server/rest/services/Jabatan_Kejuruteraan/JABATAN_KEJURUTERAAN_ver_2/FeatureServer/3/query*' => Http::sequence()
+            ->push(['objectIds' => [1]])
+            ->push(['type' => 'FeatureCollection', 'features' => [$feature]])]);
+
+        $this->getJson('/api/v1/dashboard/gis-features/signals')->assertOk()
+            ->assertJsonPath('data.0.properties.LOKASI', 'Simpang A')
+            ->assertJsonPath('data.0.geometry.coordinates.0', 101.4);
+        $this->getJson('/api/v1/dashboard/gis-features/signals')->assertOk();
+        $this->getJson('/api/v1/dashboard/gis-features/other')->assertNotFound();
+        Http::assertSentCount(2);
+    }
+
+    public function test_incomplete_gis_response_is_not_cached(): void
+    {
+        $this->signIn();
+        Http::preventStrayRequests();
+        Http::fake(['https://gis.mpklang.gov.my/server/rest/services/Hosted/SEMPADAN_MPK_region/FeatureServer/0/query*' => Http::sequence()
+            ->push(['objectIds' => [1]])
+            ->push(['type' => 'FeatureCollection', 'features' => []])
+            ->push(['objectIds' => []])]);
+
+        $this->getJson('/api/v1/dashboard/gis-features/council')->assertStatus(502);
+        $this->getJson('/api/v1/dashboard/gis-features/council')->assertOk()->assertJsonPath('data', []);
+        Http::assertSentCount(3);
     }
 
     public function test_traffic_returns_normalized_ppk_status(): void

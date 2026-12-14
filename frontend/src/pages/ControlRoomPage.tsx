@@ -1,3 +1,4 @@
+import { GisMap } from '../components/GisMap';
 import { AirQualityPanel, FloodCamerasPanel, GisCatalogPanel, KlangWeatherPanel, TrafficStatusPanel } from '../components/DashboardSources';
 import { EisPanel } from '../components/EisPanel';
 import type { LucideIcon } from 'lucide-react';
@@ -132,7 +133,7 @@ export function CommandCentrePage() {
     if (!isDemoAuth) {
         return <AppShell title="Command Centre" subtitle="Pemantauan operasi Klang">
             <div className="command-centre-content grid items-start gap-4 xl:grid-cols-2 videowall:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] videowall:grid-rows-[32.5rem_28rem] videowall:[&>section]:max-h-full videowall:[&>section]:overflow-auto">
-                <WallPanel title="Peta GIS Bandar Klang"><MapVisual /></WallPanel>
+                <WallPanel title="Peta GIS Bandar Klang"><GisMap /></WallPanel>
                 <WallPanel title="Paparan CCTV Langsung">
                     <LocalCctvPanel compact gridClassName={cctvGridClassName} limit={6} />
                 </WallPanel>

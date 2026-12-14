@@ -57,6 +57,8 @@ Route::prefix('api/v1/dashboard')->name('dashboard.')
     ->group(function (): void {
         Route::get('/weather', [DashboardSourceController::class, 'weather'])->name('weather');
         Route::get('/gis', [DashboardSourceController::class, 'gis'])->name('gis');
+        Route::get('/gis-features/{layer}', [DashboardSourceController::class, 'gisFeatures'])
+            ->whereIn('layer', ['district', 'council', 'signals', 'flood-hotspots'])->name('gis-features');
         Route::get('/traffic', [DashboardSourceController::class, 'traffic'])->name('traffic');
         Route::get('/flood-cameras', [DashboardSourceController::class, 'floodCameras'])->name('flood-cameras');
         Route::get('/air-quality', [DashboardSourceController::class, 'airQuality'])->name('air-quality');

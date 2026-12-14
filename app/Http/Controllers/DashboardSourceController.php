@@ -77,6 +77,50 @@ class DashboardSourceController extends Controller
         });
     }
 
+    public function gisFeatures(string $layer): JsonResponse
+    {
+        $sources = [
+            'district' => ['https://gis.mpklang.gov.my/server/rest/services/Hosted/sempadan_daerah_klang/FeatureServer/0', 'nam'],
+            'council' => ['https://gis.mpklang.gov.my/server/rest/services/Hosted/SEMPADAN_MPK_region/FeatureServer/0', 'nam'],
+            'signals' => ['https://gis.mpklang.gov.my/server/rest/services/Jabatan_Kejuruteraan/JABATAN_KEJURUTERAAN_ver_2/FeatureServer/3', 'LOKASI,KOD_SIMPANG'],
+            'flood-hotspots' => ['https://gis.mpklang.gov.my/server/rest/services/Jabatan_Kejuruteraan/JABATAN_KEJURUTERAAN_ver_2/FeatureServer/11', 'LOKASI,KATEGORI,TARIKH'],
+        ];
+        abort_unless(isset($sources[$layer]), 404);
+        [$url, $fields] = $sources[$layer];
+
+        return $this->sourceResponse('gis-features-v1-'.$layer, 'GIS MBDK', function () use ($url, $fields): array {
+            $index = $this->fetch($url.'/query', ['where' => '1=1', 'returnIdsOnly' => 'true', 'f' => 'json']);
+            abort_if(isset($index['error']) || ! array_key_exists('objectIds', $index), 502, 'Senarai objek GIS tidak tersedia.');
+            $ids = $index['objectIds'] ?? [];
+            abort_unless(is_array($ids) && array_is_list($ids) && count($ids) <= 20000, 502, 'Senarai objek GIS tidak tersedia.');
+            foreach ($ids as $id) {
+                abort_unless(is_int($id) && $id >= 0, 502, 'Senarai objek GIS tidak sah.');
+            }
+            $features = [];
+            foreach (array_chunk($ids, 200) as $chunk) {
+                $data = $this->fetch($url.'/query', [
+                    'objectIds' => implode(',', $chunk),
+                    'outFields' => $fields,
+                    'returnGeometry' => 'true',
+                    'outSR' => 4326,
+                    'f' => 'geojson',
+                ]);
+                abort_unless(($data['type'] ?? null) === 'FeatureCollection' && is_array($data['features'] ?? null)
+                    && array_is_list($data['features']) && empty($data['exceededTransferLimit']), 502, 'Geometri GIS tidak tersedia.');
+                abort_unless(count($data['features']) === count($chunk), 502, 'Data GIS tidak lengkap.');
+                foreach ($data['features'] as $feature) {
+                    abort_unless(is_array($feature) && ($feature['type'] ?? null) === 'Feature'
+                        && is_array($feature['properties'] ?? null) && is_array($feature['geometry'] ?? null)
+                        && in_array($feature['geometry']['type'] ?? null, ['Point', 'MultiPoint', 'Polygon', 'MultiPolygon'], true)
+                        && is_array($feature['geometry']['coordinates'] ?? null), 502, 'Geometri GIS tidak sah.');
+                }
+                array_push($features, ...$data['features']);
+            }
+
+            return $features;
+        });
+    }
+
     public function traffic(): JsonResponse
     {
         return $this->sourceResponse('traffic-ppk-v3', 'PPK Technology', function (): array {
