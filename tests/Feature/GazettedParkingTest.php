@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class GazettedParkingTest extends TestCase
@@ -45,6 +48,34 @@ class GazettedParkingTest extends TestCase
             ->assertOk()->assertExactJson([
                 'data' => ['total' => 576, 'sourceUpdatedOn' => '2025-12-31'],
             ]);
+    }
+
+    public function test_register_and_summary_read_the_configured_parking_database(): void
+    {
+        $this->signIn();
+        config([
+            'database.parking_connection' => 'parking',
+            'database.connections.parking' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
+        ]);
+        Schema::connection('parking')->create('gazetted_parking_locations', function (Blueprint $table): void {
+            $table->id();
+            $table->string('region');
+            $table->unsignedSmallInteger('zone');
+            $table->unsignedSmallInteger('area_code');
+            $table->string('area');
+            $table->string('location');
+            $table->json('gazette_dates');
+            $table->date('source_updated_on');
+        });
+        DB::connection('parking')->table('gazetted_parking_locations')->insert([
+            'region' => 'Klang Utara', 'zone' => 1, 'area_code' => 17, 'area' => 'Pekan Kapar',
+            'location' => 'Jalan Ujian', 'gazette_dates' => '["2015-06-18"]', 'source_updated_on' => '2026-01-31',
+        ]);
+
+        $this->getJson(route('dashboard.parking-warta.index'))->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.location', 'Jalan Ujian');
+        $this->getJson(route('dashboard.parking-warta.summary'))->assertOk()
+            ->assertExactJson(['data' => ['total' => 1, 'sourceUpdatedOn' => '2026-01-31']]);
     }
 
     public function test_register_and_summary_return_401_without_a_staff_session(): void

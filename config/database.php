@@ -3,6 +3,8 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+$parkingUrl = env('PARKING_DB_URL');
+
 return [
 
     /*
@@ -18,6 +20,8 @@ return [
     */
 
     'default' => env('DB_CONNECTION', 'sqlite'),
+
+    'parking_connection' => $parkingUrl ? 'parking' : null,
 
     /*
     |--------------------------------------------------------------------------
@@ -97,6 +101,15 @@ return [
             'prefix_indexes' => true,
             'search_path' => env('DB_SEARCH_PATH', 'public'),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+        ],
+
+        'parking' => [
+            'driver' => 'pgsql',
+            'url' => $parkingUrl,
+            'charset' => 'utf8',
+            'prefix' => '',
+            'search_path' => 'mbdk_app',
+            'sslmode' => 'require',
         ],
 
         'sqlsrv' => [

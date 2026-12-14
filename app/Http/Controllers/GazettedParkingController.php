@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -9,7 +10,7 @@ class GazettedParkingController extends Controller
 {
     public function index(): JsonResponse
     {
-        $rows = DB::table('gazetted_parking_locations')->orderBy('id')->get([
+        $rows = $this->locations()->orderBy('id')->get([
             'id', 'region', 'zone', 'area_code', 'area', 'location', 'gazette_dates', 'source_updated_on',
         ]);
 
@@ -32,7 +33,7 @@ class GazettedParkingController extends Controller
 
     public function summary(): JsonResponse
     {
-        $summary = DB::table('gazetted_parking_locations')
+        $summary = $this->locations()
             ->selectRaw('COUNT(*) AS total, MAX(source_updated_on) AS source_updated_on')
             ->first();
 
@@ -42,5 +43,10 @@ class GazettedParkingController extends Controller
                 'sourceUpdatedOn' => $summary->source_updated_on,
             ],
         ])->header('Cache-Control', 'no-store, private');
+    }
+
+    private function locations(): Builder
+    {
+        return DB::connection(config('database.parking_connection'))->table('gazetted_parking_locations');
     }
 }
