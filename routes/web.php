@@ -4,6 +4,7 @@ use App\Http\Controllers\CctvController;
 use App\Http\Controllers\DashboardSourceController;
 use App\Http\Controllers\EisDashboardController;
 use App\Http\Controllers\FinancialEntryController;
+use App\Http\Controllers\GazettedParkingController;
 use App\Http\Controllers\PortalFormController;
 use App\Http\Controllers\SkbDashboardController;
 use App\Http\Controllers\StaffSessionController;
@@ -59,6 +60,8 @@ Route::prefix('api/v1/dashboard')->name('dashboard.')
         Route::get('/traffic', [DashboardSourceController::class, 'traffic'])->name('traffic');
         Route::get('/flood-cameras', [DashboardSourceController::class, 'floodCameras'])->name('flood-cameras');
         Route::get('/air-quality', [DashboardSourceController::class, 'airQuality'])->name('air-quality');
+        Route::get('/parking-warta', [GazettedParkingController::class, 'index'])->name('parking-warta.index');
+        Route::get('/parking-warta/summary', [GazettedParkingController::class, 'summary'])->name('parking-warta.summary');
     });
 
 Route::get('api/v1/finance/entries', [FinancialEntryController::class, 'index'])

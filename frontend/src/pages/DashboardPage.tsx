@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
+import { isDemoAuth } from '../auth';
 import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { AppShell } from '../components/AppShell';
 import { AirQualityPanel, FloodCamerasPanel, GisCatalogPanel, KlangWeatherPanel, TrafficStatusPanel } from '../components/DashboardSources';
 import { MapVisual } from '../components/MapVisual';
 import { EisPanel } from '../components/EisPanel';
 import { SkbPanel } from '../components/SkbPanel';
+import { ParkingWartaPanel } from '../components/ParkingWartaPanel';
 import { Panel, SourceFooter, StatusBadge } from '../components/ui';
 
 export function DashboardPage() {
@@ -32,6 +34,7 @@ export function DashboardPage() {
                 </div>
 
                 <div className="grid gap-4">
+                    {!isDemoAuth && <ParkingWartaPanel compact />}
                     <EisPanel />
                     <SkbPanel compact />
                 </div>

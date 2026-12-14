@@ -29,6 +29,7 @@ import { AirQualityPanel, FloodCamerasPanel, GisCatalogPanel, KlangWeatherPanel,
 import { MapVisual } from '../components/MapVisual';
 import { DemoDataNotice, Panel, SourceFooter, StatusBadge } from '../components/ui';
 import { alerts, parkingZones } from '../data/mock';
+import { ParkingWartaPanel } from '../components/ParkingWartaPanel';
 
 export function CctvPage() {
     return (
@@ -111,6 +112,7 @@ export function GisPage() {
 export function ParkingPage() {
     const [tab, setTab] = useState<'availability' | 'anpr'>('availability');
     return <AppShell subtitle="Ketersediaan ruang, pelanggaran parkir dan ANPR" title="Pemantauan Parkir Awam"><div className="flex flex-col gap-4">
+        {!isDemoAuth && <ParkingWartaPanel />}
         {!isDemoAuth && <EisPanel parking />}
         {!isDemoAuth && <PortalFormPanel parking />}
         <DemoDataNotice />

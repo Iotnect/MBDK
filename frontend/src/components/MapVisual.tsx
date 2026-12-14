@@ -126,7 +126,7 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
             const bounds = layersRef.current.boundary!.getBounds();
             boundaryRef.current = bounds;
             map.setMaxBounds(bounds.pad(0.25));
-            map.fitBounds(bounds, { padding: [20, 30] });
+            map.fitBounds(bounds, { animate: false, padding: [20, 30] });
             const updateLabels = () => {
                 const occupied: { x: number; y: number; width: number }[] = [];
                 layersRef.current.place?.eachLayer((layer) => {
