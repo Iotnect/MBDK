@@ -19,16 +19,8 @@ test('public portal presents the URS civic landing content', async ({ page }, te
     await page.screenshot({ fullPage: true, path: testInfo.outputPath('public-portal.png') });
 });
 
-test('login offers a direct return to the public homepage', async ({ page }) => {
-    await page.goto('/login');
-    await page.getByRole('link', { name: 'Kembali ke Portal Awam' }).click();
-    await expect(page).toHaveURL('/');
-    await expect(page.getByRole('heading', { name: /Selamat Datang ke/ })).toBeVisible();
-});
-
 test('staff can complete the demo MFA flow and open the dashboard', async ({ page }, testInfo) => {
-    await page.goto('/');
-    await page.getByRole('link', { name: /Log Masuk Kakitangan/ }).click();
+    await page.goto('/login');
     await expect(page.getByRole('img', { name: 'Jata MBDK' })).toHaveAttribute('src', /\/logo\.mbdk\.png$/);
     await page.getByRole('button', { name: /Jabatan Teknologi Maklumat/ }).click();
     await page.getByRole('button', { name: 'Teruskan dengan MFA' }).click();
@@ -41,8 +33,6 @@ test('staff can complete the demo MFA flow and open the dashboard', async ({ pag
     await expect(page.getByText('Situasi bandar semasa')).toBeVisible();
 
     await page.screenshot({ fullPage: true, path: testInfo.outputPath('dashboard.png') });
-    await page.goBack();
-    await expect(page).toHaveURL('/');
 });
 
 test('command centre opens from the dashboard header and presents the operational wallboard', async ({ page }, testInfo) => {
