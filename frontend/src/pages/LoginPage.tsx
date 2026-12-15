@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Building2, Eye, EyeOff, KeyRound, ShieldCheck, Siren, UserCog, Users } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Building2, Eye, EyeOff, KeyRound, ShieldCheck, Siren, UserCog, Users } from 'lucide-react';
 import { isDemoAuth, useAuth } from '../auth';
 import type { OtpDelivery } from '../services/session';
 import type { UserRole } from '../types';
@@ -38,7 +38,7 @@ export function LoginPage() {
                 return;
             }
             await signIn(String(values.get('code')), persona);
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Log masuk gagal. Sila cuba semula.');
         } finally {
@@ -60,6 +60,7 @@ export function LoginPage() {
 
             <section className="flex items-center justify-center px-5 py-12">
                 <form aria-busy={busy} className="w-full max-w-lg" onSubmit={(event) => void submit(event)}>
+                    <Link className="mb-7 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-cyan-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-400" to="/"><ArrowLeft aria-hidden="true" size={16} />Kembali ke Portal Awam</Link>
                     <div className="mb-8 flex items-center gap-3 lg:hidden"><img alt="Jata MBDK" className="h-14 w-12 object-contain" src={crestUrl} /><div><p className="font-bold text-white">Pemantauan Pintar MBDK</p><p className="text-xs text-slate-500">Bandaraya Diraja Klang</p></div></div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400">Akses Kakitangan</p>
                     <h2 className="mt-2 text-3xl font-bold text-white">{step === 'credentials' ? 'Log masuk' : 'Pengesahan MFA'}</h2>
