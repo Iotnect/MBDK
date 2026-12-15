@@ -6,6 +6,11 @@ test('public portal presents the URS civic landing content', async ({ page }, te
     await expect(page.getByRole('heading', { name: /Selamat Datang ke/ })).toBeVisible();
     await expect(page.getByText('Urusan dalam talian')).toBeVisible();
     await expect(page.getByText('Keadaan bandar hari ini')).toBeVisible();
+    const quickLinks = page.getByRole('navigation', { name: 'Pautan pantas awam' });
+    await expect(page.getByRole('heading', { name: 'Pautan Pantas' })).toBeVisible();
+    await expect(quickLinks.getByRole('link')).toHaveCount(8);
+    await expect(quickLinks.getByRole('link', { name: 'Aduan SISPAA MBDK (tab baharu)' })).toHaveAttribute('href', 'https://mbdk.spab.gov.my/eApps/system/index.do');
+    await expect(quickLinks.getByRole('link', { name: 'MET Malaysia (tab baharu)' })).toHaveAttribute('target', '_blank');
     await expect(page.getByRole('link', { name: /Log Masuk Kakitangan/ })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Buat Aduan', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Aduan Awam/ })).toHaveCount(0);

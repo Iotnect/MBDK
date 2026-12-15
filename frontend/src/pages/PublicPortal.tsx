@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardList, CreditCard, MapPinned, ParkingCircle } from 'lucide-react';
 import { KlangMapPreview } from '../components/KlangMapPreview';
+import { quickLinks } from '../data/quickLinks';
 
 const crestUrl = `${import.meta.env.BASE_URL}mbdk-crest.png`;
 
@@ -52,6 +53,18 @@ export function PublicPortal() {
                             </figcaption>
                         </figure>
                     </div>
+                </section>
+
+                <section className="mx-auto max-w-7xl px-5 py-16" aria-labelledby="public-quick-links-title">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700">Portal & agensi</p>
+                    <h2 className="mt-2 text-2xl font-bold text-slate-900" id="public-quick-links-title">Pautan Pantas</h2>
+                    <p className="mt-2 text-sm text-slate-500">Akses portal MBDK dan agensi berkaitan.</p>
+                    <nav aria-label="Pautan pantas awam" className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {quickLinks.map(({ label, href, logo }) => <a className="group flex min-h-20 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm font-semibold text-slate-800 shadow-sm hover:border-civic-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-civic-700" href={href} key={href} target="_blank" rel="noopener noreferrer">
+                            <span className="flex h-11 w-12 shrink-0 items-center justify-center rounded border border-slate-100 bg-white p-1"><img alt="" className="size-full object-contain" src={`${import.meta.env.BASE_URL}${logo}`} /></span>
+                            <span className="min-w-0 flex-1">{label}<span className="sr-only"> (tab baharu)</span></span><ArrowRight className="shrink-0 text-slate-400 group-hover:text-civic-700" size={16} aria-hidden="true" />
+                        </a>)}
+                    </nav>
                 </section>
 
                 <section className="mx-auto max-w-7xl px-5 py-16" id="services">

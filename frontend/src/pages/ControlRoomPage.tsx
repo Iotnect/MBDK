@@ -30,6 +30,7 @@ import { AppShell } from '../components/AppShell';
 import { MapVisual } from '../components/MapVisual';
 import { isDemoAuth, useAuth } from '../auth';
 import { integrations, parkingZones, smartDomains } from '../data/mock';
+import { quickLinks } from '../data/quickLinks';
 
 type Tone = 'cyan' | 'emerald' | 'amber' | 'red' | 'violet';
 
@@ -57,17 +58,6 @@ const eventFeed = [
     ['10:05', 'Kompaun baharu dikeluarkan di Jalan Kapar', 'cyan'],
     ['09:58', 'Aduan sampah diterima di Taman Rakyat', 'emerald'],
     ['09:40', 'Titik panas dikesan di kawasan Kapar', 'red'],
-] as const;
-
-const quickLinks = [
-    { label: 'Dashboard MBDK', href: 'https://dashboard.mbdk.gov.my/', logo: 'logo.dashboard-mbdk.png' },
-    { label: 'Laman Web MBDK', href: 'https://www.mbdk.gov.my/ms', logo: 'logo.mbdk.png' },
-    { label: 'Aduan SISPAA MBDK', href: 'https://mbdk.spab.gov.my/eApps/system/index.do', logo: 'logo.sispaa-mbdk.png' },
-    { label: 'GES MBDK', href: 'https://gesweb.mpklang.gov.my/mpk/', logo: 'logo.ges-mbdk.png' },
-    { label: 'Portal Kerajaan Negeri Selangor', href: 'https://www.selangor.gov.my/', logo: 'logo.selangor.png' },
-    { label: 'JPS', href: 'https://water.selangor.gov.my/', logo: 'logo.jps.png' },
-    { label: 'JAS', href: 'https://www.doe.gov.my/', logo: 'logo.jas.png' },
-    { label: 'MET Malaysia', href: 'https://www.met.gov.my/', logo: 'logo.met-malaysia.png' },
 ] as const;
 
 const smartDomainIcons = [Landmark, Users, Lightbulb, Bike, ShieldAlert, Wifi, Siren];
