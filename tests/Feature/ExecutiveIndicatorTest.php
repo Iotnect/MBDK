@@ -83,14 +83,39 @@ class ExecutiveIndicatorTest extends TestCase
         $this->assertDatabaseCount('safe_city_crime_records', 0);
     }
 
-    public function test_the_shared_demo_account_can_view_but_not_enter_official_records(): void
+    #[DataProvider('superadminRecords')]
+    public function test_the_configured_demo_superadmin_can_enter_executive_records(string $program, string $table, array $payload): void
     {
         $this->app->instance('env', 'demo');
         config(['demo.superadmin_email' => 'demo@example.test']);
-        $this->signIn('superadmin', 'demo@example.test');
+        $admin = $this->signIn('superadmin', 'demo@example.test');
         $this->withSession(['_token' => 'indicator-test-token']);
 
-        $this->getJson(self::ENDPOINT.'safe-city?year=2025')->assertOk()->assertJsonPath('meta.canWrite', false);
+        $this->getJson(self::ENDPOINT.$program.'?year=2025')->assertOk()->assertJsonPath('meta.canWrite', true);
+        $this->putJson(self::ENDPOINT.$program, $payload + ['year' => 2025], ['X-CSRF-TOKEN' => 'indicator-test-token'])->assertOk();
+        $this->assertDatabaseHas($table, ['year' => 2025, 'user_id' => $admin->id]);
+    }
+
+    public static function superadminRecords(): array
+    {
+        return [
+            'smart city' => ['smart-city', 'smart_city_initiatives', [
+                'code' => 'SG6', 'name' => 'Tempahan', 'domain' => 'governance', 'status' => 'planned', 'indicator_codes' => [4],
+            ]],
+            'safe city' => ['safe-city', 'safe_city_crime_records', ['area' => 'kapar', 'category' => 'theft', 'cases' => 1]],
+            'low carbon city' => ['low-carbon-city', 'low_carbon_city_measurements', [
+                'zone' => 'Klang', 'sector' => 'energy', 'method' => 'actual', 'activity_value' => 125,
+            ]],
+        ];
+    }
+
+    public function test_a_superadmin_outside_the_configured_account_cannot_enter_records(): void
+    {
+        $this->app->instance('env', 'demo');
+        config(['demo.superadmin_email' => 'demo@example.test']);
+        $this->signIn('superadmin', 'other@example.test');
+        $this->withSession(['_token' => 'indicator-test-token']);
+
         $this->putJson(self::ENDPOINT.'safe-city', [
             'year' => 2025, 'area' => 'kapar', 'category' => 'theft', 'cases' => 1,
         ], ['X-CSRF-TOKEN' => 'indicator-test-token'])->assertForbidden();

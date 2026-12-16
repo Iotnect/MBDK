@@ -50,7 +50,9 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return $user->isDemoSuperadmin()
-                && in_array($ability, ['access-staff', 'view-eis', 'view-skb', 'write-finance', 'view-cctv'], true);
+                && in_array($ability, [
+                    'access-staff', 'view-eis', 'view-skb', 'write-finance', 'view-cctv', 'record-executive-indicators',
+                ], true);
         });
 
         foreach (['staff-session-read' => 60, 'staff-login' => 5, 'staff-verify' => 5, 'staff-logout' => 20, 'eis-read' => 60, 'skb-read' => 20, 'finance-read' => 60, 'finance-write' => 20, 'dashboard-source-read' => 30, 'executive-indicators-read' => 60, 'executive-indicators-write' => 30] as $name => $attempts) {
