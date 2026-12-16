@@ -161,9 +161,6 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await expect(page.getByRole('heading', { name: 'Hasil & Belanja', exact: true })).toBeVisible();
     for (const [tab, metric] of [
         ['Populasi Penduduk', 'Jumlah penduduk'],
-        ['Low Carbon City', 'Sisa dikitar semula'],
-        ['Smart City', 'Inisiatif siap'],
-        ['Safe City', 'Jenayah indeks'],
         ['Aduan', 'Aduan diterima'],
     ]) {
         await page.getByRole('button', { name: tab, exact: true }).click();

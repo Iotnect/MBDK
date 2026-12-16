@@ -3,6 +3,7 @@
 use App\Http\Controllers\CctvController;
 use App\Http\Controllers\DashboardSourceController;
 use App\Http\Controllers\EisDashboardController;
+use App\Http\Controllers\ExecutiveIndicatorController;
 use App\Http\Controllers\FinancialEntryController;
 use App\Http\Controllers\GazettedParkingController;
 use App\Http\Controllers\PortalFormController;
@@ -70,6 +71,16 @@ Route::get('api/v1/finance/entries', [FinancialEntryController::class, 'index'])
     ->middleware(['auth', EnsureStaffSession::class, 'can:view-skb', 'throttle:finance-read'])->name('finance.entries.index');
 Route::post('api/v1/finance/entries', [FinancialEntryController::class, 'store'])
     ->middleware(['auth', EnsureStaffSession::class, 'can:write-finance', 'throttle:finance-write'])->name('finance.entries.store');
+
+Route::prefix('api/v1/executive-indicators')->name('executive-indicators.')
+    ->middleware(['auth', EnsureStaffSession::class])
+    ->where(['program' => 'smart-city|safe-city|low-carbon-city'])
+    ->group(function (): void {
+        Route::get('/{program}', [ExecutiveIndicatorController::class, 'index'])
+            ->middleware('throttle:executive-indicators-read')->name('index');
+        Route::put('/{program}', [ExecutiveIndicatorController::class, 'update'])
+            ->middleware('throttle:executive-indicators-write')->name('update');
+    });
 
 Route::get('api/v1/portal-forms/{module}', PortalFormController::class)
     ->whereIn('module', ['smart-city', 'parking-warta'])

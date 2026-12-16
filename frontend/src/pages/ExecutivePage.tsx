@@ -5,9 +5,17 @@ import { SkbPanel } from '../components/SkbPanel';
 import { Download, FileInput, Filter, Save, UsersRound } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { EisPanel } from '../components/EisPanel';
+import { ExecutiveIndicatorPanel } from '../components/ExecutiveIndicatorPanel';
 import { TrendChart, ZoneBarChart } from '../components/Charts';
 import { DemoDataNotice, MetricCard, Panel, StatusBadge } from '../components/ui';
 import { executiveTabs } from '../data/mock';
+import type { IndicatorProgram } from '../services/executiveIndicators';
+
+const indicatorPrograms: Partial<Record<string, IndicatorProgram>> = {
+    'Smart City': 'smart-city',
+    'Safe City': 'safe-city',
+    'Low Carbon City': 'low-carbon-city',
+};
 
 const tabMetrics: Record<string, Array<{ label: string; value: string; detail: string; change?: string }>> = {
     'Populasi Penduduk': [
@@ -15,24 +23,6 @@ const tabMetrics: Record<string, Array<{ label: string; value: string; detail: s
         { label: 'Isi rumah', value: '298.5K', detail: 'Purata 3.9 orang', change: '+1.2%' },
         { label: 'Kepadatan', value: '1,865', detail: 'Penduduk / km²' },
         { label: 'Penduduk bandar', value: '86.9%', detail: 'Taburan urban' },
-    ],
-    'Low Carbon City': [
-        { label: 'Sisa dikitar semula', value: '342 tan', detail: 'Tahun semasa', change: '+8.4%' },
-        { label: 'Penjimatan tenaga', value: '24.5%', detail: 'Bangunan MBDK', change: '+3.1%' },
-        { label: 'Kawasan hijau', value: '18.2%', detail: 'Daripada keluasan bandar' },
-        { label: 'Pengecas EV', value: '47', detail: 'Lokasi aktif', change: '+12' },
-    ],
-    'Smart City': [
-        { label: 'Inisiatif siap', value: '80/107', detail: '75% keseluruhan' },
-        { label: 'Domain', value: '7', detail: 'MS ISO 37122:2019' },
-        { label: 'Domain selesai', value: '1', detail: 'Digital Infrastructure' },
-        { label: 'Jumlah indikator', value: '107', detail: 'Dinilai semasa' },
-    ],
-    'Safe City': [
-        { label: 'Jenayah indeks', value: '2,014', detail: 'Tahun semasa', change: '-2.9%' },
-        { label: 'Jenayah kekerasan', value: '479', detail: '24% keseluruhan' },
-        { label: 'Harta benda', value: '1,535', detail: '76% keseluruhan' },
-        { label: 'Hotspot aktif', value: '12', detail: '4 zon utama' },
     ],
     Aduan: [
         { label: 'Aduan diterima', value: '4,826', detail: 'Tahun semasa', change: '+4.2%' },
@@ -47,6 +37,7 @@ export function ExecutivePage() {
     const [params] = useSearchParams();
     const [tab, setTab] = useState((params.get('tab') === 'finance' || (!isDemoAuth && permissions.includes('view-skb'))) ? 'Hasil & Belanja' : executiveTabs[0]);
     const [entryOpen, setEntryOpen] = useState(false);
+    const indicatorProgram = indicatorPrograms[tab];
 
     const tabs = !isDemoAuth && permissions.includes('view-eis') ? [...executiveTabs, 'eKompaun'] : executiveTabs;
 
@@ -62,13 +53,14 @@ export function ExecutivePage() {
                         <div className="flex min-w-0 gap-2 overflow-x-auto pb-1">
                             {executiveTabs.map((item) => <button className={`shrink-0 rounded-lg px-3 py-2 text-[10px] font-semibold ${tab === item ? 'bg-blue-600 text-white' : 'border border-slate-700 light:border-slate-300 bg-ink-800 text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900'}`} key={item} onClick={() => setTab(item)} type="button">{item}</button>)}
                         </div>
-                        {tab !== 'Hasil & Belanja' && <div className="flex gap-2"><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><Filter size={13} />2026 · Semua zon</button><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><Download size={13} />Eksport</button><button className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white" onClick={() => setEntryOpen((value) => !value)} type="button"><FileInput size={13} />Key-in</button></div>}
+                        {!indicatorProgram && tab !== 'Hasil & Belanja' && <div className="flex gap-2"><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><Filter size={13} />2026 · Semua zon</button><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><Download size={13} />Eksport</button><button className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white" onClick={() => setEntryOpen((value) => !value)} type="button"><FileInput size={13} />Key-in</button></div>}
                     </div>
                 )}
 
                 {tab === 'Hasil & Belanja' && <SkbPanel />}
                 {tab === 'eKompaun' && <EisPanel />}
-                {tab !== 'Hasil & Belanja' && tab !== 'eKompaun' && (
+                {indicatorProgram && <ExecutiveIndicatorPanel key={indicatorProgram} program={indicatorProgram} />}
+                {tabMetrics[tab] && (
                     <>
                         <DemoDataNotice pendingMessage={isDemoAuth ? undefined : 'Menunggu rekod rasmi untuk laporan ini.'} />
 
