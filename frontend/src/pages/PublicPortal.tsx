@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardList, CreditCard, MapPinned, ParkingCircle } from 'lucide-react';
 import { KlangMapPreview } from '../components/KlangMapPreview';
+import { HardcodedIndicator } from '../components/ui';
 import { quickLinks } from '../data/quickLinks';
 
 const crestUrl = `${import.meta.env.BASE_URL}mbdk-crest.png`;
@@ -32,7 +33,7 @@ export function PublicPortal() {
                 <section className="border-b border-amber-100 bg-[#fffaf0]">
                     <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:py-24">
                         <div>
-                            <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-800"><Landmark size={12} /> Bandar Diraja sejak 2024</span>
+                            <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-800"><Landmark size={12} /> Bandar Diraja sejak 2024 <HardcodedIndicator label="Maklumat rujukan statik" /></span>
                             <h1 className="mt-6 max-w-2xl text-4xl font-black leading-[1.05] tracking-[-0.04em] text-slate-900 md:text-5xl xl:text-6xl">Selamat Datang ke <span className="text-civic-700">Bandaraya Diraja Klang</span></h1>
                             <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-600 md:text-base">Portal maklumat dan perkhidmatan digital untuk warga Klang — pantau keadaan bandar secara masa nyata, akses e-perkhidmatan, dan dapatkan hebahan rasmi Majlis.</p>
                             <div className="mt-7 flex flex-wrap gap-3">
@@ -44,7 +45,7 @@ export function PublicPortal() {
                             <Link aria-labelledby="klang-map-preview-title" className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:border-civic-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-civic-700" to="/peta-interaktif">
                                 <KlangMapPreview />
                                 <span className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-civic-700 group-hover:bg-red-50 group-active:bg-red-100">
-                                    <span id="klang-map-preview-title">Peta Interaktif Klang</span>
+                                    <span className="flex items-center gap-2"><HardcodedIndicator label="Pratonton peta statik" /><span id="klang-map-preview-title">Peta Interaktif Klang</span></span>
                                     <ArrowRight size={18} aria-hidden="true" />
                                 </span>
                             </Link>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { Layers3, LocateFixed, Search, X } from 'lucide-react';
+import { HardcodedIndicator } from './ui';
 import 'leaflet/dist/leaflet.css';
 import './MapVisual.css';
 
@@ -265,7 +266,14 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
                 <button aria-label="Papar seluruh daerah Klang" className="map-surface rounded-lg p-2.5" onClick={() => { if (boundaryRef.current) { mapRef.current?.fitBounds(boundaryRef.current, { padding: [20, 30] }); } if (selectionRef.current) { mapRef.current?.removeLayer(selectionRef.current); selectionRef.current = null; } setMessage(''); setQuery(''); }} type="button"><LocateFixed size={16} /></button>
                 {layerMenu && <fieldset className="map-surface absolute bottom-12 left-0 w-56 rounded-lg p-3" onKeyDown={(event) => { if (event.key === 'Escape') { setLayerMenu(false); } }}><legend className="sr-only">Lapisan peta</legend><label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs"><input checked={basemapEnabled && !basemapError} disabled={!data} onChange={(event) => { setBasemapEnabled(event.target.checked); setBasemapError(false); }} type="checkbox" />Peta asas OSM berwarna</label>{([['boundary', 'Sempadan daerah'], ['road', 'Rangkaian jalan'], ['water', 'Sungai / terusan'], ['place', 'Nama tempat']] as const).map(([kind, label]) => <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs" key={kind}><input checked={visible[kind]} disabled={!data} onChange={() => toggleLayer(kind)} type="checkbox" />{label}</label>)}</fieldset>}
             </div>
-            <div className="map-surface absolute bottom-12 right-3 z-[400] hidden rounded-lg px-3 py-2 text-[10px] sm:block"><p className="font-semibold">{publicView ? 'Peta Awam' : 'Peta Operasi'} · Daerah Klang</p><p className="mt-1">Warna jalan bukan status trafik</p><p className="mt-1">{data ? `Data geografi ${data.snapshot.slice(0, 10)}` : 'Memuatkan data…'}</p></div>
+            <div className={`map-surface absolute bottom-12 right-3 z-[400] items-center gap-2 rounded-lg p-1.5 text-[10px] sm:px-3 sm:py-2 ${data ? 'flex' : 'hidden sm:flex'}`}>
+                {data && <HardcodedIndicator label="Lapisan geografi OSM daripada snapshot statik" />}
+                <div className="hidden sm:block">
+                    <p className="font-semibold">{publicView ? 'Peta Awam' : 'Peta Operasi'} · Daerah Klang</p>
+                    <p className="mt-1">Warna jalan bukan status trafik</p>
+                    <p className="mt-1">{data ? `Data geografi ${data.snapshot.slice(0, 10)}` : 'Memuatkan data…'}</p>
+                </div>
+            </div>
             {basemapError && data && !layerMenu && <div className="map-surface absolute inset-x-3 top-28 z-[480] max-w-sm rounded-lg p-3 text-xs" role="note" aria-live="polite"><p>Peta asas OSM tidak dapat dimuatkan. Peta tempatan masih boleh digunakan.</p><button className="mt-2 rounded border px-3 py-2" onClick={() => { setBasemapError(false); setBasemapEnabled(true); }} type="button">Muat semula peta asas</button></div>}
             {message && <p className="map-surface absolute left-3 top-16 z-[490] max-w-[calc(100%-24px)] rounded-lg px-3 py-2 text-xs" role="status">{message}</p>}
             {!data && <div className="map-surface absolute inset-x-6 top-1/2 z-[600] mx-auto max-w-sm rounded-xl p-4 text-center text-xs" role={error ? 'alert' : 'status'}>{error ? <><p>Data peta tidak dapat dimuatkan.</p><button className="mt-3 rounded border border-cyan-500 px-3 py-2" onClick={() => { setError(false); setAttempt(attempt + 1); }} type="button">Cuba semula</button></> : 'Memuatkan peta daerah Klang…'}</div>}

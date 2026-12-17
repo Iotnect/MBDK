@@ -84,7 +84,7 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false }: { parking
     if (!canView) { return parking ? <Panel title="Kompaun parkir"><p className="p-4 text-sm">Akaun ini tiada akses eKompaun.</p></Panel> : null; }
     const months = data ? Array.from({ length: Math.max(data.paymentMonthsThrough, ...data.issued.map((row) => row.month)) }, (_, index) => index + 1) : [];
 
-    return <Panel eyebrow="eKompaun EIS" title={parking ? 'Kompaun parkir · PPJ TLK 2007' : data ? `Kompaun ${data.year}` : 'Kompaun dan bayaran'} action={<StatusBadge tone={!enabled ? 'offline' : error || stale ? 'warning' : data && !demo ? 'normal' : 'info'}>{!enabled ? 'Belum disambung' : demo ? 'Demo' : data ? error ? 'Kemas kini gagal' : stale ? 'Data lama' : 'Snapshot terkini' : busy ? 'Memuatkan' : 'Data belum tersedia'}</StatusBadge>}>
+    return <Panel eyebrow="eKompaun EIS" hardcoded={demo} title={parking ? 'Kompaun parkir · PPJ TLK 2007' : data ? `Kompaun ${data.year}` : 'Kompaun dan bayaran'} action={<StatusBadge tone={!enabled ? 'offline' : error || stale ? 'warning' : data && !demo ? 'normal' : 'info'}>{!enabled ? 'Belum disambung' : demo ? 'Demo' : data ? error ? 'Kemas kini gagal' : stale ? 'Data lama' : 'Snapshot terkini' : busy ? 'Memuatkan' : 'Data belum tersedia'}</StatusBadge>}>
         <div className="flex flex-col gap-3 p-4 text-sm text-slate-300 light:text-slate-700" aria-busy={busy}>
             {parking && selected && !hasParkingBreakdown && <p>Pecahan mengikut akta belum tersedia.</p>}
             {demo && <p className="text-xs font-semibold">Demo · data contoh sahaja · tiada e-mel dihantar</p>}

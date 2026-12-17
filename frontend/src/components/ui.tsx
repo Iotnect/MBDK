@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowDownRight, ArrowUpRight, Clock3, Database, Radio } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Clock3, Database, Radio, TriangleAlert } from 'lucide-react';
 import type { Severity, StatMetric } from '../types';
 
 const toneClasses: Record<Severity, string> = {
@@ -14,16 +14,27 @@ export function StatusBadge({ tone, children }: { tone: Severity; children: Reac
     return <span className={`inline-flex items-center rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider ${toneClasses[tone]}`}>{children}</span>;
 }
 
+export function HardcodedIndicator({ label = 'Data statik atau simulasi', className = '' }: { label?: string; className?: string }) {
+    return (
+        <span aria-label={label} className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-red-700 text-white light:bg-red-800 ${className}`} role="img" title={label}>
+            <TriangleAlert aria-hidden="true" size={13} strokeWidth={2.5} />
+        </span>
+    );
+}
+
 export function DemoDataNotice({ pendingMessage }: { pendingMessage?: string }) {
     return (
         <div className="panel flex flex-col gap-1 px-4 py-3">
             {pendingMessage && <p className="text-sm text-slate-200 light:text-slate-800">{pendingMessage}</p>}
-            <p className="text-xs font-semibold text-amber-300 light:text-amber-800">Data demonstrasi</p>
+            <div className="flex items-center gap-2">
+                <HardcodedIndicator />
+                <p className="text-xs font-semibold text-amber-300 light:text-amber-800">Data demonstrasi</p>
+            </div>
         </div>
     );
 }
 
-export function MetricCard({ metric, wrapText = false }: { metric: StatMetric; wrapText?: boolean }) {
+export function MetricCard({ metric, wrapText = false, hardcoded = false }: { metric: StatMetric; wrapText?: boolean; hardcoded?: boolean }) {
     const positive = metric.change?.startsWith('+');
     const textFit = wrapText ? 'break-words' : 'truncate';
 
@@ -34,7 +45,10 @@ export function MetricCard({ metric, wrapText = false }: { metric: StatMetric; w
                     <p className={`text-xs font-medium text-slate-400 light:text-slate-600 ${textFit}`}>{metric.label}</p>
                     <p className={`mt-2 text-2xl font-semibold tracking-tight text-white light:text-slate-900 ${textFit}`}>{metric.value}</p>
                 </div>
-                {metric.tone && <StatusBadge tone={metric.tone}>{metric.tone}</StatusBadge>}
+                {(hardcoded || metric.tone) && <div className="flex shrink-0 items-center gap-1">
+                    {hardcoded && <HardcodedIndicator />}
+                    {metric.tone && <StatusBadge tone={metric.tone}>{metric.tone}</StatusBadge>}
+                </div>}
             </div>
             <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-slate-500 light:text-slate-600">
                 <span className={textFit}>{metric.detail}</span>
@@ -49,13 +63,16 @@ export function MetricCard({ metric, wrapText = false }: { metric: StatMetric; w
     );
 }
 
-export function Panel({ title, eyebrow, action, children, className = '' }: { title: string; eyebrow?: string; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({ title, eyebrow, action, children, className = '', hardcoded = false }: { title: string; eyebrow?: string; action?: ReactNode; children: ReactNode; className?: string; hardcoded?: boolean }) {
     return (
         <section className={`panel min-w-0 overflow-hidden ${className}`}>
             <header className="flex items-center justify-between gap-4 border-b border-slate-700/50 light:border-slate-300/50 px-4 py-3">
                 <div className="min-w-0">
                     {eyebrow && <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-cyan-400 light:text-cyan-700">{eyebrow}</p>}
-                    <h2 className="mt-0.5 truncate text-sm font-semibold text-slate-100 light:text-slate-900">{title}</h2>
+                    <div className="mt-0.5 flex items-center gap-2">
+                        {hardcoded && <HardcodedIndicator />}
+                        <h2 className={`text-sm font-semibold text-slate-100 light:text-slate-900 ${hardcoded ? 'line-clamp-2' : 'truncate'}`}>{title}</h2>
+                    </div>
                 </div>
                 {action}
             </header>

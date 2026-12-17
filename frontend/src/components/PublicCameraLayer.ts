@@ -10,7 +10,13 @@ function cameraPopup(camera: typeof cameras[number]): HTMLElement {
     content.className = 'public-camera-info';
     content.setAttribute('aria-label', `Maklumat kamera ${camera.id}`);
     const title = document.createElement('h2');
-    title.textContent = camera.id;
+    title.className = 'flex items-center gap-2';
+    const staticIndicator = document.createElement('span');
+    staticIndicator.className = 'inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-red-800 text-xs font-bold text-white';
+    staticIndicator.title = 'Gambar kamera demo statik';
+    staticIndicator.setAttribute('aria-hidden', 'true');
+    staticIndicator.textContent = '!';
+    title.append(staticIndicator, camera.id);
     const location = document.createElement('p');
     location.textContent = `Lokasi: ${camera.location} (lokasi contoh)`;
     const category = document.createElement('p');

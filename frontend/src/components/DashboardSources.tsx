@@ -74,7 +74,7 @@ function SourcePanel<T>({ resource, empty, children, showLink = true }: {
     }, [resource, attempt]);
 
     const receivedAt = result?.meta?.receivedAt;
-    return <Panel title={source.title}>
+    return <Panel hardcoded={isDemoAuth} title={source.title}>
         {isDemoAuth && <p className={messageClass}>Data sumber tersedia dalam sesi kakitangan.</p>}
         {!isDemoAuth && !result && !error && <p className={messageClass} role="status">Memuatkan data sumber…</p>}
         {error && <div className={messageClass}>

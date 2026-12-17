@@ -44,7 +44,7 @@ function SavedRecords({ program, records, catalog, canWrite, onEdit }: {
     canWrite: boolean; onEdit: (record: IndicatorRecord) => void;
 }) {
     const columns = columnLabels[program];
-    return <Panel title="Rekod tersimpan">
+    return <Panel hardcoded={isDemoAuth} title="Rekod tersimpan">
         <div className="max-h-96 overflow-auto" role="region" aria-label="Jadual rekod tersimpan" tabIndex={0}>
             <table aria-label="Rekod tersimpan" className="w-full min-w-[35rem] text-left text-sm">
                 <thead className="sticky top-0 border-b border-slate-700/50 bg-ink-850 text-xs text-slate-400 light:border-slate-300/50 light:text-slate-600">

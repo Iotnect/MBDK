@@ -19,7 +19,7 @@ function demoEntries(): FinancialEntry[] {
 
 function ComparisonPanel({ title, rows }: { title: string; rows: Comparison[] }) {
     const available = rows.some((row) => row.actual !== null || row.estimate !== null);
-    return <Panel title={title} eyebrow="RM · anggaran tahunan dan sebenar terkumpul">
+    return <Panel hardcoded={isDemoAuth} title={title} eyebrow="RM · anggaran tahunan dan sebenar terkumpul">
         {available ? <div className="p-3"><ResponsiveContainer width="100%" height={260}><BarChart data={rows} accessibilityLayer margin={{ top: 12, right: 8, left: 0, bottom: 20 }}>
             <CartesianGrid stroke="#64748b" strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="name" tick={{ fill: 'currentColor', fontSize: 10 }} interval={0} />
@@ -57,7 +57,7 @@ function EntryForm({ date, onSaved, recent }: { date: string; onSaved: (date: st
         } catch (cause) { setMessage(cause instanceof Error ? cause.message : 'Rekod gagal disimpan.'); }
         finally { setBusy(false); }
     }
-    return <Panel title="Kemasukan Data Hasil & Belanja (Key-in)" eyebrow="Laporan rasmi berkala">
+    return <Panel hardcoded={isDemoAuth} title="Kemasukan Data Hasil & Belanja (Key-in)" eyebrow="Laporan rasmi berkala">
         <div className="space-y-4 p-4">
             <p className="text-sm">Masukkan anggaran tahunan dan nilai sebenar terkumpul dari 1 Januari sehingga tarikh laporan. Untuk pembetulan, simpan rekod baharu; sejarah terdahulu dikekalkan.</p>
             {isDemoAuth && <p className="text-sm font-semibold">Demo setempat: jangan masukkan data rasmi atau sulit.</p>}
@@ -146,7 +146,7 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
             ['Baki peruntukan', remaining],
         ] as const : [];
 
-        return <Panel title="Hasil & Belanja" eyebrow="Ringkasan kewangan">
+        return <Panel hardcoded={isDemoAuth} title="Hasil & Belanja" eyebrow="Ringkasan kewangan">
             <div className="space-y-3 p-4 text-slate-200 light:text-slate-800" aria-busy={busy}>
                 {error && <p role="alert" className="text-xs leading-5 text-red-300 light:text-red-700">{error}</p>}
                 {busy && !report && <p role="status" className="text-sm">Memuatkan laporan kewangan…</p>}
@@ -170,7 +170,7 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
             </div>
         </Panel>;
     }
-    return <Panel title="Hasil & Belanja" eyebrow={compact ? 'Ringkasan SKB' : 'Prestasi kewangan MBDK · Sulit'}><div className="space-y-4 p-4 text-slate-200 light:text-slate-800" aria-busy={busy}>
+    return <Panel hardcoded={isDemoAuth} title="Hasil & Belanja" eyebrow={compact ? 'Ringkasan SKB' : 'Prestasi kewangan MBDK · Sulit'}><div className="space-y-4 p-4 text-slate-200 light:text-slate-800" aria-busy={busy}>
         {isDemoAuth && <p className="text-sm">Demo setempat. Rekod demo disimpan dalam pelayar ini sahaja.</p>}
         <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-2 text-sm">Data sehingga<input className={control} type="date" min="2000-01-01" max={todayInKlang()} value={date} onChange={(event) => { if (event.target.value) { setDate(event.target.value); } }} /></label>
@@ -187,7 +187,7 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
         {busy && !report && <p role="status">Memuatkan laporan kewangan…</p>}
         {report && <>
             <p className="text-sm">Sumber: <b>{report.source}</b> · Data sehingga {report.cutoff}</p>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[['Anggaran hasil tahunan', report.revenueEstimate], ['Hasil sebenar', report.revenueActual], ['Belanja sebenar', report.expenditureActual], ['Baki peruntukan', remaining]].map(([name, value]) => <div className="min-w-0" title={money(value as number | null)} key={String(name)}><MetricCard metric={{ label: String(name), value: cardMoney(value as number | null), detail: Math.abs(Number(value)) >= 1_000_000 ? 'Nilai penuh pada tooltip' : 'Tahun laporan dipilih' }} /></div>)}</div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[['Anggaran hasil tahunan', report.revenueEstimate], ['Hasil sebenar', report.revenueActual], ['Belanja sebenar', report.expenditureActual], ['Baki peruntukan', remaining]].map(([name, value]) => <div className="min-w-0" title={money(value as number | null)} key={String(name)}><MetricCard hardcoded={isDemoAuth} metric={{ label: String(name), value: cardMoney(value as number | null), detail: Math.abs(Number(value)) >= 1_000_000 ? 'Nilai penuh pada tooltip' : 'Tahun laporan dipilih' }} /></div>)}</div>
             <p className="text-sm">Kutipan kompaun ({report.source === 'SKB EIS' ? 'SKB' : 'rekod manual'}, sehingga {report.cutoff}): <b>{money(report.compound)}</b>. Kutipan ini boleh melibatkan kompaun yang dikeluarkan pada tempoh lain.</p>
             {!compact && <div className="grid min-w-0 gap-4 xl:grid-cols-2"><ComparisonPanel title="Hasil: Anggaran vs Sebenar" rows={report.revenue} /><ComparisonPanel title="Belanja: Anggaran vs Sebenar" rows={report.expenditure} /></div>}
             {report.notices.map((notice) => <p className="text-xs leading-5" key={notice}>{notice}</p>)}

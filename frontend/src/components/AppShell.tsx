@@ -25,6 +25,7 @@ import {
     X,
 } from 'lucide-react';
 import { canAccessModule, isDemoAuth, useAuth } from '../auth';
+import { HardcodedIndicator } from './ui';
 
 const crestUrl = `${import.meta.env.BASE_URL}logo.mbdk.png`;
 import type { UserRole } from '../types';
@@ -233,13 +234,19 @@ export function AppShell({ children, title, subtitle }: { children: ReactNode; t
                             <p className="font-semibold tabular-nums text-slate-200 light:text-slate-800">{clock.toLocaleTimeString('ms-MY')}</p>
                             <p className="text-slate-600 light:text-slate-500">{clock.toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                         </div>
-                        {isDemoAuth && <select aria-label="Tukar persona demo" className="max-w-36 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-2 py-2 text-[10px] text-slate-300 light:text-slate-700" onChange={(event) => setRole(event.target.value as UserRole)} value={role}>
-                            <option value="management">Pengurusan</option>
-                            <option value="enforcement">Penguatkuasaan</option>
-                            <option value="it">Pentadbir IT</option>
-                        </select>}
+                        {isDemoAuth && <div className="flex items-center gap-2">
+                            <HardcodedIndicator label="Pilihan persona simulasi" />
+                            <select aria-label="Tukar persona demo" className="max-w-36 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-2 py-2 text-[10px] text-slate-300 light:text-slate-700" onChange={(event) => setRole(event.target.value as UserRole)} value={role}>
+                                <option value="management">Pengurusan</option>
+                                <option value="enforcement">Penguatkuasaan</option>
+                                <option value="it">Pentadbir IT</option>
+                            </select>
+                        </div>}
                         <div className="hidden items-center gap-2 border-l border-slate-800 light:border-slate-300 pl-3 2xl:flex">
-                            <div className="flex size-8 items-center justify-center rounded-full bg-cyan-500/15 text-xs font-bold text-cyan-300 light:text-cyan-700">AR</div>
+                            <div className="relative flex size-8 items-center justify-center rounded-full bg-cyan-500/15 text-xs font-bold text-cyan-300 light:text-cyan-700">
+                                AR
+                                <HardcodedIndicator className="absolute -bottom-2 -right-1" label={user ? 'Inisial profil statik' : 'Profil contoh statik'} />
+                            </div>
                             <div className="text-[10px]"><p className="font-semibold text-slate-200 light:text-slate-800">{user?.name ?? 'Ahmad Razak'}</p><p className="text-slate-600 light:text-slate-500">{roleNames[role]}</p></div>
                         </div>
                     </div>

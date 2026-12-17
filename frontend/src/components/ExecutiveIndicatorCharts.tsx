@@ -1,6 +1,7 @@
 import {
     Area, AreaChart, Bar, BarChart, CartesianGrid, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
+import { isDemoAuth } from '../auth';
 import { Panel } from './ui';
 
 export const formatIndicatorNumber = new Intl.NumberFormat('ms-MY', { maximumFractionDigits: 3 });
@@ -28,7 +29,7 @@ export function IndicatorDonut({ title, values, unit }: { title: string; values:
     const total = values.reduce((sum, item) => sum + item.value, 0);
     const data = values.map(({ color, ...item }) => ({ ...item, fill: color }));
 
-    return <Panel title={title}>
+    return <Panel hardcoded={isDemoAuth} title={title}>
         <div className="grid h-full content-start gap-3 p-4">
             <div className="relative mx-auto h-40 w-40">
                 {total > 0 ? <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 160, height: 160 }}>
@@ -61,7 +62,7 @@ export function IndicatorComparison({ title, rows, series, stacked = false }: {
     const height = Math.max(210, rows.length * 30 + 33);
     const hasValues = rows.some((row) => series.some(({ key }) => Number(row[key]) > 0));
 
-    return <Panel title={title}>
+    return <Panel hardcoded={isDemoAuth} title={title}>
         <div className={chartFrame}>
             {rows.length > 0 ? <ResponsiveContainer height={height} width="100%" initialDimension={{ width: 360, height }}>
                 <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 2 }}>
@@ -96,7 +97,7 @@ export function IndicatorTrend({ title, rows, color, unit, line = false }: {
     </>;
     const margin = { top: 12, right: 12, bottom: 2, left: 0 };
 
-    return <Panel title={title}>
+    return <Panel hardcoded={isDemoAuth} title={title}>
         <div className={chartFrame}>
             <ResponsiveContainer height={210} width="100%" initialDimension={{ width: 360, height: 210 }}>
                 {line ? <AreaChart data={rows} margin={margin}>

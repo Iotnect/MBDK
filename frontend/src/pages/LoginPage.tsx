@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Eye, EyeOff, KeyRound, ShieldCheck, Siren, UserCog, Users } from 'lucide-react';
 import { isDemoAuth, useAuth } from '../auth';
+import { HardcodedIndicator } from '../components/ui';
 import type { OtpDelivery } from '../services/session';
 import type { UserRole } from '../types';
 
@@ -62,7 +63,10 @@ export function LoginPage() {
                 <form aria-busy={busy} className="w-full max-w-lg" onSubmit={(event) => void submit(event)}>
                     <div className="mb-8 flex items-center gap-3 lg:hidden"><img alt="Jata MBDK" className="h-14 w-12 object-contain" src={crestUrl} /><div><p className="font-bold text-white">Pemantauan Pintar MBDK</p><p className="text-xs text-slate-500">Bandaraya Diraja Klang</p></div></div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400">Akses Kakitangan</p>
-                    <h2 className="mt-2 text-3xl font-bold text-white">{step === 'credentials' ? 'Log masuk' : 'Pengesahan MFA'}</h2>
+                    <div className="mt-2 flex items-center gap-2">
+                        {(isDemoAuth || (step === 'mfa' && otpDelivery === 'demo')) && <HardcodedIndicator label={step === 'mfa' ? 'MFA simulasi' : 'Log masuk simulasi'} />}
+                        <h2 className="text-3xl font-bold text-white">{step === 'credentials' ? 'Log masuk' : 'Pengesahan MFA'}</h2>
+                    </div>
                     <p className="mt-2 text-sm text-slate-400">{instructions}</p>
                     {error && <p className="mt-4 text-sm text-red-300" role="alert">{error}</p>}
 
@@ -76,7 +80,7 @@ export function LoginPage() {
                     )}
 
                     {isDemoAuth && <div className="mt-7 rounded-xl border border-slate-700 bg-ink-900 p-4">
-                        <div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold text-slate-300">Persona demonstrasi</p><span className="rounded bg-amber-400/10 px-2 py-1 text-[9px] font-bold uppercase text-amber-300">Bukan produksi</span></div>
+                        <div className="flex items-center justify-between gap-3"><p className="flex items-center gap-2 text-xs font-semibold text-slate-300"><HardcodedIndicator />Persona demonstrasi</p><span className="rounded bg-amber-400/10 px-2 py-1 text-[9px] font-bold uppercase text-amber-300">Bukan produksi</span></div>
                         <div className="mt-3 flex flex-col gap-2">
                             {personas.map(({ role, label, detail, icon: Icon }) => <button className={`flex items-center gap-3 rounded-lg border p-3 text-left ${persona === role ? 'border-cyan-500/60 bg-cyan-500/10' : 'border-slate-700 bg-ink-800 hover:border-slate-600'}`} key={role} onClick={() => setPersona(role)} type="button"><span className={`rounded-lg p-2 ${persona === role ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800 text-slate-500'}`}><Icon size={16} /></span><span><span className="block text-xs font-semibold text-slate-200">{label}</span><span className="mt-1 block text-[10px] text-slate-500">{detail}</span></span></button>)}
                         </div>

@@ -3,6 +3,7 @@ import type {
 } from '../services/executiveIndicators';
 import { formatIndicatorNumber, IndicatorComparison, IndicatorDonut, IndicatorTrend } from './ExecutiveIndicatorCharts';
 import { MetricCard } from './ui';
+import { isDemoAuth } from '../auth';
 
 const graphGrid = 'grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]';
 const statusSeries = [
@@ -23,7 +24,7 @@ const emissionSectors = [
 
 function MetricCards({ values }: { values: [string, number, string][] }) {
     return <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {values.map(([label, value, detail]) => <MetricCard key={label} metric={{ label, value: formatIndicatorNumber.format(value), detail }} wrapText />)}
+        {values.map(([label, value, detail]) => <MetricCard hardcoded={isDemoAuth} key={label} metric={{ label, value: formatIndicatorNumber.format(value), detail }} wrapText />)}
     </div>;
 }
 

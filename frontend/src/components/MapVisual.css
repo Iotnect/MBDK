@@ -47,13 +47,13 @@
     place-items: center;
     border: 3px solid #fff;
     border-radius: 50%;
-    background: #006c91;
+    background: #b91c1c;
     color: #fff;
     box-shadow: 0 2px 6px #0005;
     cursor: pointer;
 }
 .klang-map .public-camera-pin svg { width: 23px; height: 23px; }
-.klang-map .public-camera-pin:hover, .klang-map .public-camera-pin:active { background: #004e6a; }
+.klang-map .public-camera-pin:hover, .klang-map .public-camera-pin:active { background: #991b1b; }
 .klang-map .public-camera-pin:focus-visible { outline: 3px solid #7b1123; outline-offset: 3px; }
 .klang-map .public-camera-popup .leaflet-popup-content { margin: 16px; max-width: calc(100vw - 80px); }
 .klang-map .public-camera-popup .leaflet-popup-close-button { width: 44px; height: 44px; line-height: 44px; }

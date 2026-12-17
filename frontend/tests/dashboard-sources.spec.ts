@@ -103,6 +103,7 @@ test('staff see operational cards and pending feeds on their respective pages', 
         await expect(pending).toBeVisible();
         await expect(page.getByText('Data demonstrasi', { exact: true })).toBeVisible();
         await expect(demoData).toBeVisible();
+        await expect(page.locator('section.panel').filter({ has: demoData }).locator('header').getByRole('img', { name: 'Data statik atau simulasi' })).toBeVisible();
         expect((await demoData.boundingBox())!.y).toBeGreaterThan((await pending.boundingBox())!.y);
         await expect(page.getByRole('heading', { name: 'Ramalan cuaca Klang' })).toHaveCount(0);
     }
@@ -150,6 +151,8 @@ test('staff see operational cards and pending feeds on their respective pages', 
     }, meta: { freshness: 'recent' } } }));
     await page.reload();
     await expect(page.getByText('2 kompaun dikeluarkan · RM 12.00 bayaran diterima')).toBeVisible();
+    const compoundPanel = page.locator('section.panel').filter({ has: page.getByRole('heading', { name: 'Kompaun parkir · PPJ TLK 2007' }) });
+    await expect(compoundPanel.getByRole('img', { name: 'Data statik atau simulasi' })).toHaveCount(0);
     await page.route('**/api/v1/eis/dashboard**', (route) => route.fulfill({ status: 503, json: {} }));
     await page.goto('/cctv');
     await expect(page.getByRole('heading', { name: 'Pemantauan CCTV & Amaran AI' })).toBeVisible();

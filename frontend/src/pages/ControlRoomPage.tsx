@@ -28,6 +28,7 @@ import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { SkbPanel } from '../components/SkbPanel';
 import { AppShell } from '../components/AppShell';
 import { MapVisual } from '../components/MapVisual';
+import { HardcodedIndicator } from '../components/ui';
 import { isDemoAuth, useAuth } from '../auth';
 import { integrations, parkingZones, smartDomains } from '../data/mock';
 import { quickLinks } from '../data/quickLinks';
@@ -63,11 +64,14 @@ const eventFeed = [
 const smartDomainIcons = [Landmark, Users, Lightbulb, Bike, ShieldAlert, Wifi, Siren];
 const cctvGridClassName = 'grid min-h-[480px] flex-1 grid-cols-2 grid-rows-3 gap-px bg-cyan-950';
 
-function WallPanel({ title, action, children, className = '' }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+function WallPanel({ title, action, children, className = '', hardcoded = false }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string; hardcoded?: boolean }) {
     return (
         <section className={`min-w-0 overflow-hidden rounded-lg border border-cyan-950 light:border-slate-300 bg-[#08182a] light:bg-white shadow-[inset_0_1px_0_rgba(56,189,248,.05)] ${className}`}>
             <header className="flex h-9 items-center justify-between gap-3 border-b border-cyan-950 light:border-slate-300 bg-[#0a1d32] light:bg-white px-3">
-                <h2 className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-slate-200 light:text-slate-800">{title}</h2>
+                <div className="flex min-w-0 items-center gap-2">
+                    {hardcoded && <HardcodedIndicator />}
+                    <h2 className={`text-[10px] font-bold uppercase tracking-[0.12em] text-slate-200 light:text-slate-800 ${hardcoded ? 'line-clamp-2 leading-tight' : 'truncate'}`}>{title}</h2>
+                </div>
                 {action && <span className="shrink-0 text-[9px] font-semibold text-cyan-400 light:text-cyan-700">{action}</span>}
             </header>
             {children}
@@ -79,13 +83,14 @@ function MetricTile({ label, value, detail, icon: Icon, tone }: (typeof headline
     const styles = toneClasses[tone];
 
     return (
-        <article className="flex min-w-32 items-center gap-2 rounded-lg border border-cyan-950 light:border-slate-300 bg-[#091a2d] light:bg-white px-3 py-2">
+        <article className="relative flex min-w-32 items-center gap-2 rounded-lg border border-cyan-950 light:border-slate-300 bg-[#091a2d] light:bg-white px-3 py-2">
             <span className={`flex size-8 shrink-0 items-center justify-center rounded-md ${styles.glow} ${styles.icon}`}><Icon size={17} /></span>
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
                 <span className="block truncate text-[8px] font-bold uppercase tracking-wider text-slate-500 light:text-slate-600">{label}</span>
                 <span className="block text-lg font-bold leading-5 tabular-nums text-slate-100 light:text-slate-900">{value}</span>
-                <span className="block truncate text-[8px] text-slate-500 light:text-slate-600">{detail}</span>
+                <span className="block truncate pr-5 text-[8px] text-slate-500 light:text-slate-600">{detail}</span>
             </span>
+            <HardcodedIndicator className="absolute bottom-1.5 right-1.5" />
         </article>
     );
 }
@@ -93,7 +98,7 @@ function MetricTile({ label, value, detail, icon: Icon, tone }: (typeof headline
 function MiniBar({ label, value, tone = 'cyan' }: { label: string; value: number; tone?: Tone }) {
     return (
         <div>
-            <div className="flex items-center justify-between text-[8px] text-slate-400 light:text-slate-600"><span>{label}</span><span className="font-semibold tabular-nums text-slate-200 light:text-slate-800">{value}%</span></div>
+            <div className="flex items-center justify-between gap-1 text-[8px] text-slate-400 light:text-slate-600"><span className="flex items-center gap-1"><HardcodedIndicator />{label}</span><span className="font-semibold tabular-nums text-slate-200 light:text-slate-800">{value}%</span></div>
             <div className="mt-1 h-1 rounded-full bg-slate-800 light:bg-slate-100"><div className={`h-1 rounded-full ${toneClasses[tone].bar}`} style={{ width: `${value}%` }} /></div>
         </div>
     );
@@ -146,7 +151,7 @@ export function CommandCentrePage() {
                 </div>
 
                 <div className="grid gap-3 xl:grid-cols-12">
-                    <WallPanel action="12 lapisan aktif" className="xl:col-span-7" title="Peta GIS Bandar Klang">
+                    <WallPanel action="12 lapisan aktif" className="xl:col-span-7" hardcoded title="Peta GIS Bandar Klang">
                         <div className="grid min-h-80 sm:grid-cols-[140px_1fr] [&>.soft-grid]:h-[360px] xl:[&>.soft-grid]:h-[480px]">
                             <div className="hidden border-r border-cyan-950 light:border-slate-300 bg-[#071421] light:bg-white p-3 sm:block">
                                 <p className="text-[8px] font-bold uppercase tracking-widest text-slate-500 light:text-slate-600">Lapisan peta</p>
@@ -167,7 +172,7 @@ export function CommandCentrePage() {
                             <MapVisual />
                         </div>
                         <div className="grid grid-cols-3 divide-x divide-cyan-950 light:divide-slate-300 border-t border-cyan-950 light:border-slate-300 sm:grid-cols-6">
-                            {[['CCTV', '1,250'], ['Traffic', '132'], ['Lampu', '2,630'], ['Parkir', '3,850'], ['Aduan', '128'], ['Hotspot', '23']].map(([label, value]) => <div className="px-2 py-2 text-center" key={label}><p className="text-[8px] uppercase text-slate-600 light:text-slate-500">{label}</p><p className="text-sm font-bold tabular-nums text-slate-200 light:text-slate-800">{value}</p></div>)}
+                            {[['CCTV', '1,250'], ['Traffic', '132'], ['Lampu', '2,630'], ['Parkir', '3,850'], ['Aduan', '128'], ['Hotspot', '23']].map(([label, value]) => <div className="px-2 py-2 text-center" key={label}><p className="flex items-center justify-center gap-1 text-[8px] uppercase text-slate-600 light:text-slate-500"><HardcodedIndicator />{label}</p><p className="text-sm font-bold tabular-nums text-slate-200 light:text-slate-800">{value}</p></div>)}
                         </div>
                     </WallPanel>
 
@@ -176,50 +181,50 @@ export function CommandCentrePage() {
                     </WallPanel>
 
                     <div className="grid gap-3 sm:grid-cols-2 xl:col-span-2 xl:grid-cols-1">
-                        <WallPanel title="Status Sistem Penting">
+                        <WallPanel hardcoded title="Status Sistem Penting">
                             <div className="divide-y divide-cyan-950/80 light:divide-slate-300/80">
                                 {integrations.slice(0, 7).map((integration) => <div className="flex items-center gap-2 px-3 py-2 text-[8px]" key={integration.name}><Wifi className={integration.status === 'normal' ? 'text-cyan-400 light:text-cyan-700' : 'text-amber-400 light:text-amber-700'} size={10} /><span className="min-w-0 flex-1 truncate text-slate-400 light:text-slate-600">{integration.name}</span><span className={integration.status === 'normal' ? 'text-emerald-400 light:text-emerald-700' : 'text-amber-400 light:text-amber-700'}>● {integration.status === 'normal' ? 'Online' : 'Perhatian'}</span></div>)}
                             </div>
                         </WallPanel>
-                        <WallPanel action="Lihat semua" title="Notifikasi Terkini">
+                        <WallPanel action="Lihat semua" hardcoded title="Notifikasi Terkini">
                             <div className="divide-y divide-cyan-950/80 light:divide-slate-300/80">
                                 {eventFeed.map(([time, event, tone]) => <div className="flex gap-2 px-3 py-2" key={`${time}-${event}`}><span className={`mt-0.5 size-1.5 shrink-0 rounded-full ${toneClasses[tone].bar}`} /><span className="text-[8px] tabular-nums text-slate-600 light:text-slate-500">{time}</span><p className="text-[8px] leading-3 text-slate-400 light:text-slate-600">{event}</p></div>)}
                             </div>
                         </WallPanel>
                     </div>
 
-                    <WallPanel className="xl:col-span-3" title="Trafik & Lampu Isyarat Pintar">
+                    <WallPanel className="xl:col-span-3" hardcoded title="Trafik & Lampu Isyarat Pintar">
                         <div className="grid h-full grid-cols-[1.15fr_.85fr]">
                             <div className="soft-grid relative min-h-52 overflow-hidden border-r border-cyan-950 light:border-slate-300">
                                 <svg aria-hidden="true" className="absolute inset-0 size-full" viewBox="0 0 300 210"><path d="M20 190 L122 110 L280 28 M-20 90 L130 112 L320 165" fill="none" stroke="#203c50" strokeWidth="24" /><path d="M20 190 L122 110 L280 28 M-20 90 L130 112 L320 165" fill="none" stroke="#fbbf24" strokeDasharray="3 12" strokeWidth="2" opacity=".7" /><circle cx="124" cy="111" r="8" fill="#ef4444" /><circle cx="201" cy="72" r="6" fill="#22c55e" /></svg>
                             </div>
                             <div className="flex flex-col justify-center gap-4 p-3">
                                 <MiniBar label="Normal" tone="emerald" value={89} /><MiniBar label="Kesesakan" tone="amber" value={32} /><MiniBar label="Gangguan" tone="red" value={11} />
-                                <div className="rounded-md bg-amber-400/10 p-2 text-center"><p className="text-xl font-black text-amber-300 light:text-amber-700">32%</p><p className="text-[8px] uppercase text-amber-200/60 light:text-amber-700/60">Kesesakan semasa</p></div>
+                                <div className="rounded-md bg-amber-400/10 p-2 text-center"><p className="flex items-center justify-center gap-1 text-xl font-black text-amber-300 light:text-amber-700"><HardcodedIndicator />32%</p><p className="text-[8px] uppercase text-amber-200/60 light:text-amber-700/60">Kesesakan semasa</p></div>
                             </div>
                         </div>
                     </WallPanel>
 
-                    <WallPanel className="xl:col-span-2" title="Smart Street Light">
+                    <WallPanel className="xl:col-span-2" hardcoded title="Smart Street Light">
                         <div className="grid min-h-52 grid-cols-2">
                             <div className="relative overflow-hidden border-r border-cyan-950 light:border-slate-300 bg-gradient-to-b from-[#11283d] to-[#050b16]"><Lightbulb className="absolute left-1/2 top-1/3 -translate-x-1/2 text-amber-200 drop-shadow-[0_0_18px_rgba(253,224,71,.9)]" size={42} /><div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-emerald-950 to-transparent" /></div>
                             <div className="flex flex-col gap-3 p-3 text-[8px]"><div><p className="text-slate-500 light:text-slate-600">Jumlah lampu</p><p className="text-xl font-bold text-slate-100 light:text-slate-900">2,630</p></div><p className="text-emerald-400 light:text-emerald-700">2,410 berfungsi</p><p className="text-red-400 light:text-red-700">220 tidak berfungsi</p><MiniBar label="Penjimatan tenaga" tone="emerald" value={18} /></div>
                         </div>
                     </WallPanel>
 
-                    <WallPanel className="xl:col-span-3" title="Pengurusan Bencana">
+                    <WallPanel className="xl:col-span-3" hardcoded title="Pengurusan Bencana">
                         <div className="grid min-h-52 grid-cols-3 divide-x divide-cyan-950 light:divide-slate-300">
-                            <div className="flex flex-col items-center justify-center gap-2 p-3 text-center"><Waves className="text-cyan-300 light:text-cyan-700" size={30} /><p className="text-[8px] text-slate-500 light:text-slate-600">Paras air</p><p className="text-xl font-bold text-cyan-200 light:text-cyan-700">2.35 m</p><span className="text-[8px] text-emerald-400 light:text-emerald-700">Normal</span></div>
-                            <div className="flex flex-col items-center justify-center gap-2 p-3 text-center"><CloudSun className="text-slate-300 light:text-slate-700" size={30} /><p className="text-[8px] text-slate-500 light:text-slate-600">MET Malaysia</p><p className="text-xl font-bold text-slate-200 light:text-slate-800">28°C</p><span className="text-[8px] text-slate-500 light:text-slate-600">Hujan sederhana</span></div>
-                            <div className="flex flex-col items-center justify-center gap-2 p-3 text-center"><Flame className="text-red-400 light:text-red-700" size={30} /><p className="text-[8px] text-slate-500 light:text-slate-600">Titik panas</p><p className="text-xl font-bold text-red-300 light:text-red-700">23</p><span className="text-[8px] text-red-400 light:text-red-700">5 amaran aktif</span></div>
+                            <div className="flex flex-col items-center justify-center gap-2 p-3 text-center"><div className="flex items-center gap-1"><Waves className="text-cyan-300 light:text-cyan-700" size={30} /><HardcodedIndicator /></div><p className="text-[8px] text-slate-500 light:text-slate-600">Paras air</p><p className="text-xl font-bold text-cyan-200 light:text-cyan-700">2.35 m</p><span className="text-[8px] text-emerald-400 light:text-emerald-700">Normal</span></div>
+                            <div className="flex flex-col items-center justify-center gap-2 p-3 text-center"><div className="flex items-center gap-1"><CloudSun className="text-slate-300 light:text-slate-700" size={30} /><HardcodedIndicator /></div><p className="text-[8px] text-slate-500 light:text-slate-600">MET Malaysia</p><p className="text-xl font-bold text-slate-200 light:text-slate-800">28°C</p><span className="text-[8px] text-slate-500 light:text-slate-600">Hujan sederhana</span></div>
+                            <div className="flex flex-col items-center justify-center gap-2 p-3 text-center"><div className="flex items-center gap-1"><Flame className="text-red-400 light:text-red-700" size={30} /><HardcodedIndicator /></div><p className="text-[8px] text-slate-500 light:text-slate-600">Titik panas</p><p className="text-xl font-bold text-red-300 light:text-red-700">23</p><span className="text-[8px] text-red-400 light:text-red-700">5 amaran aktif</span></div>
                         </div>
                     </WallPanel>
 
-                    <WallPanel className="xl:col-span-2" title="Operasi Dron">
+                    <WallPanel className="xl:col-span-2" hardcoded title="Operasi Dron">
                         <div className="flex min-h-52 items-center gap-4 p-4"><div className="flex size-24 shrink-0 items-center justify-center rounded-full border border-violet-400/20 bg-violet-400/5"><Drone className="text-violet-300 light:text-violet-700" size={48} /></div><div className="flex flex-col gap-2 text-[9px]"><p className="text-slate-500 light:text-slate-600">Dron aktif <span className="float-right pl-4 font-bold text-slate-100 light:text-slate-900">15</span></p><p className="text-slate-500 light:text-slate-600">Dalam misi <span className="float-right pl-4 font-bold text-emerald-300 light:text-emerald-700">6</span></p><p className="text-slate-500 light:text-slate-600">Bersedia <span className="float-right pl-4 font-bold text-cyan-300 light:text-cyan-700">9</span></p><p className="text-slate-500 light:text-slate-600">Jarak hari ini <span className="float-right pl-4 font-bold text-slate-100 light:text-slate-900">12 km</span></p></div></div>
                     </WallPanel>
 
-                    <WallPanel className="xl:col-span-2" title="Parkir Awam">
+                    <WallPanel className="xl:col-span-2" hardcoded title="Parkir Awam">
                         <div className="flex min-h-52 flex-col justify-center gap-3 p-4"><div className="flex items-center gap-4"><div className="flex size-20 items-center justify-center rounded-full border-[9px] border-cyan-400/20 border-t-cyan-400 text-lg font-black text-cyan-200 light:text-cyan-700">66%</div><div className="text-[8px] text-slate-500 light:text-slate-600"><p><span className="font-bold text-emerald-400 light:text-emerald-700">1,256</span> kosong</p><p className="mt-2"><span className="font-bold text-red-400 light:text-red-700">2,594</span> terisi</p><p className="mt-2">3,850 jumlah</p></div></div>{parkingZones.slice(0, 3).map((zone, index) => <MiniBar key={zone.name} label={zone.name} tone={index === 0 ? 'cyan' : 'amber'} value={[78, 63, 54][index]} />)}</div>
                     </WallPanel>
                 </div>
@@ -227,7 +232,7 @@ export function CommandCentrePage() {
                 <div className={`grid gap-3 ${canViewFinance ? 'xl:grid-cols-12' : ''}`}>
                     <div className={`grid min-w-0 gap-3 ${canViewFinance ? 'xl:col-span-8' : ''}`}>
                         <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
-                            <WallPanel className="flex flex-col" title="7 Komponen Bandar Pintar">
+                            <WallPanel className="flex flex-col" hardcoded title="7 Komponen Bandar Pintar">
                                 <div className="grid flex-1 auto-rows-fr grid-cols-12 gap-px bg-cyan-950 light:bg-slate-300">
                                     {smartDomains.map((domain, index) => {
                                         const Icon = smartDomainIcons[index];
@@ -235,7 +240,7 @@ export function CommandCentrePage() {
 
                                         return (
                                             <div className={`${columnSpan} flex min-w-0 flex-col items-center justify-center gap-2 bg-[#09192b] p-3 text-center light:bg-white`} key={domain.name}>
-                                                <Icon aria-hidden="true" size={21} style={{ color: domain.color }} />
+                                                <div className="flex items-center gap-2"><Icon aria-hidden="true" size={21} style={{ color: domain.color }} /><HardcodedIndicator /></div>
                                                 <p className="text-[9px] font-semibold uppercase leading-3 text-slate-300 light:text-slate-700">{domain.name}</p>
                                                 <div className="flex size-10 items-center justify-center rounded-full border-4 border-slate-800 text-[9px] font-bold text-slate-100 light:border-slate-300 light:text-slate-900" style={{ borderTopColor: domain.color }}>{domain.value}%</div>
                                             </div>
@@ -244,7 +249,7 @@ export function CommandCentrePage() {
                                 </div>
                             </WallPanel>
 
-                            <WallPanel className="flex flex-col" title="eKompaun & Penguatkuasaan">
+                            <WallPanel className="flex flex-col" hardcoded title="eKompaun & Penguatkuasaan">
                                 <div className="grid min-h-44 flex-1 grid-cols-2 divide-x divide-cyan-950 p-4 light:divide-slate-300">
                                     <div className="flex min-w-0 flex-col gap-2 pr-3 text-xs text-slate-400 light:text-slate-600">
                                         <div className="flex items-center gap-2">
@@ -281,7 +286,7 @@ export function CommandCentrePage() {
                     )}
                 </div>
 
-                <footer className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-950 light:border-slate-300 bg-[#08182a] light:bg-white px-4 py-2 text-[8px] uppercase tracking-wider text-slate-600 light:text-slate-500"><span>Pusat Kawalan Bandar Pintar MBDK</span><span className="flex items-center gap-4"><span className="text-emerald-400 light:text-emerald-700">● Normal</span><span className="text-amber-400 light:text-amber-700">● Amaran</span><span className="text-red-400 light:text-red-700">● Kritikal</span></span><span>Dikemas kini secara langsung</span></footer>
+                <footer className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-950 light:border-slate-300 bg-[#08182a] light:bg-white px-4 py-2 text-[8px] uppercase tracking-wider text-slate-600 light:text-slate-500"><span>Pusat Kawalan Bandar Pintar MBDK</span><span className="flex items-center gap-4"><span className="text-emerald-400 light:text-emerald-700">● Normal</span><span className="text-amber-400 light:text-amber-700">● Amaran</span><span className="text-red-400 light:text-red-700">● Kritikal</span></span><span className="flex items-center gap-2"><HardcodedIndicator />Simulasi kemas kini langsung</span></footer>
             </div>
         </AppShell>
     );
