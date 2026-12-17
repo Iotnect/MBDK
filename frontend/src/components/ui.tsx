@@ -23,20 +23,21 @@ export function DemoDataNotice({ pendingMessage }: { pendingMessage?: string }) 
     );
 }
 
-export function MetricCard({ metric }: { metric: StatMetric }) {
+export function MetricCard({ metric, wrapText = false }: { metric: StatMetric; wrapText?: boolean }) {
     const positive = metric.change?.startsWith('+');
+    const textFit = wrapText ? 'break-words' : 'truncate';
 
     return (
         <article className="panel min-w-0 p-4">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="truncate text-xs font-medium text-slate-400 light:text-slate-600">{metric.label}</p>
-                    <p className="mt-2 truncate text-2xl font-semibold tracking-tight text-white light:text-slate-900">{metric.value}</p>
+                    <p className={`text-xs font-medium text-slate-400 light:text-slate-600 ${textFit}`}>{metric.label}</p>
+                    <p className={`mt-2 text-2xl font-semibold tracking-tight text-white light:text-slate-900 ${textFit}`}>{metric.value}</p>
                 </div>
                 {metric.tone && <StatusBadge tone={metric.tone}>{metric.tone}</StatusBadge>}
             </div>
             <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-slate-500 light:text-slate-600">
-                <span className="truncate">{metric.detail}</span>
+                <span className={textFit}>{metric.detail}</span>
                 {metric.change && (
                     <span className={positive ? 'flex items-center text-emerald-400 light:text-emerald-700' : 'flex items-center text-red-400 light:text-red-700'}>
                         {positive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}

@@ -44,9 +44,16 @@ export interface LowCarbonMeasurement extends BaseRecord {
 
 export type IndicatorRecord = SmartCityInitiative | SafeCityCrimeRecord | LowCarbonMeasurement;
 
+export interface IndicatorHistoryPoint {
+    year: number;
+    value: number;
+    zone_key?: string;
+    zone?: string;
+}
+
 export interface IndicatorReport {
     data: IndicatorRecord[];
-    meta: { catalog: IndicatorCatalog; canWrite: boolean };
+    meta: { catalog: IndicatorCatalog; canWrite: boolean; history?: IndicatorHistoryPoint[] };
 }
 
 async function indicatorRequest<T>(program: IndicatorProgram, query: string, options: RequestInit): Promise<T> {

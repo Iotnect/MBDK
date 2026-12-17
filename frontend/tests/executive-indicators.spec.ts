@@ -51,9 +51,13 @@ test('staff key in the three annual reports and their graphs update from zero', 
     const openTab = (label: string) => page.getByRole('button', { name: label, exact: true }).click();
     const openForm = () => page.getByRole('button', { name: 'Key-in', exact: true }).click();
     const save = () => page.getByRole('button', { name: 'Simpan rekod' }).click();
+    const panel = (name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) });
 
     await openTab('Smart City');
     await expect(metric('Inisiatif siap').getByText('0', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pelaksanaan mengikut domain Bandar Pintar' })).toBeVisible();
+    await expect(panel('Inisiatif mengikut status').getByText('0 inisiatif', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Rekod tersimpan' }).getByRole('columnheader', { name: 'Indikator' })).toBeVisible();
     await openForm();
     await page.getByLabel('Kod inisiatif').fill('SG6');
     await page.getByLabel('Nama inisiatif').fill('Tempahan atas talian');
@@ -63,16 +67,20 @@ test('staff key in the three annual reports and their graphs update from zero', 
     await page.getByRole('checkbox', { name: '4. Online Booking' }).check();
     await save();
     await expect(metric('Inisiatif siap').getByText('1', { exact: true })).toBeVisible();
+    await expect(panel('Inisiatif mengikut status').getByRole('listitem').filter({ hasText: 'Selesai' })).toContainText('1 inisiatif');
     await expect(page.getByText('SG6 · Tempahan atas talian')).toBeVisible();
 
     await openTab('Safe City');
     await expect(metric('Jenayah indeks').getByText('0', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Jenis jenayah mengikut daerah' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kes mengikut kawasan' })).toBeVisible();
     await openForm();
     await page.getByLabel('Kawasan', { exact: true }).selectOption('kapar');
     await page.getByLabel('Kategori jenayah').selectOption('theft');
     await page.getByLabel('Bilangan kes setahun').fill('7');
     await save();
     await expect(metric('Jenayah indeks').getByText('7', { exact: true })).toBeVisible();
+    await expect(panel('Trend jumlah kes jenayah').getByText('7 kes', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Kemaskini Kapar · Curi' }).click();
     await page.getByLabel('Bilangan kes setahun').fill('3');
     await save();
@@ -82,6 +90,7 @@ test('staff key in the three annual reports and their graphs update from zero', 
 
     await openTab('Low Carbon City');
     await expect(metric('Pelepasan karbon direkodkan').getByText('0', { exact: true })).toBeVisible();
+    await expect(panel('Trend pelepasan karbon tahunan').getByText('0 tCO₂e', { exact: true }).first()).toBeVisible();
     await openForm();
     await page.getByRole('textbox', { name: 'Zon LCC / PBT' }).fill('Bandar Klang');
     await page.getByLabel('Sektor', { exact: true }).selectOption('energy');
@@ -89,7 +98,8 @@ test('staff key in the three annual reports and their graphs update from zero', 
     await page.getByLabel('Pelepasan karbon (tCO₂e)').fill('12.5');
     await save();
     await expect(metric('Pelepasan karbon direkodkan').getByText('12.5', { exact: true })).toBeVisible();
-    await expect(page.getByText('12.5 tCO₂e', { exact: true })).toBeVisible();
+    await expect(panel('Trend pelepasan karbon tahunan').getByText('12.5 tCO₂e', { exact: true })).toBeVisible();
+    await expect(panel('Pelepasan karbon mengikut sektor').getByRole('listitem').filter({ hasText: 'Tenaga' })).toContainText('12.5 tCO₂e');
     await expect(page.getByRole('combobox', { name: 'Zon LCC / PBT' })).toHaveValue('bandar klang');
 
     await page.reload();

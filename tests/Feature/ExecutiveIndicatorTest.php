@@ -69,6 +69,35 @@ class ExecutiveIndicatorTest extends TestCase
         $this->assertDatabaseHas('low_carbon_city_measurements', ['zone_key' => 'bandar klang', 'method' => 'estimate']);
     }
 
+    public function test_crime_history_aggregates_earlier_years_separately_from_the_selected_year(): void
+    {
+        $this->signIn('enforcement');
+        foreach ([[2024, 'kapar', 4], [2024, 'klang', 6], [2025, 'kapar', 9], [2020, 'klang', 8]] as [$year, $area, $cases]) {
+            $this->putJson(self::ENDPOINT.'safe-city', compact('year', 'area', 'cases') + ['category' => 'theft'])->assertOk();
+        }
+
+        $this->getJson(self::ENDPOINT.'safe-city?year=2025')->assertOk()
+            ->assertJsonPath('data.0.cases', 9)
+            ->assertJsonPath('meta.history', [['year' => 2024, 'value' => 10]]);
+    }
+
+    public function test_carbon_history_keeps_zones_separate_and_excludes_sequestration_from_emissions(): void
+    {
+        $this->signIn('it');
+        foreach ([['Kapar', 'energy', 12.5], ['Kapar', 'greenery', 3], ['Meru', 'water', 7]] as [$zone, $sector, $carbon]) {
+            $this->putJson(self::ENDPOINT.'low-carbon-city', [
+                'year' => 2024, 'zone' => $zone, 'sector' => $sector, 'method' => 'actual', 'carbon_tonnes' => (string) $carbon,
+            ])->assertOk();
+        }
+
+        $this->getJson(self::ENDPOINT.'low-carbon-city?year=2025')->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.history', [
+                ['year' => 2024, 'value' => 12.5, 'zone_key' => 'kapar', 'zone' => 'Kapar'],
+                ['year' => 2024, 'value' => 7, 'zone_key' => 'meru', 'zone' => 'Meru'],
+            ]);
+    }
+
     public function test_public_and_unverified_sessions_cannot_access_the_reports(): void
     {
         $this->getJson(self::ENDPOINT.'safe-city?year=2025')->assertUnauthorized();

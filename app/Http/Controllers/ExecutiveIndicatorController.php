@@ -31,8 +31,36 @@ class ExecutiveIndicatorController extends Controller
             'meta' => [
                 'catalog' => config("executive_indicators.{$program}"),
                 'canWrite' => $request->user()->can('record-executive-indicators'),
+                'history' => $this->history($program, (int) $validated['year']),
             ],
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** @return list<array{year: int, value: int|float, zone_key?: string, zone?: string}> */
+    private function history(string $program, int $year): array
+    {
+        if ($program === 'smart-city' || $year === 2000) {
+            return [];
+        }
+
+        $query = DB::table(self::TABLES[$program])->whereBetween('year', [max(2000, $year - 4), $year - 1]);
+
+        if ($program === 'safe-city') {
+            return $query->select('year')->selectRaw('SUM(cases) as total')
+                ->groupBy('year')->orderBy('year')->get()
+                ->map(fn (object $row): array => ['year' => (int) $row->year, 'value' => (int) $row->total])
+                ->all();
+        }
+
+        return $query->select('year', 'zone_key')
+            ->selectRaw('MAX(zone) as zone, SUM(CASE WHEN sector != ? THEN carbon_tonnes END) as total', ['greenery'])
+            ->groupBy('year', 'zone_key')->orderBy('year')->orderBy('zone_key')->get()
+            ->map(fn (object $row): array => [
+                'year' => (int) $row->year,
+                'value' => round((float) $row->total, 3),
+                'zone_key' => $row->zone_key,
+                'zone' => $row->zone,
+            ])->all();
     }
 
     public function update(SaveExecutiveIndicatorRequest $request, string $program): JsonResponse
