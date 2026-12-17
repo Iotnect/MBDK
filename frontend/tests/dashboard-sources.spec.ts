@@ -72,7 +72,8 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
     await expect(page.getByText('Peta asas', { exact: true })).toBeVisible();
 
     await page.goto('/gis');
-    await expect(page.getByRole('heading', { name: 'Katalog lapisan GIS' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Peta GIS MBDK' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Katalog lapisan GIS' })).toHaveCount(0);
 
     await page.goto('/disaster');
     await expect(page.getByRole('heading', { name: 'Indeks Pencemar Udara Klang' })).toBeVisible();

@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { AppShell } from '../components/AppShell';
-import { AirQualityPanel, FloodCamerasPanel, GisCatalogPanel, KlangWeatherPanel, TrafficStatusPanel } from '../components/DashboardSources';
+import { AirQualityPanel, FloodCamerasPanel, KlangWeatherPanel, TrafficStatusPanel } from '../components/DashboardSources';
 import { MapVisual } from '../components/MapVisual';
 import { DemoDataNotice, HardcodedIndicator, Panel, SourceFooter, StatusBadge } from '../components/ui';
 import { alerts, parkingZones } from '../data/mock';
@@ -101,7 +101,6 @@ export function DisasterPage() {
 export function GisPage() {
     const layers = ['CCTV', 'Trafik', 'Parkir', 'Bencana', 'Aduan', 'Aset MBDK', 'Sempadan Zon'];
     return <AppShell subtitle="Lapisan spatial GES/iMAPS dan analitik hotspot" title="Perancangan Bandar & GIS"><div className="grid gap-4 xl:grid-cols-[280px_1fr]">
-        <div className="xl:col-span-2"><GisCatalogPanel /></div>
         {!isDemoAuth && <Panel className="xl:col-span-2" title="Peta GIS MBDK"><GisMap /></Panel>}
         {isDemoAuth && <>
         <Panel eyebrow="Lapisan peta" hardcoded title="Kawalan paparan"><div className="p-3"><label className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-slate-950/40 light:bg-slate-100/40 px-3 py-2"><Search size={13} className="text-slate-500 light:text-slate-600" /><input className="min-w-0 flex-1 bg-transparent text-[10px] text-white light:text-slate-900 outline-none" placeholder="Cari aset atau lokasi" /></label><div className="mt-4 flex flex-col gap-2">{layers.map((layer, index) => <label className="flex items-center justify-between rounded-lg border border-slate-700/60 light:border-slate-300/60 px-3 py-2.5 text-[11px] text-slate-300 light:text-slate-700" key={layer}><span className="flex items-center gap-2"><Layers3 size={13} className="text-cyan-300 light:text-cyan-700" />{layer}</span><input defaultChecked={index < 4} type="checkbox" /></label>)}</div></div></Panel>
