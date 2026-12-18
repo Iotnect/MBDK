@@ -21,7 +21,7 @@ class DssSession
     {
         abort_unless($this->configured(), 503, 'Credentials DSS belum dikonfigurasi pada backend.');
         try {
-            return Cache::lock($this->cacheKey().'.lock', 60)->block(3, function (): string {
+            return Cache::lock($this->cacheKey().'.lock', 60)->block(25, function (): string {
                 $session = Cache::get($this->cacheKey());
                 if (is_array($session)) {
                     $token = Crypt::decryptString($session['token']);
@@ -119,7 +119,7 @@ class DssSession
         $baseUrl = rtrim(config('cctv.base_url'), '/');
         abort_unless(parse_url($baseUrl, PHP_URL_SCHEME) === 'https', 503, 'Gunakan alamat API DSS HTTPS.');
         try {
-            return Http::acceptJson()->connectTimeout(3)->timeout(8)->withoutRedirecting()
+            return Http::acceptJson()->connectTimeout(8)->timeout(12)->withoutRedirecting()
                 ->withOptions(['verify' => DssTls::verification()])
                 ->withHeaders($token !== null ? ['X-Subject-Token' => $token] : [])
                 ->send($method, $baseUrl.$path, [$method === 'GET' ? 'query' : 'json' => $parameters]);

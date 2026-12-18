@@ -149,6 +149,33 @@ class DssSessionTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_connection_failure_reports_error_and_a_later_attempt_can_recover(): void
+    {
+        Http::preventStrayRequests();
+        $keys = $this->keys();
+        $attempts = 0;
+        $failedConnection = Http::failedConnection();
+        Http::fake([
+            self::BASE.'/brms/api/v1.0/accounts/authorize' => function ($request) use (&$attempts, $failedConnection, $keys) {
+                $attempts++;
+                if ($attempts === 1) {
+                    return $failedConnection($request);
+                }
+
+                return $attempts === 2
+                    ? Http::response(['realm' => 'realm', 'randomKey' => 'random', 'publickey' => $keys['public']], 401)
+                    : Http::response(['code' => 1000, 'data' => ['token' => 'recovered-login']]);
+            },
+            self::BASE.'/brms/api/v1.1/video/live/channel/*' => Http::response(['code' => 1000, 'data' => ['streamUrl' => self::SOURCE]]),
+        ]);
+
+        $this->withToken(self::KEY)->postJson('/api/v1/cctv/cam1/connect')->assertStatus(502)
+            ->assertJsonPath('message', 'Sambungan API DSS gagal. Semak rangkaian dan sijil HTTPS pada backend.');
+
+        $this->withToken(self::KEY)->postJson('/api/v1/cctv/cam1/connect')->assertOk()
+            ->assertJsonPath('data.source', '/api/v1/cctv/cam1/media');
+    }
+
     public function test_camera_specific_stream_selection_is_used_without_changing_other_cameras(): void
     {
         $this->seedSession();

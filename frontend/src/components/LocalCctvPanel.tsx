@@ -170,11 +170,12 @@ function HlsVideo({ source, name, revision, onReconnect, fill = false }: { sourc
     </div>;
 }
 
-function CameraCard({ camera, automatic, staff, compact }: { camera: LocalCamera; automatic: boolean; staff: boolean; compact: boolean }) {
+function CameraCard({ camera, automatic, staff, compact, index }: { camera: LocalCamera; automatic: boolean; staff: boolean; compact: boolean; index: number }) {
     const [source, setSource] = useState(automatic ? null : camera.source);
     const [revision, setRevision] = useState(0);
     const [error, setError] = useState<string | null>(null);
     const [connectionAttempt, setConnectionAttempt] = useState(0);
+    const failures = useRef(0);
     const reconnect = useCallback(() => setConnectionAttempt((value) => value + 1), []);
 
     useEffect(() => {
@@ -182,21 +183,25 @@ function CameraCard({ camera, automatic, staff, compact }: { camera: LocalCamera
         let active = true;
         let retry: ReturnType<typeof setTimeout> | undefined;
         setError(null);
-        void startDssCamera(camera.id, staff).then((nextSource) => {
+        const start = () => void startDssCamera(camera.id, staff).then((nextSource) => {
             if (active) {
+                failures.current = 0;
                 setSource(nextSource);
                 setRevision((value) => value + 1);
             }
         }).catch((reason: unknown) => {
             if (active) {
                 setError(reason instanceof Error ? reason.message : 'Sambungan DSS gagal.');
-                retry = setTimeout(reconnect, 10_000);
+                failures.current += 1;
+                const delay = Math.min(60_000, 10_000 * 2 ** Math.min(failures.current - 1, 3));
+                retry = setTimeout(reconnect, delay + Math.random() * 3_000);
             }
         });
+        retry = setTimeout(start, connectionAttempt === 0 ? index * 750 : 0);
         return () => { active = false; clearTimeout(retry); };
-    }, [automatic, camera.id, connectionAttempt, reconnect, staff]);
+    }, [automatic, camera.id, connectionAttempt, index, reconnect, staff]);
 
-    const media = source ? <HlsVideo fill={compact} name={camera.name} onReconnect={automatic ? reconnect : undefined} revision={revision} source={source} /> : <div className={`flex items-center justify-center bg-black p-4 text-center text-xs text-slate-300 ${compact ? 'h-full' : 'aspect-video'}`}><p role="status">{automatic ? 'Sedang menyambung kamera…' : 'Belum disambungkan'}</p></div>;
+    const media = source ? <HlsVideo fill={compact} name={camera.name} onReconnect={automatic ? reconnect : undefined} revision={revision} source={source} /> : <div className={`flex items-center justify-center bg-black p-4 text-center text-xs text-slate-300 ${compact ? 'h-full' : 'aspect-video'}`}><p role="status">{error ? 'Sambungan kamera gagal. Mencuba semula…' : automatic ? 'Sedang menyambung kamera…' : 'Belum disambungkan'}</p></div>;
 
     if (compact) {
         return <article aria-label={camera.name} className="relative min-h-[137px] min-w-0 overflow-hidden bg-black">
@@ -237,7 +242,7 @@ export function LocalCctvPanel({ staff = !isDemoAuth && import.meta.env.VITE_DSS
     return <section aria-label="CCTV DSS langsung" className={compact ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col gap-4'}>
         {!compact && <p className="max-w-3xl text-sm leading-6 text-slate-300 light:text-slate-700">Suapan langsung {selectedCameras?.length ? `${selectedCameras.length} kamera berbeza ` : ''}daripada DSS Pro. Video dimainkan secara automatik tanpa audio.</p>}
         {error ? <div className="panel flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p><button className={buttonClass} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula</button></div>
-            : selectedCameras?.length ? <div className={gridClassName ?? `grid items-start gap-4 ${selectedCameras.length > 2 ? 'sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'xl:grid-cols-2'}`}>{selectedCameras.map((camera) => <CameraCard automatic={automatic} camera={camera} compact={compact} key={camera.id} staff={staff} />)}</div>
+            : selectedCameras?.length ? <div className={gridClassName ?? `grid items-start gap-4 ${selectedCameras.length > 2 ? 'sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'xl:grid-cols-2'}`}>{selectedCameras.map((camera, index) => <CameraCard automatic={automatic} camera={camera} compact={compact} index={index} key={camera.id} staff={staff} />)}</div>
                 : cameras ? <p className="text-sm text-slate-400 light:text-slate-600" role="status">Tiada kamera DSS dikonfigurasi.</p>
                 : <p className="text-sm text-slate-400 light:text-slate-600" role="status">{staff ? 'Memuatkan kamera DSS…' : 'Memuatkan kamera local…'}</p>}
     </section>;

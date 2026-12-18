@@ -15,6 +15,19 @@ const cameras = [
     { id: 'cam2', name: 'Krematorium · CAM 2', channel: '1000004$1$0$1', source: null },
 ];
 
+test('CCTV shows a clear failure while it retries a connection', async ({ page }) => {
+    test.skip(process.env.VITE_AUTH_MODE !== 'session' || process.env.VITE_DSS_LIVE !== 'true', 'Requires staff DSS mode.');
+    await staffSession(page);
+    await page.route('**/api/v1/staff/cctv**', (route) => {
+        if (new URL(route.request().url()).pathname.endsWith('/connect')) {
+            return route.fulfill({ status: 502, json: { message: 'Sambungan API DSS gagal.' } });
+        }
+        return route.fulfill({ json: { automatic: true, data: [cameras[0]] } });
+    });
+    await page.goto('/cctv');
+    await expect(page.getByText('Sambungan kamera gagal. Mencuba semula…')).toBeVisible();
+});
+
 test('staff CCTV connects with the session and CSRF token', async ({ page }) => {
     test.skip(process.env.VITE_AUTH_MODE !== 'session' || process.env.VITE_DSS_LIVE !== 'true', 'Requires staff DSS mode.');
     await staffSession(page);
