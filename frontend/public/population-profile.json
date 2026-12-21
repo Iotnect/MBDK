@@ -1,0 +1,20 @@
+{
+  "data": [
+    {
+      "year": 2020,
+      "residents": 1021300,
+      "women": 477969,
+      "men": 543331,
+      "labour_participation": 76.4,
+      "employed": 549700,
+      "unemployed": 20900,
+      "area_km2": 574,
+      "density": 1617,
+      "mukim_one": "Kapar",
+      "mukim_two": "Klang",
+      "settlements": "Bandar Klang | Pelabuhan Klang | Pulau Indah | Kapar | Meru | Rantau Panjang | Bandar Botanik | Bukit Tinggi | Johan Setia",
+      "source": "Pelan Tindakan Bandar Pintar Klang 2030, Profil Daerah Klang (data My Local Stats Klang 2020)",
+      "source_url": "https://www.muo.gov.my/data/dokumen/permohonan/pelan_tindakan_dokumen/29/V4___27_Mei_2023_PTBP_MP_Klang.pdf"
+    }
+  ]
+}

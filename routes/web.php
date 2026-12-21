@@ -6,6 +6,7 @@ use App\Http\Controllers\EisDashboardController;
 use App\Http\Controllers\ExecutiveIndicatorController;
 use App\Http\Controllers\FinancialEntryController;
 use App\Http\Controllers\GazettedParkingController;
+use App\Http\Controllers\PopulationProfileController;
 use App\Http\Controllers\PortalFormController;
 use App\Http\Controllers\SkbDashboardController;
 use App\Http\Controllers\StaffSessionController;
@@ -81,6 +82,15 @@ Route::prefix('api/v1/executive-indicators')->name('executive-indicators.')
         Route::put('/{program}', [ExecutiveIndicatorController::class, 'update'])
             ->middleware('throttle:executive-indicators-write')->name('update');
     });
+
+Route::get('api/v1/population-profiles', [PopulationProfileController::class, 'index'])
+    ->middleware('throttle:executive-indicators-read')->name('population-profiles.index');
+Route::put('api/v1/population-profiles', [PopulationProfileController::class, 'update'])
+    ->middleware(['auth', EnsureStaffSession::class, 'throttle:executive-indicators-write'])->name('population-profiles.update');
+Route::get('api/v1/district-population-years', [PopulationProfileController::class, 'districtIndex'])
+    ->middleware('throttle:executive-indicators-read')->name('district-population-years.index');
+Route::put('api/v1/district-population-years', [PopulationProfileController::class, 'updateDistrict'])
+    ->middleware(['auth', EnsureStaffSession::class, 'throttle:executive-indicators-write'])->name('district-population-years.update');
 
 Route::get('api/v1/portal-forms/{module}', PortalFormController::class)
     ->whereIn('module', ['smart-city', 'parking-warta'])

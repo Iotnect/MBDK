@@ -6,6 +6,8 @@ import { Download, FileInput, Filter, Save, UsersRound } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { EisPanel } from '../components/EisPanel';
 import { ExecutiveIndicatorPanel } from '../components/ExecutiveIndicatorPanel';
+import { PopulationProfilePanel } from '../components/PopulationProfilePanel';
+import { DistrictPopulationPanel } from '../components/DistrictPopulationPanel';
 import { TrendChart, ZoneBarChart } from '../components/Charts';
 import { DemoDataNotice, HardcodedIndicator, MetricCard, Panel, StatusBadge } from '../components/ui';
 import { executiveTabs } from '../data/mock';
@@ -18,12 +20,6 @@ const indicatorPrograms: Partial<Record<string, IndicatorProgram>> = {
 };
 
 const tabMetrics: Record<string, Array<{ label: string; value: string; detail: string; change?: string }>> = {
-    'Populasi Penduduk': [
-        { label: 'Jumlah penduduk', value: '1.183 Juta', detail: 'Anggaran penduduk 2026', change: '+1.8%' },
-        { label: 'Isi rumah', value: '298.5K', detail: 'Purata 3.9 orang', change: '+1.2%' },
-        { label: 'Kepadatan', value: '1,865', detail: 'Penduduk / km²' },
-        { label: 'Penduduk bandar', value: '86.9%', detail: 'Taburan urban' },
-    ],
     Aduan: [
         { label: 'Aduan diterima', value: '4,826', detail: 'Tahun semasa', change: '+4.2%' },
         { label: 'Selesai', value: '4,102', detail: '85% diselesaikan' },
@@ -53,12 +49,13 @@ export function ExecutivePage() {
                         <div className="flex min-w-0 gap-2 overflow-x-auto pb-1">
                             {executiveTabs.map((item) => <button className={`shrink-0 rounded-lg px-3 py-2 text-[10px] font-semibold ${tab === item ? 'bg-blue-600 text-white' : 'border border-slate-700 light:border-slate-300 bg-ink-800 text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900'}`} key={item} onClick={() => setTab(item)} type="button">{item}</button>)}
                         </div>
-                        {!indicatorProgram && tab !== 'Hasil & Belanja' && <div className="flex gap-2"><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><HardcodedIndicator /><Filter size={13} />2026 · Semua zon</button><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><HardcodedIndicator /><Download size={13} />Eksport</button><button className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white" onClick={() => setEntryOpen((value) => !value)} type="button"><HardcodedIndicator /><FileInput size={13} />Key-in</button></div>}
+                        {!indicatorProgram && tab !== 'Hasil & Belanja' && tab !== 'Populasi Penduduk' && <div className="flex gap-2"><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><HardcodedIndicator /><Filter size={13} />2026 · Semua zon</button><button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 bg-ink-800 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><HardcodedIndicator /><Download size={13} />Eksport</button><button className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-semibold text-white" onClick={() => setEntryOpen((value) => !value)} type="button"><HardcodedIndicator /><FileInput size={13} />Key-in</button></div>}
                     </div>
                 )}
 
                 {tab === 'Hasil & Belanja' && <SkbPanel />}
                 {tab === 'eKompaun' && <EisPanel />}
+                {tab === 'Populasi Penduduk' && <><PopulationProfilePanel /><DistrictPopulationPanel /></>}
                 {indicatorProgram && <ExecutiveIndicatorPanel key={indicatorProgram} program={indicatorProgram} />}
                 {tabMetrics[tab] && (
                     <>

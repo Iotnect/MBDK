@@ -1,0 +1,5 @@
+{
+  "data": [
+    { "year": 2024, "residents": 1174900, "density": 1852, "median_household_income": 8837, "mean_household_income": 10912, "age_0_14": 240900, "age_15_64": 838900, "age_65_plus": 95200, "source_url": "https://dashboard.mbdk.gov.my/penduduk" }
+  ]
+}
