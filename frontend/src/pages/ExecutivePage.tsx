@@ -6,7 +6,6 @@ import { Download, FileInput, Filter, Save, UsersRound } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { EisPanel } from '../components/EisPanel';
 import { ExecutiveIndicatorPanel } from '../components/ExecutiveIndicatorPanel';
-import { PopulationProfilePanel } from '../components/PopulationProfilePanel';
 import { DistrictPopulationPanel } from '../components/DistrictPopulationPanel';
 import { TrendChart, ZoneBarChart } from '../components/Charts';
 import { DemoDataNotice, HardcodedIndicator, MetricCard, Panel, StatusBadge } from '../components/ui';
@@ -55,7 +54,7 @@ export function ExecutivePage() {
 
                 {tab === 'Hasil & Belanja' && <SkbPanel />}
                 {tab === 'eKompaun' && <EisPanel />}
-                {tab === 'Populasi Penduduk' && <><PopulationProfilePanel /><DistrictPopulationPanel /></>}
+                {tab === 'Populasi Penduduk' && <DistrictPopulationPanel />}
                 {indicatorProgram && <ExecutiveIndicatorPanel key={indicatorProgram} program={indicatorProgram} />}
                 {tabMetrics[tab] && (
                     <>

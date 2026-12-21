@@ -105,7 +105,7 @@ export function DistrictPopulationPanel() {
     if (loading) { return <p role="status">Memuatkan siri tahunan daerah…</p>; }
 
     return <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">Daerah Klang · siri tahunan</h2><p className="text-xs text-slate-400 light:text-slate-600">Skop daerah Klang berbeza daripada profil kawasan MBDK di atas. Data dikemas kini di portal sumber pada 23 April 2026.</p></div>{(!usingFallback || isDemoAuth) && <button className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white" onClick={() => setForm({ ...blank })} type="button">Key-in tahun baharu</button>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">Populasi daerah Klang</h2><p className="text-xs text-slate-400 light:text-slate-600">{records[0] ? `Tahun rujukan terkini: ${records[0].year}` : 'Belum ada rekod populasi.'}</p></div>{(!usingFallback || isDemoAuth) && <button className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white" onClick={() => setForm({ ...blank })} type="button">Key-in tahun baharu</button>}</div>
         {usingFallback && !isDemoAuth && <p className="text-sm text-amber-300 light:text-amber-800" role="status">API belum tersedia. Data rujukan dipaparkan; key-in akan tersedia selepas backend dikemas kini.</p>}
         {error && <p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p>}
         {message && <p className="text-sm text-emerald-300 light:text-emerald-700" role="status">{message}</p>}
