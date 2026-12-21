@@ -66,9 +66,8 @@ export function LoginPage() {
 
     return (
         <main className="app-shell relative grid min-h-screen bg-ink-950 lg:grid-cols-2" data-theme={theme}>
-            <button aria-label={theme === 'dark' ? 'Aktifkan light mode' : 'Aktifkan dark mode'} aria-pressed={theme === 'light'} className="absolute right-5 top-5 z-10 flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 bg-ink-800 px-3 text-xs font-semibold text-slate-200 hover:border-cyan-400 hover:text-cyan-300 light:border-slate-300 light:text-slate-700 light:hover:border-cyan-700 light:hover:text-cyan-700" onClick={toggleTheme} type="button">
+            <button aria-label={theme === 'dark' ? 'Aktifkan light mode' : 'Aktifkan dark mode'} aria-pressed={theme === 'light'} className="absolute right-5 top-5 z-10 flex size-10 items-center justify-center rounded-lg border border-slate-700 bg-ink-800 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 light:border-slate-300 light:text-slate-700 light:hover:border-cyan-700 light:hover:text-cyan-700" onClick={toggleTheme} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} type="button">
                 {theme === 'dark' ? <Sun aria-hidden="true" size={16} /> : <Moon aria-hidden="true" size={16} />}
-                {theme === 'dark' ? 'Light mode' : 'Dark mode'}
             </button>
             <section className="relative hidden overflow-hidden border-r border-slate-800 light:border-slate-300 lg:flex lg:flex-col lg:items-center lg:justify-center">
                 <div className="absolute inset-0 soft-grid opacity-50" />
