@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import L from 'leaflet';
+import { CloudSun, MapPinned, TrafficCone, Waves, Wind } from 'lucide-react';
 import { MapVisual } from './MapVisual';
 import { isDemoAuth } from '../auth';
 import type { ApiEnvelope } from '../services/api';
 import { Panel, SourceFooter, StatusBadge } from './ui';
 
 const sources = {
-    weather: { name: 'MET Malaysia / data.gov.my', title: 'Ramalan cuaca Klang', url: 'https://developer.data.gov.my/realtime-api/weather', link: 'Rujukan MET Malaysia' },
-    gis: { name: 'ArcGIS MBDK', title: 'Katalog lapisan GIS', url: 'https://gesweb.mpklang.gov.my/portal/apps/webappviewer/index.html?id=ea886e0dd157448c953128f6b7cb3196', link: 'Buka peta GIS MBDK' },
-    traffic: { name: 'PPK Technology', title: 'Status persimpangan', url: 'https://mbdk.ppktechnology.org/', link: 'Buka portal PPK' },
-    'flood-cameras': { name: 'Info Banjir JPS Selangor', title: 'Kamera banjir daerah Klang', url: 'https://infobanjirjps.selangor.gov.my/camera-district.html?districtId=6&lang=en', link: 'Lihat imej kamera di portal JPS' },
-    'air-quality': { name: 'APIMS · Jabatan Alam Sekitar', title: 'Indeks Pencemar Udara Klang', url: 'https://eqms.doe.gov.my/APIMS/main', link: 'Buka portal APIMS' },
+    weather: { name: 'MET Malaysia / data.gov.my', title: 'Ramalan cuaca Klang', url: 'https://developer.data.gov.my/realtime-api/weather', link: 'Rujukan MET Malaysia', icon: CloudSun, iconColor: 'text-amber-400 light:text-amber-700' },
+    gis: { name: 'ArcGIS MBDK', title: 'Katalog lapisan GIS', url: 'https://gesweb.mpklang.gov.my/portal/apps/webappviewer/index.html?id=ea886e0dd157448c953128f6b7cb3196', link: 'Buka peta GIS MBDK', icon: MapPinned, iconColor: 'text-cyan-400 light:text-cyan-700' },
+    traffic: { name: 'PPK Technology', title: 'Status persimpangan', url: 'https://mbdk.ppktechnology.org/', link: 'Buka portal PPK', icon: TrafficCone, iconColor: 'text-emerald-400 light:text-emerald-700' },
+    'flood-cameras': { name: 'Info Banjir JPS Selangor', title: 'Kamera banjir daerah Klang', url: 'https://infobanjirjps.selangor.gov.my/camera-district.html?districtId=6&lang=en', link: 'Lihat imej kamera di portal JPS', icon: Waves, iconColor: 'text-blue-400 light:text-blue-700' },
+    'air-quality': { name: 'APIMS · Jabatan Alam Sekitar', title: 'Indeks Pencemar Udara Klang', url: 'https://eqms.doe.gov.my/APIMS/main', link: 'Buka portal APIMS', icon: Wind, iconColor: 'text-violet-400 light:text-violet-700' },
 };
 
 const dateLabel = new Intl.DateTimeFormat('ms-MY', { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'Asia/Kuala_Lumpur' });
@@ -30,6 +31,7 @@ function SourcePanel<T>({ resource, empty, children, showLink = true }: {
     children: (rows: T[]) => ReactNode;
 }) {
     const source = sources[resource];
+    const Icon = source.icon;
     const [result, setResult] = useState<ApiEnvelope<T[]> | null>(null);
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
@@ -74,7 +76,7 @@ function SourcePanel<T>({ resource, empty, children, showLink = true }: {
     }, [resource, attempt]);
 
     const receivedAt = result?.meta?.receivedAt;
-    return <Panel hardcoded={isDemoAuth} title={source.title}>
+    return <Panel action={<Icon aria-hidden="true" className={source.iconColor} size={20} />} hardcoded={isDemoAuth} title={source.title}>
         {isDemoAuth && <p className={messageClass}>Data sumber tersedia dalam sesi kakitangan.</p>}
         {!isDemoAuth && !result && !error && <p className={messageClass} role="status">Memuatkan data sumber…</p>}
         {error && <div className={messageClass}>
@@ -84,7 +86,7 @@ function SourcePanel<T>({ resource, empty, children, showLink = true }: {
                 setAttempt((previous) => previous + 1);
             }}>Cuba semula</button>
         </div>}
-        {result && (result.data.length ? children(result.data) : <p className={messageClass}>{empty}</p>)}
+        {result && (result.data.length ? children(result.data) : <div className="flex items-center gap-3 px-4 py-3"><Icon aria-hidden="true" className={`shrink-0 ${source.iconColor}`} size={28} /><p className="text-sm text-slate-300 light:text-slate-700">{empty}</p></div>)}
         {showLink && <div className="px-4"><SourceLink url={source.url}>{source.link}</SourceLink></div>}
         {receivedAt && <SourceFooter source={source.name} updated={'Data diterima ' + timestampLabel.format(new Date(receivedAt))} />}
     </Panel>;

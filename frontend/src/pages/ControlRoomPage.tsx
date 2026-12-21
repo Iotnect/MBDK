@@ -1,5 +1,6 @@
 import { GisMap } from '../components/GisMap';
-import { AirQualityPanel, FloodCamerasPanel, GisCatalogPanel, KlangWeatherPanel, TrafficStatusPanel } from '../components/DashboardSources';
+import { FloodCamerasPanel, GisCatalogPanel, TrafficStatusPanel } from '../components/DashboardSources';
+import { EnvironmentOverviewPanel } from '../components/EnvironmentOverviewPanel';
 import { EisPanel } from '../components/EisPanel';
 import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -15,6 +16,7 @@ import {
     Flame,
     Landmark,
     Lightbulb,
+    MapPinned,
     MessageSquareText,
     ParkingCircle,
     ShieldAlert,
@@ -64,12 +66,13 @@ const eventFeed = [
 const smartDomainIcons = [Landmark, Users, Lightbulb, Bike, ShieldAlert, Wifi, Siren];
 const cctvGridClassName = 'grid min-h-[480px] flex-1 grid-cols-2 grid-rows-3 gap-px bg-cyan-950';
 
-function WallPanel({ title, action, children, className = '', hardcoded = false }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string; hardcoded?: boolean }) {
+function WallPanel({ title, action, children, className = '', hardcoded = false, icon: Icon }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string; hardcoded?: boolean; icon?: LucideIcon }) {
     return (
         <section className={`min-w-0 overflow-hidden rounded-lg border border-cyan-950 light:border-slate-300 bg-[#08182a] light:bg-white shadow-[inset_0_1px_0_rgba(56,189,248,.05)] ${className}`}>
             <header className="flex h-9 items-center justify-between gap-3 border-b border-cyan-950 light:border-slate-300 bg-[#0a1d32] light:bg-white px-3">
                 <div className="flex min-w-0 items-center gap-2">
                     {hardcoded && <HardcodedIndicator />}
+                    {Icon && <Icon aria-hidden="true" className="shrink-0 text-cyan-400 light:text-cyan-700" size={15} />}
                     <h2 className={`text-[10px] font-bold uppercase tracking-[0.12em] text-slate-200 light:text-slate-800 ${hardcoded ? 'line-clamp-2 leading-tight' : 'truncate'}`}>{title}</h2>
                 </div>
                 {action && <span className="shrink-0 text-[9px] font-semibold text-cyan-400 light:text-cyan-700">{action}</span>}
@@ -129,25 +132,24 @@ export function CommandCentrePage() {
         return <AppShell title="Command Centre" subtitle="Paparan operasi bersepadu untuk pusat kawalan bandar pintar">
             <div className="command-centre-content flex flex-col gap-3">
                 <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] 2xl:grid-cols-12">
-                    <WallPanel className="2xl:col-span-7" title="Peta GIS Bandar Klang"><GisMap /></WallPanel>
-                    <WallPanel action={<Link className="inline-flex min-h-11 items-center" to="/cctv">Lihat semua</Link>} className="flex min-h-[32rem] flex-col 2xl:col-span-3 [&>header]:h-11" title="Paparan CCTV Langsung">
+                    <WallPanel className="2xl:col-span-7" icon={MapPinned} title="Peta GIS Bandar Klang"><GisMap /></WallPanel>
+                    <WallPanel action={<Link className="inline-flex min-h-11 items-center" to="/cctv">Lihat semua</Link>} className="flex min-h-[32rem] flex-col 2xl:col-span-3 [&>header]:h-11" icon={Camera} title="Paparan CCTV Langsung">
                         <LocalCctvPanel compact gridClassName={cctvGridClassName} limit={6} />
                     </WallPanel>
                     <div className="grid gap-3 sm:grid-cols-2 xl:col-span-2 2xl:min-h-[32rem] 2xl:grid-cols-1 2xl:grid-rows-2">
-                        <WallPanel title="Status Sistem Penting">
+                        <WallPanel icon={Wifi} title="Status Sistem Penting">
                             <p className="p-4 text-xs leading-5 text-slate-400 light:text-slate-600">Status setiap sumber dipaparkan pada panel operasi yang berkaitan.</p>
                         </WallPanel>
-                        <WallPanel title="Notifikasi Terkini">
+                        <WallPanel icon={BellRing} title="Notifikasi Terkini">
                             <p className="p-4 text-xs leading-5 text-slate-400 light:text-slate-600">Suapan notifikasi belum tersedia.</p>
                         </WallPanel>
                     </div>
                 </div>
 
-                <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <div className="grid items-start gap-3 xl:grid-cols-4">
                     <TrafficStatusPanel />
-                    <KlangWeatherPanel />
+                    <div className="min-w-0 xl:col-span-2"><EnvironmentOverviewPanel /></div>
                     <FloodCamerasPanel />
-                    <AirQualityPanel />
                 </div>
 
                 <div className={`grid gap-3 ${canViewFinance ? 'xl:grid-cols-12' : ''}`}>

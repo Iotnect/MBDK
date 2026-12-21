@@ -159,9 +159,13 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await expect(page.getByRole('heading', { name: 'Pemantauan CCTV & Amaran AI' })).toBeVisible();
     if (testInfo.project.name === 'desktop-chrome') { await page.setViewportSize({ width: 1920, height: 1080 }); }
     await page.goto('/command-centre');
-    for (const name of ['Paparan CCTV Langsung', 'Ramalan cuaca Klang', 'Kamera banjir daerah Klang', 'Status persimpangan', 'Katalog lapisan GIS', 'Indeks Pencemar Udara Klang', 'Hasil & Belanja', 'Kompaun dan bayaran']) {
+    for (const name of ['Paparan CCTV Langsung', 'Cuaca, IPU & METS', 'Kamera banjir daerah Klang', 'Status persimpangan', 'Katalog lapisan GIS', 'Hasil & Belanja', 'Kompaun dan bayaran']) {
         await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     }
+    for (const name of ['Peta GIS Bandar Klang', 'Paparan CCTV Langsung', 'Status Sistem Penting', 'Notifikasi Terkini', 'Status persimpangan', 'Kamera banjir daerah Klang']) {
+        await expect(page.getByRole('heading', { name, exact: true }).locator('xpath=ancestor::section[1]').locator('header svg')).toHaveCount(1);
+    }
+    await expect(page.getByRole('heading', { name: 'Cuaca, IPU & METS' }).locator('xpath=ancestor::section[1]').locator('svg')).toHaveCount(3);
     const map = (await page.getByRole('heading', { name: 'Peta GIS Bandar Klang' }).locator('xpath=ancestor::section[1]').boundingBox())!;
     const cameras = (await page.getByRole('heading', { name: 'Paparan CCTV Langsung' }).locator('xpath=ancestor::section[1]').boundingBox())!;
     const status = (await page.getByRole('heading', { name: 'Status Sistem Penting' }).locator('xpath=ancestor::section[1]').boundingBox())!;
