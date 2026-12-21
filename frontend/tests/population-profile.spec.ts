@@ -9,6 +9,7 @@ test('population report uses sourced records and saves demo key-in across reload
     await page.getByRole('button', { name: 'Sahkan & buka dashboard' }).click();
     await page.goto('/executive');
 
+    await expect(page.getByRole('button', { name: 'Aduan', exact: true })).toHaveCount(0);
     await expect(page.getByText('Tahun rujukan terkini: 2024')).toBeVisible();
     await expect(page.getByText('Perempuan · 2024').locator('..').getByText('Belum dikey-in')).toBeVisible();
     await expect(page.getByText('Lelaki · 2024').locator('..').getByText('Belum dikey-in')).toBeVisible();

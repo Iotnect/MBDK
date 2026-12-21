@@ -69,7 +69,6 @@ export const executiveTabs = [
     'Low Carbon City',
     'Smart City',
     'Safe City',
-    'Aduan',
     'Hasil & Belanja',
 ];
 

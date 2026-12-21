@@ -80,7 +80,7 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
     await expect(page.getByRole('heading', { name: 'Kamera banjir daerah Klang' })).toBeVisible();
 });
 
-test('staff see operational cards and pending feeds on their respective pages', async ({ page }) => {
+test('staff see operational cards and pending feeds on their respective pages', async ({ page }, testInfo) => {
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
         authorized: true, csrfToken: 'test-token',
         user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'it' },
@@ -157,22 +157,25 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await page.route('**/api/v1/eis/dashboard**', (route) => route.fulfill({ status: 503, json: {} }));
     await page.goto('/cctv');
     await expect(page.getByRole('heading', { name: 'Pemantauan CCTV & Amaran AI' })).toBeVisible();
+    if (testInfo.project.name === 'desktop-chrome') { await page.setViewportSize({ width: 1920, height: 1080 }); }
     await page.goto('/command-centre');
     for (const name of ['Paparan CCTV Langsung', 'Ramalan cuaca Klang', 'Kamera banjir daerah Klang', 'Status persimpangan', 'Katalog lapisan GIS', 'Indeks Pencemar Udara Klang', 'Hasil & Belanja', 'Kompaun dan bayaran']) {
         await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     }
+    const map = (await page.getByRole('heading', { name: 'Peta GIS Bandar Klang' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+    const cameras = (await page.getByRole('heading', { name: 'Paparan CCTV Langsung' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+    const status = (await page.getByRole('heading', { name: 'Status Sistem Penting' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+    if (page.viewportSize()!.width >= 1536) {
+        expect(map.x).toBeLessThan(cameras.x);
+        expect(cameras.x).toBeLessThan(status.x);
+        expect(map.y).toBeCloseTo(cameras.y, 0);
+    }
+    await page.screenshot({ fullPage: true, path: testInfo.outputPath('command-centre-session.png') });
     await page.goto('/executive?tab=finance');
     await expect(page.getByRole('heading', { name: 'Hasil & Belanja', exact: true })).toBeVisible();
-    for (const [tab, metric] of [
-        ['Populasi Penduduk', 'Jumlah penduduk'],
-        ['Aduan', 'Aduan diterima'],
-    ]) {
-        await page.getByRole('button', { name: tab, exact: true }).click();
-        await expect(page.getByText('Menunggu rekod rasmi untuk laporan ini.')).toBeVisible();
-        await expect(page.getByText('Data demonstrasi', { exact: true })).toBeVisible();
-        await expect(page.getByText(metric, { exact: true })).toBeVisible();
-        await expect(page.getByRole('heading', { name: 'Trend trafik dan aduan' })).toBeVisible();
-    }
+    await expect(page.getByRole('button', { name: 'Aduan', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Populasi Penduduk', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Populasi daerah Klang' })).toBeVisible();
     await page.getByRole('button', { name: 'eKompaun', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Kompaun dan bayaran' })).toBeVisible();
     await expect(page.getByText('Data belum tersedia', { exact: true })).toBeVisible();

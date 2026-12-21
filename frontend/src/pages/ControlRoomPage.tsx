@@ -126,20 +126,40 @@ export function CommandCentrePage() {
     const canViewFinance = permissions.includes('view-skb');
 
     if (!isDemoAuth) {
-        return <AppShell title="Command Centre" subtitle="Pemantauan operasi Klang">
-            <div className="command-centre-content grid items-start gap-4 xl:grid-cols-2 videowall:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] videowall:grid-rows-[32.5rem_28rem] videowall:[&>section]:max-h-full videowall:[&>section]:overflow-auto">
-                <WallPanel title="Peta GIS Bandar Klang"><GisMap /></WallPanel>
-                <WallPanel title="Paparan CCTV Langsung">
-                    <LocalCctvPanel compact gridClassName={cctvGridClassName} limit={6} />
-                </WallPanel>
-                <KlangWeatherPanel />
-                <TrafficStatusPanel />
-                <AirQualityPanel />
-                <FloodCamerasPanel />
-                <GisCatalogPanel />
-                <EisPanel />
-                {canViewFinance && <SkbPanel compact />}
-                <QuickLinks />
+        return <AppShell title="Command Centre" subtitle="Paparan operasi bersepadu untuk pusat kawalan bandar pintar">
+            <div className="command-centre-content flex flex-col gap-3">
+                <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] 2xl:grid-cols-12">
+                    <WallPanel className="2xl:col-span-7" title="Peta GIS Bandar Klang"><GisMap /></WallPanel>
+                    <WallPanel action={<Link className="inline-flex min-h-11 items-center" to="/cctv">Lihat semua</Link>} className="flex min-h-[32rem] flex-col 2xl:col-span-3 [&>header]:h-11" title="Paparan CCTV Langsung">
+                        <LocalCctvPanel compact gridClassName={cctvGridClassName} limit={6} />
+                    </WallPanel>
+                    <div className="grid gap-3 sm:grid-cols-2 xl:col-span-2 2xl:min-h-[32rem] 2xl:grid-cols-1 2xl:grid-rows-2">
+                        <WallPanel title="Status Sistem Penting">
+                            <p className="p-4 text-xs leading-5 text-slate-400 light:text-slate-600">Status setiap sumber dipaparkan pada panel operasi yang berkaitan.</p>
+                        </WallPanel>
+                        <WallPanel title="Notifikasi Terkini">
+                            <p className="p-4 text-xs leading-5 text-slate-400 light:text-slate-600">Suapan notifikasi belum tersedia.</p>
+                        </WallPanel>
+                    </div>
+                </div>
+
+                <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
+                    <TrafficStatusPanel />
+                    <KlangWeatherPanel />
+                    <FloodCamerasPanel />
+                    <AirQualityPanel />
+                </div>
+
+                <div className={`grid gap-3 ${canViewFinance ? 'xl:grid-cols-12' : ''}`}>
+                    <div className={`grid min-w-0 gap-3 ${canViewFinance ? 'xl:col-span-8' : ''}`}>
+                        <div className="grid gap-3 lg:grid-cols-2">
+                            <GisCatalogPanel />
+                            <EisPanel />
+                        </div>
+                        <QuickLinks />
+                    </div>
+                    {canViewFinance && <div className="min-w-0 xl:col-span-4"><SkbPanel compact /></div>}
+                </div>
             </div>
         </AppShell>;
     }
