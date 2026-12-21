@@ -25,6 +25,8 @@ class SaveDistrictPopulationYearRequest extends FormRequest
         return [
             'year' => ['required', 'integer', 'min:2000', 'max:'.now('Asia/Kuala_Lumpur')->year],
             'residents' => ['required', 'integer', 'min:0'],
+            'women' => ['nullable', 'integer', 'min:0'],
+            'men' => ['nullable', 'integer', 'min:0'],
             'density' => ['required', 'integer', 'min:0'],
             'median_household_income' => ['required', 'numeric', 'min:0'],
             'mean_household_income' => ['required', 'numeric', 'min:0'],

@@ -7,6 +7,7 @@ import { AppShell } from '../components/AppShell';
 import { EisPanel } from '../components/EisPanel';
 import { ExecutiveIndicatorPanel } from '../components/ExecutiveIndicatorPanel';
 import { DistrictPopulationPanel } from '../components/DistrictPopulationPanel';
+import { PopulationProfilePanel } from '../components/PopulationProfilePanel';
 import { TrendChart, ZoneBarChart } from '../components/Charts';
 import { DemoDataNotice, HardcodedIndicator, MetricCard, Panel, StatusBadge } from '../components/ui';
 import { executiveTabs } from '../data/mock';
@@ -30,7 +31,7 @@ const tabMetrics: Record<string, Array<{ label: string; value: string; detail: s
 export function ExecutivePage() {
     const { permissions } = useAuth();
     const [params] = useSearchParams();
-    const [tab, setTab] = useState((params.get('tab') === 'finance' || (!isDemoAuth && permissions.includes('view-skb'))) ? 'Hasil & Belanja' : executiveTabs[0]);
+    const [tab, setTab] = useState(params.get('tab') === 'finance' ? 'Hasil & Belanja' : executiveTabs[0]);
     const [entryOpen, setEntryOpen] = useState(false);
     const indicatorProgram = indicatorPrograms[tab];
 
@@ -54,7 +55,14 @@ export function ExecutivePage() {
 
                 {tab === 'Hasil & Belanja' && <SkbPanel />}
                 {tab === 'eKompaun' && <EisPanel />}
-                {tab === 'Populasi Penduduk' && <DistrictPopulationPanel />}
+                {tab === 'Populasi Penduduk' && <>
+                    <DistrictPopulationPanel />
+                    <section aria-label="Profil sejarah kawasan MBDK">
+                        <h2 className="mb-2 text-lg font-semibold">Profil sejarah kawasan MBDK</h2>
+                        <p className="mb-4 text-xs text-slate-400 light:text-slate-600">Rekod kawasan pentadbiran MBDK di bawah mempunyai tahun rujukan tersendiri dan berbeza skop daripada data daerah Klang di atas.</p>
+                        <PopulationProfilePanel />
+                    </section>
+                </>}
                 {indicatorProgram && <ExecutiveIndicatorPanel key={indicatorProgram} program={indicatorProgram} />}
                 {tabMetrics[tab] && (
                     <>

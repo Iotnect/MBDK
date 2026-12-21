@@ -6,6 +6,8 @@ import { MetricCard, Panel } from './ui';
 interface DistrictYear {
     year: number;
     residents: number;
+    women: number | null;
+    men: number | null;
     density: number;
     median_household_income: number;
     mean_household_income: number;
@@ -18,6 +20,8 @@ interface DistrictYear {
 const fields: { key: keyof DistrictYear; label: string; optional?: boolean }[] = [
     { key: 'year', label: 'Tahun rujukan' },
     { key: 'residents', label: 'Jumlah penduduk' },
+    { key: 'women', label: 'Perempuan', optional: true },
+    { key: 'men', label: 'Lelaki', optional: true },
     { key: 'density', label: 'Kepadatan (penduduk/km²)' },
     { key: 'median_household_income', label: 'Pendapatan isi rumah penengah (RM)' },
     { key: 'mean_household_income', label: 'Pendapatan isi rumah purata (RM)' },
@@ -30,7 +34,7 @@ const fields: { key: keyof DistrictYear; label: string; optional?: boolean }[] =
 const format = new Intl.NumberFormat('ms-MY', { maximumFractionDigits: 2 });
 const inputClass = 'w-full rounded-lg border border-slate-700 bg-ink-950 px-3 py-2 text-sm text-slate-100 light:border-slate-300 light:text-slate-900';
 const blank: DistrictYear = {
-    year: new Date().getFullYear(), residents: 0, density: 0,
+    year: new Date().getFullYear(), residents: 0, women: null, men: null, density: 0,
     median_household_income: 0, mean_household_income: 0,
     age_0_14: null, age_15_64: null, age_65_plus: null, source_url: '',
 };
@@ -109,6 +113,11 @@ export function DistrictPopulationPanel() {
         {usingFallback && !isDemoAuth && <p className="text-sm text-amber-300 light:text-amber-800" role="status">API belum tersedia. Data rujukan dipaparkan; key-in akan tersedia selepas backend dikemas kini.</p>}
         {error && <p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p>}
         {message && <p className="text-sm text-emerald-300 light:text-emerald-700" role="status">{message}</p>}
+        {records[0] && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <MetricCard metric={{ label: `Jumlah penduduk · ${records[0].year}`, value: format.format(records[0].residents), detail: 'Daerah Klang' }} />
+            <MetricCard metric={{ label: `Perempuan · ${records[0].year}`, value: records[0].women == null ? 'Belum dikey-in' : format.format(records[0].women), detail: 'Daerah Klang' }} />
+            <MetricCard metric={{ label: `Lelaki · ${records[0].year}`, value: records[0].men == null ? 'Belum dikey-in' : format.format(records[0].men), detail: 'Daerah Klang' }} />
+        </div>}
         {form && <Panel title={`Key-in daerah Klang · ${form.year}`}><form className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => void save(event)}>
             {fields.map(({ key, label, optional }) => <label className="grid gap-1 text-xs text-slate-300 light:text-slate-700" key={key}>{label}
                 <input className={inputClass} min={key === 'year' ? 2000 : 0} onChange={(event) => setForm((current) => current && ({ ...current, [key]: key === 'source_url' ? event.target.value : event.target.value === '' && optional ? null : Number(event.target.value) }))} required={!optional} step={key.includes('income') ? '0.01' : '1'} type={key === 'source_url' ? 'url' : 'number'} value={form[key] ?? ''} />

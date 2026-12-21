@@ -56,20 +56,24 @@ class PopulationProfileTest extends TestCase
         $this->getJson('/api/v1/district-population-years')->assertOk()
             ->assertJsonPath('data.0.year', 2024)
             ->assertJsonPath('data.0.residents', 1174900)
+            ->assertJsonPath('data.0.women', null)
+            ->assertJsonPath('data.0.men', null)
             ->assertJsonCount(1, 'data');
 
         $user = User::factory()->create(['role' => 'management']);
         $this->actingAs($user)->withSession(['staff.verified_user' => $user->id, 'staff.last_activity' => now()->timestamp]);
         $record = [
-            'year' => 2024, 'residents' => 1175000, 'density' => 1852,
+            'year' => 2024, 'residents' => 1175000, 'women' => 550000, 'men' => 625000, 'density' => 1852,
             'median_household_income' => 8837, 'mean_household_income' => 10912,
             'age_0_14' => 240900, 'age_15_64' => 838900, 'age_65_plus' => 95200,
             'source_url' => 'https://dashboard.mbdk.gov.my/penduduk',
         ];
 
         $this->putJson('/api/v1/district-population-years', $record)->assertOk()
-            ->assertJsonPath('data.residents', 1175000);
-        $this->assertDatabaseHas('district_population_years', ['year' => 2024, 'residents' => 1175000]);
+            ->assertJsonPath('data.residents', 1175000)
+            ->assertJsonPath('data.women', 550000)
+            ->assertJsonPath('data.men', 625000);
+        $this->assertDatabaseHas('district_population_years', ['year' => 2024, 'residents' => 1175000, 'women' => 550000, 'men' => 625000]);
         $this->assertDatabaseCount('district_population_years', 1);
         $this->assertDatabaseHas('population_profiles', ['year' => 2020, 'residents' => 1021300]);
     }
@@ -80,7 +84,7 @@ class PopulationProfileTest extends TestCase
 
         $user = User::factory()->create(['role' => 'it']);
         $this->actingAs($user)->withSession(['staff.verified_user' => $user->id, 'staff.last_activity' => now()->timestamp]);
-        $this->putJson('/api/v1/district-population-years', ['year' => 2025])->assertUnprocessable()
-            ->assertJsonValidationErrors(['residents', 'density', 'source_url']);
+        $this->putJson('/api/v1/district-population-years', ['year' => 2025, 'women' => -1])->assertUnprocessable()
+            ->assertJsonValidationErrors(['residents', 'women', 'density', 'source_url']);
     }
 }
