@@ -19,7 +19,7 @@ export function PublicMapPage() {
             <header className="shrink-0 border-b-4 border-civic-700 bg-white px-4 py-3 sm:px-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                        <img alt="Jata MBDK" className="h-11 w-9 object-contain" height={44} width={36} src={`${import.meta.env.BASE_URL}mbdk-crest.png`} />
+                        <img alt="Jata MBDK" className="h-11 w-9 object-contain" height={44} width={36} src={`${import.meta.env.BASE_URL}logo.mbdk.png`} />
                         <div><h1 className="text-base font-bold text-slate-900 sm:text-lg">Peta Interaktif Klang</h1><p className="text-xs text-slate-600">Portal Awam · Majlis Bandaraya Diraja Klang</p></div>
                     </div>
                     <nav aria-label="Navigasi peta awam" className="flex w-full flex-wrap items-center gap-2 sm:w-auto">

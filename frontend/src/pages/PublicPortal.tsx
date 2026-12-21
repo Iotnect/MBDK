@@ -5,7 +5,7 @@ import { PublicPopulationCards } from '../components/PublicPopulationCards';
 import { HardcodedIndicator } from '../components/ui';
 import { quickLinks } from '../data/quickLinks';
 
-const crestUrl = `${import.meta.env.BASE_URL}mbdk-crest.png`;
+const crestUrl = `${import.meta.env.BASE_URL}logo.mbdk.png`;
 
 const services = [
     { label: 'Bayaran MBDK', detail: 'Cukai & kompaun', icon: CreditCard, tone: 'text-emerald-700 bg-emerald-50' },
