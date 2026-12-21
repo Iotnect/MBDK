@@ -106,8 +106,8 @@ function MiniBar({ label, value, tone = 'cyan' }: { label: string; value: number
 
 function QuickLinks() {
     return (
-        <WallPanel className="flex flex-col" title="Pautan Pantas">
-            <nav aria-label="Pautan pantas Command Centre" className="grid flex-1 grid-cols-2 gap-2 p-3 md:grid-cols-4">
+        <WallPanel className="flex flex-col" title="Pautan Perkhidmatan Bandar">
+            <nav aria-label="Pautan perkhidmatan bandar Command Centre" className="grid flex-1 grid-cols-2 gap-2 p-3 md:grid-cols-4">
                 {quickLinks.map(({ label, href, logo }) => (
                     <a className="flex min-h-16 min-w-0 cursor-pointer items-center gap-2 rounded-md border border-cyan-900 bg-[#09192b] p-2 text-xs font-semibold leading-4 text-slate-200 hover:border-cyan-500 hover:bg-[#10283f] active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 light:border-slate-400 light:bg-slate-50 light:text-slate-900 light:hover:border-cyan-700 light:hover:bg-cyan-50 light:focus-visible:outline-cyan-700 motion-reduce:active:translate-y-0" href={href} key={href} rel="noopener noreferrer" target="_blank">
                         <span className="flex h-10 w-12 shrink-0 items-center justify-center rounded border border-slate-200 bg-white p-1">

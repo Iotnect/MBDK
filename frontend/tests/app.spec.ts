@@ -6,11 +6,11 @@ test('public portal presents the URS civic landing content', async ({ page }, te
     await expect(page.getByRole('heading', { name: /Selamat Datang ke/ })).toBeVisible();
     await expect(page.getByText('Urusan dalam talian')).toBeVisible();
     await expect(page.getByText('Keadaan bandar hari ini')).toBeVisible();
-    const quickLinks = page.getByRole('navigation', { name: 'Pautan pantas awam' });
-    await expect(page.getByRole('heading', { name: 'Pautan Pantas' })).toBeVisible();
+    const quickLinks = page.getByRole('navigation', { name: 'Pautan perkhidmatan bandar awam' });
+    await expect(page.getByRole('heading', { name: 'Pautan Perkhidmatan Bandar' })).toBeVisible();
     await expect(quickLinks.getByRole('link')).toHaveCount(8);
-    await expect(quickLinks.getByRole('link', { name: 'Aduan SISPAA MBDK (tab baharu)' })).toHaveAttribute('href', 'https://mbdk.spab.gov.my/eApps/system/index.do');
-    await expect(quickLinks.getByRole('link', { name: 'MET Malaysia (tab baharu)' })).toHaveAttribute('target', '_blank');
+    await expect(quickLinks.getByRole('link', { name: 'SISPA (tab baharu)' })).toHaveAttribute('href', 'https://mbdk.spab.gov.my/eApps/system/index.do');
+    await expect(quickLinks.getByRole('link', { name: 'Jabatan Meteorologi Malaysia (tab baharu)' })).toHaveAttribute('target', '_blank');
     await expect(page.getByRole('link', { name: /Log Masuk Kakitangan/ })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Buat Aduan', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Aduan Awam/ })).toHaveCount(0);
@@ -50,16 +50,16 @@ test('command centre opens from the dashboard header and presents the operationa
     await expect(page.getByRole('heading', { name: 'Status Sistem Penting' })).toBeVisible();
     await expect(page.locator('body')).not.toHaveCSS('overflow-x', 'scroll');
 
-    const shortcuts = page.getByRole('navigation', { name: 'Pautan pantas Command Centre' });
+    const shortcuts = page.getByRole('navigation', { name: 'Pautan perkhidmatan bandar Command Centre' });
     const destinations = [
-        ['Dashboard MBDK', 'https://dashboard.mbdk.gov.my/'],
-        ['Laman Web MBDK', 'https://www.mbdk.gov.my/ms'],
-        ['Aduan SISPAA MBDK', 'https://mbdk.spab.gov.my/eApps/system/index.do'],
-        ['GES MBDK', 'https://gesweb.mpklang.gov.my/mpk/'],
+        ['Dashboard Majlis Bandaraya Diraja Klang', 'https://dashboard.mbdk.gov.my/'],
+        ['Laman Web Majlis Bandaraya Diraja Klang', 'https://www.mbdk.gov.my/ms'],
+        ['SISPA', 'https://mbdk.spab.gov.my/eApps/system/index.do'],
+        ['Sistem Geospatial Majlis Bandaraya Diraja Klang', 'https://gesweb.mpklang.gov.my/mpk/'],
         ['Portal Kerajaan Negeri Selangor', 'https://www.selangor.gov.my/'],
-        ['JPS', 'https://water.selangor.gov.my/'],
-        ['JAS', 'https://www.doe.gov.my/'],
-        ['MET Malaysia', 'https://www.met.gov.my/'],
+        ['Jabatan Pengairan dan Saliran Selangor', 'https://water.selangor.gov.my/'],
+        ['Jabatan Alam Sekitar', 'https://www.doe.gov.my/'],
+        ['Jabatan Meteorologi Malaysia', 'https://www.met.gov.my/'],
     ];
     await expect(shortcuts.getByRole('link')).toHaveCount(destinations.length);
     for (const [name, href] of destinations) {
@@ -156,9 +156,9 @@ test('staff can switch themes and retain their choice across navigation and relo
 
     await page.getByRole('button', { name: 'Buka Command Centre' }).click();
     await expect(page).toHaveURL(/\/command-centre$/);
-    await expect(page.getByRole('heading', { name: 'Pautan Pantas' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pautan Perkhidmatan Bandar' })).toBeVisible();
     await expect(shell).toHaveCSS('background-color', 'rgb(241, 245, 249)');
-    await page.getByRole('navigation', { name: 'Pautan pantas Command Centre' }).locator('img').evaluateAll((images: HTMLImageElement[]) =>
+    await page.getByRole('navigation', { name: 'Pautan perkhidmatan bandar Command Centre' }).locator('img').evaluateAll((images: HTMLImageElement[]) =>
         Promise.all(images.map((image) => image.decode())),
     );
     await page.screenshot({ fullPage: true, animations: 'disabled', path: testInfo.outputPath('command-centre-light.png') });

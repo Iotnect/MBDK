@@ -115,7 +115,7 @@ test('Command Centre previews the video wall on desktop and fits it at 7680 × 1
     expect((await weather.boundingBox())!.x).toBeGreaterThan((await cctv.boundingBox())!.x);
     const previewBounds = (await page.locator('.command-centre-content').boundingBox())!;
     expect(previewBounds.width / previewBounds.height).toBeCloseTo(7680 / 1800, 1);
-    await expect(page.getByRole('navigation', { name: 'Pautan pantas Command Centre' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('navigation', { name: 'Pautan perkhidmatan bandar Command Centre' })).toBeInViewport({ ratio: 1 });
     await preview.click();
     await expect(preview).toHaveAttribute('aria-pressed', 'false');
     expect((await weather.boundingBox())!.y).toBeGreaterThan((await cctv.boundingBox())!.y + 400);
@@ -125,7 +125,7 @@ test('Command Centre previews the video wall on desktop and fits it at 7680 × 1
         await expect(preview).toBeHidden();
         await expect(cameras.last()).toBeInViewport({ ratio: 1 });
         await expect(page.getByRole('heading', { name: 'Hasil & Belanja' })).toBeInViewport({ ratio: 1 });
-        await expect(page.getByRole('navigation', { name: 'Pautan pantas Command Centre' })).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole('navigation', { name: 'Pautan perkhidmatan bandar Command Centre' })).toBeInViewport({ ratio: 1 });
 
         const mapBounds = (await map.boundingBox())!;
         const cctvBounds = (await cctv.boundingBox())!;
