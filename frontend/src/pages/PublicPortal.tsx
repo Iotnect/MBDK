@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardList, CreditCard, MapPinned, ParkingCircle } from 'lucide-react';
 import { KlangMapPreview } from '../components/KlangMapPreview';
+import { PublicPopulationCards } from '../components/PublicPopulationCards';
 import { HardcodedIndicator } from '../components/ui';
 import { quickLinks } from '../data/quickLinks';
 
@@ -40,6 +41,7 @@ export function PublicPortal() {
                                 <a className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-700 hover:border-civic-700" href="https://go.mbdk.gov.my/"><Banknote size={15} /> Bayaran Online</a>
                                 <a className="flex items-center gap-2 px-3 py-3 text-xs font-semibold text-civic-700" href="#monitoring">Pemantauan Awam <ArrowRight size={14} /></a>
                             </div>
+                            <PublicPopulationCards />
                         </div>
                         <figure className="w-full max-w-xl">
                             <Link aria-labelledby="klang-map-preview-title" className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:border-civic-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-civic-700" to="/peta-interaktif">
