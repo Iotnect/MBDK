@@ -19,6 +19,27 @@ test('public portal presents the URS civic landing content', async ({ page }, te
     await page.screenshot({ fullPage: true, path: testInfo.outputPath('public-portal.png') });
 });
 
+test('login theme follows the chosen mode through MFA and into the dashboard', async ({ page }) => {
+    await page.goto('/login');
+
+    const login = page.locator('main');
+    await expect(login).toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('button', { name: 'Aktifkan light mode' }).click();
+    await expect(login).toHaveCSS('background-color', 'rgb(241, 245, 249)');
+    await expect(page.getByRole('heading', { name: 'Log masuk' })).toHaveCSS('color', 'oklch(0.208 0.042 265.755)');
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Aktifkan dark mode' })).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('button', { name: 'Teruskan dengan MFA' }).click();
+    await expect(page.getByRole('heading', { name: 'Pengesahan MFA' })).toBeVisible();
+    await expect(login).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Sahkan & buka dashboard' }).click();
+    await expect(page.locator('.app-shell')).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Aktifkan dark mode' }).click();
+    await page.reload();
+    await expect(page.locator('.app-shell')).toHaveAttribute('data-theme', 'dark');
+});
+
 test('staff can complete the demo MFA flow and open the dashboard', async ({ page }, testInfo) => {
     await page.goto('/login');
     await expect(page.getByRole('img', { name: 'Jata MBDK' })).toHaveAttribute('src', /\/logo\.mbdk\.png$/);
