@@ -42,10 +42,11 @@ export function DistrictPopulationPanel() {
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
+    const [usingFallback, setUsingFallback] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
-        function present(data: DistrictYear[]) {
+        function present(data: DistrictYear[], fallback = false) {
             if (controller.signal.aborted) { return; }
             let years = data;
             if (isDemoAuth) {
@@ -55,6 +56,7 @@ export function DistrictPopulationPanel() {
                 } catch { /* Ignore invalid local drafts. */ }
             }
             setRecords(years.sort((a, b) => b.year - a.year));
+            setUsingFallback(fallback);
             setLoading(false);
         }
         fetch('/api/v1/district-population-years', { headers: { Accept: 'application/json' }, signal: controller.signal })
@@ -63,12 +65,10 @@ export function DistrictPopulationPanel() {
                 return response.json() as Promise<{ data: DistrictYear[] }>;
             }).then(({ data }) => present(data)).catch(async (cause) => {
                 if (controller.signal.aborted) { return; }
-                if (isDemoAuth) {
-                    try {
-                        const response = await fetch(`${import.meta.env.BASE_URL}district-population-years.json`, { signal: controller.signal });
-                        if (response.ok) { present((await response.json() as { data: DistrictYear[] }).data); return; }
-                    } catch { /* Show the loading error below. */ }
-                }
+                try {
+                    const response = await fetch(`${import.meta.env.BASE_URL}district-population-years.json`, { signal: controller.signal });
+                    if (response.ok) { present((await response.json() as { data: DistrictYear[] }).data, true); return; }
+                } catch { /* Show the loading error below. */ }
                 setError(cause instanceof Error ? cause.message : 'Rekod daerah gagal dimuatkan.');
                 setLoading(false);
             });
@@ -105,7 +105,8 @@ export function DistrictPopulationPanel() {
     if (loading) { return <p role="status">Memuatkan siri tahunan daerah…</p>; }
 
     return <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">Daerah Klang · siri tahunan</h2><p className="text-xs text-slate-400 light:text-slate-600">Skop daerah Klang berbeza daripada profil kawasan MBDK di atas. Data dikemas kini di portal sumber pada 23 April 2026.</p></div><button className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white" onClick={() => setForm({ ...blank })} type="button">Key-in tahun baharu</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">Daerah Klang · siri tahunan</h2><p className="text-xs text-slate-400 light:text-slate-600">Skop daerah Klang berbeza daripada profil kawasan MBDK di atas. Data dikemas kini di portal sumber pada 23 April 2026.</p></div>{(!usingFallback || isDemoAuth) && <button className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white" onClick={() => setForm({ ...blank })} type="button">Key-in tahun baharu</button>}</div>
+        {usingFallback && !isDemoAuth && <p className="text-sm text-amber-300 light:text-amber-800" role="status">API belum tersedia. Data rujukan dipaparkan; key-in akan tersedia selepas backend dikemas kini.</p>}
         {error && <p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p>}
         {message && <p className="text-sm text-emerald-300 light:text-emerald-700" role="status">{message}</p>}
         {form && <Panel title={`Key-in daerah Klang · ${form.year}`}><form className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => void save(event)}>
@@ -115,7 +116,7 @@ export function DistrictPopulationPanel() {
             <div className="flex items-end gap-2 sm:col-span-2 xl:col-span-4"><button className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={saving} type="submit">Simpan rekod</button><button className="panel px-4 py-2 text-sm" onClick={() => setForm(null)} type="button">Batal</button></div>
         </form></Panel>}
         <Panel title="Penduduk, kepadatan dan pendapatan isi rumah">
-            <div className="overflow-x-auto" role="region" aria-label="Siri tahunan penduduk daerah Klang" tabIndex={0}><table className="w-full min-w-[42rem] text-left text-sm"><thead className="border-b border-slate-700 light:border-slate-300"><tr>{['Tahun', 'Penduduk', 'Kepadatan / km²', 'Penengah isi rumah', 'Purata isi rumah', 'Tindakan'].map((label) => <th className="px-4 py-3" key={label} scope="col">{label}</th>)}</tr></thead><tbody>{records.map((item) => <tr className="border-b border-slate-800 light:border-slate-200" key={item.year}><th className="px-4 py-3" scope="row">{item.year}</th><td className="px-4 py-3">{format.format(item.residents)}</td><td className="px-4 py-3">{format.format(item.density)}</td><td className="px-4 py-3">RM {format.format(item.median_household_income)}</td><td className="px-4 py-3">RM {format.format(item.mean_household_income)}</td><td className="px-4 py-3"><button className="underline" onClick={() => setForm({ ...item })} type="button">Kemaskini {item.year}</button></td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto" role="region" aria-label="Siri tahunan penduduk daerah Klang" tabIndex={0}><table className="w-full min-w-[42rem] text-left text-sm"><thead className="border-b border-slate-700 light:border-slate-300"><tr>{['Tahun', 'Penduduk', 'Kepadatan / km²', 'Penengah isi rumah', 'Purata isi rumah', 'Tindakan'].map((label) => <th className="px-4 py-3" key={label} scope="col">{label}</th>)}</tr></thead><tbody>{records.map((item) => <tr className="border-b border-slate-800 light:border-slate-200" key={item.year}><th className="px-4 py-3" scope="row">{item.year}</th><td className="px-4 py-3">{format.format(item.residents)}</td><td className="px-4 py-3">{format.format(item.density)}</td><td className="px-4 py-3">RM {format.format(item.median_household_income)}</td><td className="px-4 py-3">RM {format.format(item.mean_household_income)}</td><td className="px-4 py-3">{(!usingFallback || isDemoAuth) && <button className="underline" onClick={() => setForm({ ...item })} type="button">Kemaskini {item.year}</button>}</td></tr>)}</tbody></table></div>
         </Panel>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {records.filter((item) => item.age_0_14 !== null).slice(0, 1).map((item) => <div className="contents" key={item.year}>

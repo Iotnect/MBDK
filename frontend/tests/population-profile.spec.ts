@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('population report uses sourced records and saves demo key-in across reloads', async ({ page }) => {
+    test.skip(process.env.E2E_SESSION_MODE === 'true', 'Requires demo frontend.');
     await page.route('**/api/v1/population-profiles', (route) => route.abort());
     await page.route('**/api/v1/district-population-years', (route) => route.abort());
     await page.goto('/login');
@@ -22,4 +23,21 @@ test('population report uses sourced records and saves demo key-in across reload
 
     await page.reload();
     await expect(page.getByRole('link', { name: 'Laporan populasi kemas kini' })).toBeVisible();
+});
+
+test('staff sees sourced records when the deployed API has no population routes', async ({ page }) => {
+    test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Requires session frontend.');
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'test-token', permissions: [],
+        user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'management' },
+    } } }));
+    await page.route('**/api/v1/population-profiles', (route) => route.fulfill({ status: 404 }));
+    await page.route('**/api/v1/district-population-years', (route) => route.fulfill({ status: 404 }));
+
+    await page.goto('/executive');
+
+    await expect(page.getByText('1,021,300')).toBeVisible();
+    await expect(page.getByText('1,174,900')).toBeVisible();
+    await expect(page.getByText('API belum tersedia.').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Key-in tahun baharu' })).toHaveCount(0);
 });

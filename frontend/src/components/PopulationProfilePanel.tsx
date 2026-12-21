@@ -54,10 +54,11 @@ export function PopulationProfilePanel() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [status, setStatus] = useState('');
+    const [usingFallback, setUsingFallback] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
-        function present(data: PopulationProfile[]) {
+        function present(data: PopulationProfile[], fallback = false) {
             if (controller.signal.aborted) { return; }
             let profiles = data;
             if (isDemoAuth) {
@@ -69,6 +70,7 @@ export function PopulationProfilePanel() {
             profiles.sort((a, b) => b.year - a.year);
             setRecords(profiles);
             setYear(profiles[0]?.year ?? null);
+            setUsingFallback(fallback);
             setLoading(false);
         }
         fetch('/api/v1/population-profiles', { headers: { Accept: 'application/json' }, signal: controller.signal })
@@ -77,12 +79,10 @@ export function PopulationProfilePanel() {
                 return response.json() as Promise<{ data: PopulationProfile[] }>;
             }).then(({ data }) => present(data)).catch(async (cause) => {
                 if (controller.signal.aborted) { return; }
-                if (isDemoAuth) {
-                    try {
-                        const response = await fetch(`${import.meta.env.BASE_URL}population-profile.json`, { signal: controller.signal });
-                        if (response.ok) { present((await response.json() as { data: PopulationProfile[] }).data); return; }
-                    } catch { /* Show the loading error below. */ }
-                }
+                try {
+                    const response = await fetch(`${import.meta.env.BASE_URL}population-profile.json`, { signal: controller.signal });
+                    if (response.ok) { present((await response.json() as { data: PopulationProfile[] }).data, true); return; }
+                } catch { /* Show the loading error below. */ }
                 setError(cause instanceof Error ? cause.message : 'Rekod populasi gagal dimuatkan.');
                 setLoading(false);
             });
@@ -124,6 +124,7 @@ export function PopulationProfilePanel() {
 
     return <div className="flex flex-col gap-4">
         <div><h2 className="text-lg font-semibold">Kawasan pentadbiran MBDK</h2><p className="text-xs text-slate-400 light:text-slate-600">Profil kawasan majlis daripada pelan tindakan dan <a className="underline" href="https://dashboard.mbdk.gov.my/profil_pentadbiran" rel="noopener noreferrer" target="_blank">Dashboard MBDK · Profil Pentadbiran</a>.</p></div>
+        {usingFallback && !isDemoAuth && <p className="text-sm text-amber-300 light:text-amber-800" role="status">API belum tersedia. Data rujukan dipaparkan; key-in akan tersedia selepas backend dikemas kini.</p>}
         <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-wrap items-end gap-3">
                 {records.length > 0 && <label className="grid gap-1 text-sm">Tahun rujukan
@@ -133,10 +134,10 @@ export function PopulationProfilePanel() {
                 </label>}
                 {isDemoAuth && <p className="text-xs text-amber-300 light:text-amber-800">Mod demo: perubahan key-in disimpan dalam pelayar ini sahaja.</p>}
             </div>
-            <div className="flex gap-2">
+            {(!usingFallback || isDemoAuth) && <div className="flex gap-2">
                 {record && <button className="panel px-3 py-2 text-sm" onClick={() => { setStatus(''); setForm({ ...record }); }} type="button">Kemaskini</button>}
                 <button className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white" onClick={() => { setStatus(''); setForm({ ...emptyProfile }); }} type="button"><FileInput size={16} />Key-in tahun baharu</button>
-            </div>
+            </div>}
         </div>
         {error && <p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p>}
         {status && <p className="text-sm text-emerald-300 light:text-emerald-700" role="status">{status}</p>}
