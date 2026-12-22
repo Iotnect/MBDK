@@ -82,6 +82,8 @@ test('official GIS layers load independently and can be toggled and retried', as
     expect(requested.filter((id) => id === 'flood-hotspots').length).toBeGreaterThan(1);
 
     await page.goto('/dashboard');
+    await expect(page.getByRole('group', { name: 'Lapisan GIS MBDK' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Pilih lapisan peta' }).click();
     await expect(page.getByRole('checkbox', { name: 'Sempadan MBDK', exact: true })).toBeVisible();
     await page.goto('/command-centre');
     await expect(page.getByRole('group', { name: 'Lapisan GIS MBDK' })).toHaveCount(0);

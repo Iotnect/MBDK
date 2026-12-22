@@ -11,15 +11,14 @@ test('enforcement demo uses synthetic data without any EIS API request', async (
     await expect(page.getByRole('alert')).toHaveText('Kod demo ialah 246810.');
     await page.getByLabel('Kod pengesahan').fill('246810');
     await page.getByRole('button', { name: 'Sahkan & buka dashboard' }).click();
-    const result = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Kompaun 2026', exact: true }) });
-    await expect(result.getByRole('table')).toBeVisible();
-    await expect(result.getByText('Demo · data contoh sahaja · tiada e-mel dihantar')).toBeVisible();
+    const result = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Kompaun dan bayaran', exact: true }) });
+    await expect(result.locator('.recharts-wrapper')).toBeVisible();
+    await expect(result.getByRole('table')).toHaveCount(0);
     await expect(result.locator('form')).toHaveCount(0);
-    await expect(result.getByText('420 kompaun dikeluarkan · RM 4,500.00 bayaran diterima')).toBeVisible();
     await result.screenshot({ path: testInfo.outputPath('eis-demo.png') });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByLabel('Tukar persona demo').selectOption('management');
-    await expect(page.getByRole('table', { name: /Kompaun dikeluarkan dan bayaran/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kompaun dan bayaran', exact: true })).toBeVisible();
     expect(eisRequests).toBe(0);
 });
 
@@ -29,7 +28,7 @@ test('management can view compound trends while IT cannot view financial records
         localStorage.setItem('mbdk-demo-role', 'management');
     });
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { name: 'Kompaun 2026', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kompaun dan bayaran', exact: true })).toBeVisible();
     await page.getByLabel('Tukar persona demo').selectOption('it');
     await expect(page.getByRole('button', { name: 'Log masuk eKompaun', exact: true })).toHaveCount(0);
     await expect(page.getByRole('table', { name: /Kompaun dikeluarkan dan bayaran/ })).toHaveCount(0);

@@ -41,10 +41,10 @@ test('Dashboard Utama shows one CCTV stream and navigates between cameras', asyn
     expect(connectedIds).not.toContain('cam2');
     const cardBounds = (await panel.boundingBox())!;
     const cameraBounds = (await activeCamera.boundingBox())!;
-    const airQualityBounds = (await page.getByRole('heading', { name: 'Indeks Pencemar Udara Klang' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+    const floodBounds = (await page.getByRole('heading', { name: 'Kamera banjir daerah Klang' }).locator('xpath=ancestor::section[1]').boundingBox())!;
     expect(cardBounds.height).toBeLessThan(350);
     expect(cameraBounds.width / cameraBounds.height).toBeCloseTo(16 / 9, 1);
-    expect(airQualityBounds.y).toBeGreaterThanOrEqual(cardBounds.y + cardBounds.height);
+    expect(floodBounds.y).toBeGreaterThanOrEqual(cardBounds.y + cardBounds.height);
     await panel.screenshot({ path: testInfo.outputPath('dashboard-cctv-carousel.png') });
     await viewer.getByRole('button', { name: 'Kamera seterusnya' }).click();
     await expect(activeCamera).toHaveAttribute('aria-label', 'Krematorium · CAM 2');

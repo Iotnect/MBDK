@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CloudSun, Radio, Wind } from 'lucide-react';
+import { isDemoAuth } from '../auth';
 import { Panel } from './ui';
 
 interface ForecastDay {
@@ -32,6 +33,7 @@ export function EnvironmentOverviewPanel() {
     const [airError, setAirError] = useState(false);
 
     useEffect(() => {
+        if (isDemoAuth) { return; }
         const controller = new AbortController();
         let timer: ReturnType<typeof setTimeout>;
         async function refresh() {

@@ -14,6 +14,12 @@ test('Command Centre shows only the eKompaun chart while Dashboard Eksekutif kee
         paid: [{ type: 'payment', department: 'MBDK', month: 1, year: 2026, count: 5, amount: '125.00' }],
     }, meta: { degraded: false, freshness: 'recent' } } }));
 
+    await page.goto('/dashboard');
+    const dashboardPanel = page.getByRole('heading', { name: 'Kompaun dan bayaran' }).locator('xpath=ancestor::section[1]');
+    await expect(dashboardPanel.locator('.recharts-wrapper')).toBeVisible();
+    await expect(dashboardPanel.getByRole('table')).toHaveCount(0);
+    await expect(dashboardPanel.getByRole('button', { name: 'Segerakkan sumber eKompaun' })).toHaveCount(0);
+
     await page.goto('/command-centre');
     const commandPanel = page.getByRole('heading', { name: 'Kompaun dan bayaran' }).locator('xpath=ancestor::section[1]');
     await expect(commandPanel.locator('.recharts-wrapper')).toBeVisible();
@@ -28,8 +34,9 @@ test('Command Centre shows only the eKompaun chart while Dashboard Eksekutif kee
     await expect(detailPanel.getByRole('button', { name: 'Segerakkan sumber eKompaun' })).toBeVisible();
 });
 
-test('staff dashboard renders verified sources and retries a temporary forecast failure', async ({ page }, testInfo) => {
+test('staff dashboard groups current weather and IPU with the Command Centre GIS legend', async ({ page }, testInfo) => {
     const receivedAt = '2026-11-30T04:00:00Z';
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     let forecastUnavailable = true;
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({
         json: { data: {
@@ -42,7 +49,7 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
     await page.route('**/api/v1/dashboard/weather', (route) => {
         return forecastUnavailable
             ? route.fulfill({ status: 502, json: { message: 'Provider unavailable' } })
-            : route.fulfill({ json: { data: [{ date: '2026-11-30', summary: 'Hujan', minTemp: 24, maxTemp: 31 }], meta: { receivedAt } } });
+            : route.fulfill({ json: { data: [{ date: today, summary: 'Hujan', minTemp: 24, maxTemp: 31 }], meta: { receivedAt } } });
     });
     await page.route('**/api/v1/dashboard/traffic', (route) => route.fulfill({
         json: { data: [{ id: '104000', name: 'Jalan Batu Nilam', status: 'inactive', latitude: 3.01, longitude: 101.43, alarmStatus: 'No Recent Alarm', alarmDate: null }], meta: { receivedAt } },
@@ -57,23 +64,29 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
     await page.clock.install();
     await page.goto('/dashboard');
 
-    const weather = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Ramalan cuaca Klang' }) });
-    await expect(weather.getByRole('status')).toHaveText('Pelayan gagal mendapatkan data daripada penyedia.');
+    const environment = page.getByRole('heading', { name: 'Cuaca, IPU & METS' }).locator('xpath=ancestor::section[1]');
+    await expect(environment.getByText('Belum tersedia', { exact: true })).toBeVisible();
+    await expect(environment.getByText('51', { exact: true })).toBeVisible();
+    await expect(environment.getByText('Sederhana', { exact: true })).toBeVisible();
+    await expect(environment.getByText('API belum tersedia')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ramalan cuaca Klang' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Indeks Pencemar Udara Klang' })).toHaveCount(0);
     forecastUnavailable = false;
-    const retry = weather.getByRole('button', { name: 'Cuba semula' });
-    await retry.focus();
-    await retry.press('Enter');
-    await expect(weather.getByText('24–31 °C')).toBeVisible();
-    await expect(weather.getByText('Hujan', { exact: true })).toBeVisible();
+    await page.clock.fastForward(300_000);
+    await expect(environment.getByText('24–31°C')).toBeVisible();
+    await expect(environment.getByText('Hujan', { exact: true })).toBeVisible();
 
     const flood = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Kamera banjir daerah Klang' }) });
     await flood.getByText('1 kamera, 1 dalam talian').click();
     await expect(flood.getByText('Bandar Klang', { exact: true })).toBeVisible();
     await expect(flood.getByRole('link', { name: 'Lihat imej kamera di portal JPS' })).toHaveAttribute('href', /districtId=6/);
-    await expect(page.getByText('IPU 51', { exact: true })).toBeVisible();
-    await expect(page.getByText('Sederhana', { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Buka portal APIMS' })).toHaveAttribute('href', 'https://eqms.doe.gov.my/APIMS/main');
-
+    const map = page.getByRole('heading', { name: 'Peta GIS Bandar Klang' }).locator('xpath=ancestor::section[1]');
+    const layerMenu = map.getByRole('button', { name: 'Pilih lapisan peta' });
+    await expect(layerMenu).toContainText('Legenda');
+    await expect(map.getByRole('group', { name: 'Lapisan GIS MBDK' })).toHaveCount(0);
+    await layerMenu.click();
+    await expect(map.getByRole('group', { name: 'Lapisan GIS MBDK' }).getByRole('checkbox')).toHaveCount(4);
+    await layerMenu.click();
     await expect(page.getByRole('heading', { name: 'Katalog lapisan GIS' })).toHaveCount(0);
     await expect(page.getByText('Jalan Batu Nilam', { exact: true })).toBeVisible();
     await expect(page.getByText('Tidak aktif', { exact: true })).toBeVisible();
@@ -82,8 +95,7 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
 
     forecastUnavailable = true;
     await page.clock.fastForward(300_000);
-    await expect(weather.getByRole('status')).toContainText('Paparan menggunakan data terakhir');
-    await expect(weather.getByText('24–31 °C')).toBeVisible();
+    await expect(environment.getByText('24–31°C')).toBeVisible();
 
     await page.goto('/traffic');
     await expect(page.getByRole('heading', { name: 'Lampu jalan SB Lighting' })).toBeVisible();

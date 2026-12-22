@@ -112,14 +112,15 @@ for (const role of ['enforcement', 'management', 'it']) {
         await expect(page.getByRole('heading', { name: 'Dashboard Pemantauan Bersepadu', exact: true })).toBeVisible();
         await expect(page.getByLabel('Tukar persona demo')).toHaveCount(0);
         if (role === 'enforcement') {
-            const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Kompaun 2026', exact: true }) });
-            await expect(panel.getByRole('table')).toBeVisible();
+            const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Kompaun dan bayaran', exact: true }) });
+            await expect(panel.locator('.recharts-wrapper')).toBeVisible();
+            await expect(panel.getByRole('table')).toHaveCount(0);
             await expect(panel.locator('form')).toHaveCount(0);
             await panel.screenshot({ path: testInfo.outputPath('eis-session-rbac.png') });
             await page.reload();
-            await expect(page.getByRole('heading', { name: 'Kompaun 2026', exact: true })).toBeVisible();
+            await expect(page.getByRole('heading', { name: 'Kompaun dan bayaran', exact: true })).toBeVisible();
         } else {
-            await expect(page.getByRole('heading', { name: 'Kompaun 2026', exact: true })).toHaveCount(0);
+            await expect(page.getByRole('heading', { name: 'Kompaun dan bayaran', exact: true })).toHaveCount(0);
             expect(snapshotRequests).toBe(0);
         }
         const menu = page.getByRole('button', { name: 'Buka menu', exact: true });
