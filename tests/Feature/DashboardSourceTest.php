@@ -39,6 +39,7 @@ class DashboardSourceTest extends TestCase
 
         foreach (['traffic', 'flood-cameras', 'air-quality'] as $source) {
             $this->getJson('/api/v1/public/monitoring/'.$source)->assertOk()
+                ->assertHeaderMissing('Set-Cookie')
                 ->assertJsonPath('data', [])->assertJsonStructure(['meta' => ['source', 'receivedAt']]);
             $this->getJson('/api/v1/public/monitoring/'.$source)->assertOk();
         }

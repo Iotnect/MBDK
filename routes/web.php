@@ -56,6 +56,7 @@ Route::get('api/v1/skb/{dataset}', SkbDashboardController::class)
 
 Route::prefix('api/v1/public/monitoring')->name('public.monitoring.')
     ->middleware('throttle:30,1')
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
     ->group(function (): void {
         Route::get('/traffic', [DashboardSourceController::class, 'traffic'])->name('traffic');
         Route::get('/flood-cameras', [DashboardSourceController::class, 'floodCameras'])->name('flood-cameras');
