@@ -4,10 +4,9 @@ import { isDemoAuth } from '../auth';
 import type { DistrictYear } from './DistrictPopulationPanel';
 import type { PopulationProfile } from './PopulationProfilePanel';
 import { MetricCard } from './ui';
+import { PopulationChart, type PopulationChartData } from './PopulationChart';
 
 type SharedField = 'residents' | 'women' | 'men' | 'density';
-type DistrictField = 'median_household_income' | 'mean_household_income' | 'age_0_14' | 'age_15_64' | 'age_65_plus';
-type ProfileField = 'labour_participation' | 'employed' | 'unemployed' | 'area_km2';
 
 const numberFormat = new Intl.NumberFormat('ms-MY', { maximumFractionDigits: 2 });
 
@@ -67,52 +66,63 @@ export function PopulationSummaryCards({ districtYears }: { districtYears: Distr
         cards.push({ label: `${label} · ${selected.year}`, value: numberFormat.format(selected[field] ?? 0), detail: `${scope}${unit}` });
     }
 
-    function addDistrict(field: DistrictField, label: string, formatValue = (value: number) => numberFormat.format(value)) {
-        const record = latestWithValue(districtYears, (item) => item[field]);
-        if (!record) { return; }
-        cards.push({ label: `${label} · ${record.year}`, value: formatValue(record[field] ?? 0), detail: 'Daerah Klang' });
-    }
-
-    function addProfile(field: ProfileField, label: string, formatValue = (value: number) => numberFormat.format(value)) {
-        const record = latestWithValue(profiles ?? [], (item) => item[field]);
-        if (!record) { return; }
-        cards.push({ label: `${label} · ${record.year}`, value: formatValue(record[field]), detail: 'Kawasan pentadbiran MBDK' });
-    }
-
     addShared('residents', 'Jumlah penduduk');
-    addShared('women', 'Perempuan');
-    addShared('men', 'Lelaki');
-    addShared('density', 'Kepadatan penduduk', ' · penduduk / km²');
-    addDistrict('median_household_income', 'Pendapatan isi rumah penengah', (value) => `RM ${numberFormat.format(value)}`);
-    addDistrict('mean_household_income', 'Pendapatan isi rumah purata', (value) => `RM ${numberFormat.format(value)}`);
-    addDistrict('age_0_14', 'Umur 0–14');
-    addDistrict('age_15_64', 'Umur 15–64');
-    addDistrict('age_65_plus', 'Umur 65 ke atas');
-    addProfile('labour_participation', 'Kadar penyertaan tenaga buruh', (value) => `${numberFormat.format(value)}%`);
-    addProfile('employed', 'Penduduk bekerja');
-    addProfile('unemployed', 'Tidak bekerja');
-    addProfile('area_km2', 'Luas kawasan', (value) => `${numberFormat.format(value)} km²`);
 
     if (profiles === null) { return <p role="status">Memuatkan ringkasan populasi…</p>; }
 
-    const groups = [
-        { title: 'Penduduk & kawasan', columns: 'xl:grid-cols-5', labels: ['Jumlah penduduk', 'Perempuan', 'Lelaki', 'Kepadatan penduduk', 'Luas kawasan'] },
-        { title: 'Pecahan umur', columns: 'xl:grid-cols-3', labels: ['Umur 0–14', 'Umur 15–64', 'Umur 65 ke atas'] },
-        { title: 'Pendapatan isi rumah', columns: 'xl:grid-cols-2', labels: ['Pendapatan isi rumah penengah', 'Pendapatan isi rumah purata'] },
-        { title: 'Tenaga buruh', columns: 'xl:grid-cols-3', labels: ['Kadar penyertaan tenaga buruh', 'Penduduk bekerja', 'Tidak bekerja'] },
-    ];
+    const genderSources = [
+        ...districtYears.map((record) => ({ ...record, scope: 'Daerah Klang' })),
+        ...profiles.map((record) => ({ ...record, scope: 'Kawasan pentadbiran MBDK' })),
+    ].filter((record) => record.women != null && record.men != null).sort((a, b) => b.year - a.year);
+    const gender = genderSources[0];
+    const age = [...districtYears].sort((a, b) => b.year - a.year).find((record) => record.age_0_14 != null && record.age_15_64 != null && record.age_65_plus != null);
+    const income = latestWithValue(districtYears, (record) => record.median_household_income != null && record.mean_household_income != null ? record.year : null);
+    const employment = latestWithValue(profiles, (record) => record.employed != null && record.unemployed != null ? record.year : null);
+    const area = latestWithValue(profiles, (record) => record.area_km2);
+    const participation = latestWithValue(profiles, (record) => record.labour_participation);
+    const ageTotal = age ? age.age_0_14! + age.age_15_64! + age.age_65_plus! : 0;
+    const workingAgeShare = age && ageTotal > 0 ? (age.age_15_64! / ageTotal * 100).toFixed(1) : null;
+    if (age) {
+        cards.push({ label: `Penduduk umur bekerja · ${age.year}`, value: numberFormat.format(age.age_15_64!), detail: `Umur 15–64${workingAgeShare ? ` · ${workingAgeShare}% pecahan umur` : ''}` });
+    }
+    if (income) {
+        cards.push({ label: `Pendapatan penengah · ${income.year}`, value: `RM ${numberFormat.format(income.median_household_income)}`, detail: 'Isi rumah · Daerah Klang' });
+    }
+    addShared('density', 'Kepadatan penduduk', ' · penduduk / km²');
+    const districtChart = (record: DistrictYear, values: PopulationChartData['values']): PopulationChartData => ({ year: record.year, scope: 'Daerah Klang', sourceUrl: record.source_url, values });
 
     return <div className="flex flex-col gap-6">
         {error && <p className="text-sm text-amber-300 light:text-amber-800" role="alert">{error}</p>}
         {cards.length === 0 && <p className="text-sm text-slate-400 light:text-slate-600">Belum ada rekod populasi. Tambah rekod melalui butang Key in data tahun baharu.</p>}
-        {groups.map(({ title, labels, columns }) => {
-            const metrics = cards.filter((metric) => labels.includes(metric.label.split(' · ')[0]));
-            return metrics.length > 0 && <section className="flex flex-col gap-3" key={title} aria-label={title}>
-                <h3 className="text-sm font-semibold text-slate-200 light:text-slate-800">{title}</h3>
-                <div className={`grid gap-3 sm:grid-cols-2 ${columns}`}>
-                    {metrics.map((metric) => <MetricCard key={metric.label} metric={metric} wrapText />)}
-                </div>
-            </section>;
-        })}
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {cards.map((metric) => <MetricCard key={metric.label} metric={metric} wrapText />)}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+            <PopulationChart title="Populasi mengikut umur" summary={workingAgeShare ? `${workingAgeShare}% daripada pecahan umur direkodkan berada dalam lingkungan umur bekerja (15–64 tahun).` : undefined} data={age ? districtChart(age, [
+                { name: 'Umur 0–14', value: age.age_0_14!, fill: '#2563eb' },
+                { name: 'Umur 15–64', value: age.age_15_64!, fill: '#0891b2' },
+                { name: 'Umur 65 ke atas', value: age.age_65_plus!, fill: '#d97706' },
+            ]) : undefined} />
+            <PopulationChart title="Pendapatan isi rumah" currency data={income ? districtChart(income, [
+                { name: 'Penengah', value: income.median_household_income, fill: '#2563eb' },
+                { name: 'Purata', value: income.mean_household_income, fill: '#0891b2' },
+            ]) : undefined} />
+            <PopulationChart title="Komposisi jantina" donut data={gender ? {
+                year: gender.year, scope: gender.scope, sourceUrl: gender.source_url, values: [
+                    { name: 'Perempuan', value: gender.women!, fill: '#0891b2' },
+                    { name: 'Lelaki', value: gender.men!, fill: '#2563eb' },
+                ],
+            } : undefined} />
+            <PopulationChart title="Rekod pekerjaan" data={employment ? {
+                year: employment.year, scope: 'Kawasan pentadbiran MBDK', sourceUrl: employment.source_url, values: [
+                    { name: 'Penduduk bekerja', value: employment.employed, fill: '#0891b2' },
+                    { name: 'Tidak bekerja', value: employment.unemployed, fill: '#d97706' },
+                ],
+            } : undefined} />
+        </div>
+        {(area || participation) && <dl className="flex flex-wrap gap-x-8 gap-y-3 border-t border-slate-700 pt-4 text-xs text-slate-400 light:border-slate-300 light:text-slate-600">
+            {area && <div><dt>Luas kawasan · {area.year}</dt><dd className="mt-1 font-medium text-slate-200 light:text-slate-800">{numberFormat.format(area.area_km2)} km² · Kawasan pentadbiran MBDK</dd></div>}
+            {participation && <div><dt>Kadar penyertaan tenaga buruh · {participation.year}</dt><dd className="mt-1 font-medium text-slate-200 light:text-slate-800">{numberFormat.format(participation.labour_participation)}% · Kawasan pentadbiran MBDK</dd></div>}
+        </dl>}
     </div>;
 }
