@@ -25,6 +25,8 @@ type ParkingCategory = 'Bahagian' | 'Zon' | 'Kawasan';
 const dateFormat = new Intl.DateTimeFormat('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 const numberFormat = new Intl.NumberFormat('ms-MY');
 const pageSize = 20;
+const parkingRetryDelay = 10_000;
+const parkingRetryMessage = 'Mencuba semula secara automatik setiap 10 saat.';
 const fieldClass = 'min-h-11 w-full min-w-0 rounded-lg border border-slate-700 bg-ink-800 px-3 text-sm text-slate-100 light:border-slate-300 light:text-slate-900';
 const buttonClass = 'inline-flex min-h-11 items-center rounded-lg border border-slate-700 px-3 text-sm font-semibold text-cyan-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 light:border-slate-300 light:text-cyan-800 light:hover:bg-slate-100';
 
@@ -96,39 +98,51 @@ function ParkingWartaSummary({ summary, locations }: { summary: ParkingBreakdown
 function ParkingCategoryDetails({ category, initialLocations }: { category: ParkingCategory; initialLocations?: ParkingLocation[] }) {
     const [locations, setLocations] = useState<ParkingLocation[] | null>(initialLocations ?? null);
     const [error, setError] = useState('');
-    const [attempt, setAttempt] = useState(0);
+    const [retrying, setRetrying] = useState(false);
 
     useEffect(() => {
-        if (initialLocations) { return; }
+        if (initialLocations?.length) { return; }
         const controller = new AbortController();
+        let retryTimer: ReturnType<typeof setTimeout> | undefined;
         async function load() {
+            let retryable = true;
             try {
                 const response = await fetch('/api/v1/dashboard/parking-warta', {
                     cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal,
                 });
+                retryable = response.status !== 401 && response.status !== 403;
                 if (response.status === 401) { throw new Error('Sesi telah tamat. Sila log masuk semula.'); }
                 if (!response.ok) { throw new Error('Butiran warta parkir belum dapat dimuatkan.'); }
                 const payload = await response.json();
                 if (!Array.isArray(payload?.data)) { throw new Error('Format rekod warta parkir tidak dapat dibaca.'); }
-                if (!controller.signal.aborted) { setLocations(payload.data); }
+                if (!controller.signal.aborted) {
+                    setLocations(payload.data);
+                    setError('');
+                    setRetrying(payload.data.length === 0);
+                    if (!payload.data.length) { retryTimer = setTimeout(() => { void load(); }, parkingRetryDelay); }
+                }
             } catch (cause) {
-                if (!controller.signal.aborted) { setError(cause instanceof Error ? cause.message : 'Butiran warta parkir belum dapat dimuatkan.'); }
+                if (controller.signal.aborted) { return; }
+                setError(cause instanceof Error ? cause.message : 'Butiran warta parkir belum dapat dimuatkan.');
+                setRetrying(retryable);
+                if (retryable) { retryTimer = setTimeout(() => { void load(); }, parkingRetryDelay); }
             }
         }
         void load();
-        return () => controller.abort();
-    }, [attempt, initialLocations]);
+        return () => {
+            controller.abort();
+            clearTimeout(retryTimer);
+        };
+    }, [initialLocations]);
 
-    if (error) {
-        return <div className="space-y-2 p-4 text-sm">
-            <p role="status">{error}</p>
-            <button className={buttonClass} onClick={() => { setError(''); setAttempt((previous) => previous + 1); }} type="button">Cuba semula</button>
-        </div>;
+    const availableLocations = initialLocations?.length ? initialLocations : locations;
+    if (error && !initialLocations?.length) {
+        return <p className="p-4 text-sm" role="status">{error} {retrying && parkingRetryMessage}</p>;
     }
-    if (!locations) { return <p className="p-4 text-sm" role="status">Memuatkan butiran warta parkir…</p>; }
-    if (!locations.length) { return <p className="p-4 text-sm" role="status">Tiada rekod warta parkir tersedia.</p>; }
+    if (!availableLocations) { return <p className="p-4 text-sm" role="status">Memuatkan butiran warta parkir…</p>; }
+    if (!availableLocations.length) { return <p className="p-4 text-sm" role="status">Tiada rekod warta parkir tersedia. {parkingRetryMessage}</p>; }
 
-    return <ParkingCategoryList category={category} key={category} locations={locations} />;
+    return <ParkingCategoryList category={category} key={category} locations={availableLocations} />;
 }
 
 function ParkingCategoryList({ category, locations }: { category: ParkingCategory; locations: ParkingLocation[] }) {
@@ -233,26 +247,24 @@ function ParkingWartaTable({ locations, showFilters = true }: { locations: Parki
     );
 }
 
-const parkingRetryDelays = [500, 1500];
-
 export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
     const { role } = useAuth();
     const [result, setResult] = useState<ParkingRegister | null>(null);
     const [summary, setSummary] = useState<ParkingBreakdown | null>(null);
     const [error, setError] = useState('');
-    const [attempt, setAttempt] = useState(0);
+    const [retrying, setRetrying] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
         let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
-        async function load(retry = 0) {
+        async function load() {
             let retryable = true;
             try {
                 const response = await fetch('/api/v1/dashboard/parking-warta' + (compact ? '/summary' : ''), {
                     cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal,
                 });
-                retryable = response.status >= 500;
+                retryable = response.status !== 401 && response.status !== 403;
                 if (response.status === 401) { throw new Error('Sesi telah tamat. Sila log masuk semula.'); }
                 if (!response.ok) { throw new Error('Rekod warta parkir belum dapat dimuatkan.'); }
 
@@ -269,7 +281,7 @@ export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
                         const detailsResponse = await fetch('/api/v1/dashboard/parking-warta', {
                             cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal,
                         });
-                        retryable = detailsResponse.status >= 500;
+                        retryable = detailsResponse.status !== 401 && detailsResponse.status !== 403;
                         if (detailsResponse.status === 401) { throw new Error('Sesi telah tamat. Sila log masuk semula.'); }
                         if (!detailsResponse.ok) { throw new Error('Rekod warta parkir belum dapat dimuatkan.'); }
                         register = await detailsResponse.json();
@@ -282,17 +294,16 @@ export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
                 if (!controller.signal.aborted) {
                     setResult(register);
                     setSummary(breakdown);
+                    setError('');
+                    setRetrying(register.meta.total === 0);
+                    if (register.meta.total === 0) { retryTimer = setTimeout(() => { void load(); }, parkingRetryDelay); }
                 }
             } catch (cause) {
                 if (controller.signal.aborted) { return; }
 
-                const delay = parkingRetryDelays[retry];
-                if (retryable && delay !== undefined) {
-                    retryTimer = setTimeout(() => { void load(retry + 1); }, delay);
-                    return;
-                }
-
                 setError(cause instanceof Error ? cause.message : 'Rekod warta parkir belum dapat dimuatkan.');
+                setRetrying(retryable);
+                if (retryable) { retryTimer = setTimeout(() => { void load(); }, parkingRetryDelay); }
             }
         }
 
@@ -301,18 +312,17 @@ export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
             controller.abort();
             clearTimeout(retryTimer);
         };
-    }, [attempt, compact]);
+    }, [compact]);
 
     const updatedOn = result?.meta.sourceUpdatedOn;
 
     return (
         <Panel action={compact && canAccessModule(role, ['enforcement', 'it']) && <Link className={buttonClass} to="/parking">Lihat senarai</Link>} title="Lokasi Parkir Berbayar">
-            {error ? <div className="space-y-2 p-4 text-sm">
-                <p role="status">{error}</p>
-                <button className={buttonClass} onClick={() => { setError(''); setAttempt((previous) => previous + 1); }} type="button">Cuba semula</button>
-            </div> : !result ? <p className="p-4 text-sm" role="status">Memuatkan rekod warta parkir…</p> : <>
+            {error ? <p className="p-4 text-sm" role="status">{error} {retrying && parkingRetryMessage}</p>
+                : !result ? <p className="p-4 text-sm" role="status">Memuatkan rekod warta parkir…</p> : <>
                 {compact && summary ? <ParkingWartaSummary locations={result.data.length ? result.data : undefined} summary={summary} />
-                    : result.data.length ? <ParkingWartaTable locations={result.data} /> : <p className="p-4 text-sm" role="status">Tiada rekod warta parkir tersedia.</p>}
+                    : result.data.length ? <ParkingWartaTable locations={result.data} /> : <p className="p-4 text-sm" role="status">Tiada rekod warta parkir tersedia. {retrying && parkingRetryMessage}</p>}
+                {compact && retrying && <p className="px-4 pb-4 text-sm" role="status">Tiada rekod warta parkir tersedia. {parkingRetryMessage}</p>}
                 {updatedOn && <SourceFooter source="Jabatan Penguatkuasa MBDK" updated={`Dikemas kini ${dateFormat.format(new Date(updatedOn))}`} />}
             </>}
         </Panel>
