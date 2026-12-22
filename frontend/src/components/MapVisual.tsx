@@ -54,7 +54,7 @@ function textNode(text: string) {
     return node;
 }
 
-export function MapVisual({ compact = false, focusRoad, focusRequest = 0, publicView = false, fullScreen = false, onMapReady, layerControls }: { compact?: boolean; focusRoad?: string; focusRequest?: number; publicView?: boolean; fullScreen?: boolean; onMapReady?: (map: L.Map) => void; layerControls?: ReactNode }) {
+export function MapVisual({ compact = false, focusRoad, focusRequest = 0, publicView = false, fullScreen = false, onMapReady, layerControls }: { compact?: boolean; focusRoad?: string; focusRequest?: number; publicView?: boolean; fullScreen?: boolean; onMapReady?: (map: L.Map, boundaries: Geometry[]) => void; layerControls?: ReactNode }) {
     const container = useRef<HTMLDivElement>(null);
     const scrollableLayers = useRef<HTMLDivElement>(null);
     const mapRef = useRef<L.Map | null>(null);
@@ -148,7 +148,7 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
             };
             map.on('zoomend moveend overlayadd', updateLabels);
             updateLabels();
-            onMapReady?.(map);
+            onMapReady?.(map, dataset.features.filter((feature) => feature.properties.kind === 'boundary').map((feature) => feature.geometry));
             setData(dataset);
         }).catch(() => { if (active) { setError(true); } });
         return () => {
@@ -270,16 +270,16 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
             <div className="absolute bottom-12 left-3 z-[500] flex items-end gap-2">
                 <button aria-label="Pilih lapisan peta" aria-expanded={layerMenu} className="map-surface flex items-center gap-2 rounded-lg p-2.5 text-xs font-medium" onClick={() => setLayerMenu((open) => !open)} type="button"><Layers3 size={16} />{layerControls && 'Legenda'}</button>
                 <button aria-label="Papar seluruh daerah Klang" className="map-surface rounded-lg p-2.5" onClick={() => { if (boundaryRef.current) { mapRef.current?.fitBounds(boundaryRef.current, { padding: [20, 30] }); } if (selectionRef.current) { mapRef.current?.removeLayer(selectionRef.current); selectionRef.current = null; } setMessage(''); setQuery(''); }} type="button"><LocateFixed size={16} /></button>
-                {layerMenu && <div className={`map-surface absolute bottom-12 left-0 rounded-lg p-3 ${layerControls ? 'max-h-[min(28rem,65vh)] w-[min(18rem,calc(100vw-64px))] overflow-y-auto overscroll-contain' : 'w-56'}`} onKeyDown={(event) => { if (event.key === 'Escape') { setLayerMenu(false); } }} ref={layerControls ? scrollableLayers : undefined}>
-                    {layerControls}
-                    {layerControls && !publicView && basemapNotice}
-                    {(!layerControls || publicView) && <fieldset className={layerControls ? 'mt-3 border-t border-slate-300 pt-2' : undefined}>
-                        <legend className="sr-only">Lapisan peta asas</legend>
-                        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs"><input checked={basemapEnabled && !basemapError} disabled={!data} onChange={(event) => { setBasemapEnabled(event.target.checked); setBasemapError(false); }} type="checkbox" />Peta asas OSM berwarna</label>
-                        {([['boundary', 'Sempadan daerah'], ['road', 'Rangkaian jalan'], ['water', 'Sungai / terusan'], ['place', 'Nama tempat']] as const).map(([kind, label]) => <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs" key={kind}><input checked={visible[kind]} disabled={!data} onChange={() => toggleLayer(kind)} type="checkbox" />{label}</label>)}
-                    </fieldset>}
-                </div>}
             </div>
+            {layerMenu && <div className={`map-surface absolute bottom-24 left-3 z-[500] rounded-lg p-3 ${layerControls ? 'max-h-[min(28rem,calc(100%-11rem))] w-[min(18rem,calc(100vw-64px))] overflow-y-auto overscroll-contain' : 'w-56'}`} onKeyDown={(event) => { if (event.key === 'Escape') { setLayerMenu(false); } }} ref={layerControls ? scrollableLayers : undefined}>
+                {layerControls}
+                {layerControls && !publicView && basemapNotice}
+                {(!layerControls || publicView) && <fieldset className={layerControls ? 'mt-3 border-t border-slate-300 pt-2' : undefined}>
+                    <legend className="sr-only">Lapisan peta asas</legend>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs"><input checked={basemapEnabled && !basemapError} disabled={!data} onChange={(event) => { setBasemapEnabled(event.target.checked); setBasemapError(false); }} type="checkbox" />Peta asas OSM berwarna</label>
+                    {([['boundary', 'Sempadan daerah'], ['road', 'Rangkaian jalan'], ['water', 'Sungai / terusan'], ['place', 'Nama tempat']] as const).map(([kind, label]) => <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs" key={kind}><input checked={visible[kind]} disabled={!data} onChange={() => toggleLayer(kind)} type="checkbox" />{label}</label>)}
+                </fieldset>}
+            </div>}
             <div className={`map-surface absolute bottom-12 right-3 z-[400] items-center gap-2 rounded-lg p-1.5 text-[10px] sm:px-3 sm:py-2 ${data ? 'flex' : 'hidden sm:flex'}`}>
                 {data && <HardcodedIndicator label="Lapisan geografi OSM daripada snapshot statik" />}
                 <div className="hidden sm:block">
