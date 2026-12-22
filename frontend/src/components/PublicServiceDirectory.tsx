@@ -27,7 +27,7 @@ export function PublicServiceDirectory() {
     const resultCount = visibleGroups.reduce((total, group) => total + group.sections.reduce((count, section) => count + section.links.length, 0), 0);
 
     return (
-        <section aria-labelledby="public-hebahan-title" className="scroll-mt-6 border-y border-slate-200 bg-white" id="hebahan">
+        <section aria-labelledby="public-hebahan-title" className="scroll-mt-6 border-y border-slate-200" id="hebahan">
             <div className="mx-auto max-w-7xl px-5 py-12 md:py-16">
                 <div className="flex flex-wrap items-end justify-between gap-5">
                     <div>
