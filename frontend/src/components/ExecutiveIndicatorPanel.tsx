@@ -45,7 +45,19 @@ function SavedRecords({ program, records, catalog, canWrite, onEdit }: {
 }) {
     const columns = columnLabels[program];
     return <Panel hardcoded={isDemoAuth} title="Rekod tersimpan">
-        <div className="max-h-96 overflow-auto" role="region" aria-label="Jadual rekod tersimpan" tabIndex={0}>
+        <div className="grid gap-3 p-3 sm:hidden">
+            {records.length === 0 && <p className="text-sm">Belum ada rekod bagi tahun ini.</p>}
+            {records.map((record) => {
+                const [label, ...cells] = recordCells(record, catalog);
+                return <div className="flex flex-col gap-3 border-b border-slate-700 pb-3 light:border-slate-200" key={record.id}>
+                    <div className="flex items-start justify-between gap-3"><strong className="min-w-0 break-words text-sm">{label}</strong>
+                        {canWrite && <button className="panel shrink-0 px-3 py-2 text-xs" aria-label={`Kemaskini ${label}`} type="button" onClick={() => onEdit(record)}>Kemaskini</button>}
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2 text-xs">{cells.map((cell, index) => <div key={columns[index + 1]}><dt className="text-slate-400 light:text-slate-600">{columns[index + 1]}</dt><dd className="break-words">{cell}</dd></div>)}</dl>
+                </div>;
+            })}
+        </div>
+        <div className="hidden max-h-96 overflow-auto sm:block" role="region" aria-label="Jadual rekod tersimpan" tabIndex={0}>
             <table aria-label="Rekod tersimpan" className="w-full min-w-[35rem] text-left text-sm">
                 <thead className="sticky top-0 border-b border-slate-700/50 bg-ink-850 text-xs text-slate-400 light:border-slate-300/50 light:text-slate-600">
                     <tr>
@@ -80,6 +92,11 @@ function IndicatorYear({ program, year }: { program: IndicatorProgram; year: num
     const [form, setForm] = useState<{ record: IndicatorRecord | null } | null>(null);
     const [status, setStatus] = useState('');
     const [zoneKey, setZoneKey] = useState('');
+    const [showRecords, setShowRecords] = useState(false);
+
+    useEffect(() => {
+        if (status) { window.scrollTo({ top: 0 }); }
+    }, [status]);
 
     useEffect(() => {
         if (isDemoAuth) { return; }
@@ -124,7 +141,7 @@ function IndicatorYear({ program, year }: { program: IndicatorProgram; year: num
     }
 
     return <>
-        {(canWrite || zones.size > 0) && <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-end justify-end gap-3">
+        <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-end justify-end gap-2">
             {zones.size > 0 && <label className="grid min-w-0 max-w-60 gap-1 text-sm">
                 Zon LCC / PBT
                 <select className={selectClass} onChange={(event) => { setForm(null); setZoneKey(event.target.value); }} value={selectedZone}>
@@ -134,12 +151,13 @@ function IndicatorYear({ program, year }: { program: IndicatorProgram; year: num
             {canWrite && <button className={primaryButton} onClick={() => { setStatus(''); setForm({ record: null }); }} type="button">
                 <FileInput aria-hidden size={16} />Key-in
             </button>}
-        </div>}
-        <div className="col-span-2 flex min-w-0 flex-col gap-4">
+            <button className="panel px-3 py-2 text-sm" type="button" aria-expanded={showRecords} onClick={() => setShowRecords((current) => !current)}>Rekod & kemas kini</button>
+            {status && <p className="self-center text-xs text-emerald-300 light:text-emerald-700" role="status">{status}</p>}
+        </div>
+        <div className="col-span-2 flex min-w-0 flex-col gap-3">
             {!canWrite && !isDemoAuth && <p className="px-1 text-sm text-slate-400 light:text-slate-600">
                 Akses bacaan. Log masuk dengan akaun kakitangan MBDK untuk key-in.
             </p>}
-            {status && <p className="px-1 text-sm text-emerald-300 light:text-emerald-700" role="status">{status}</p>}
             {form && <ExecutiveIndicatorForm
                 catalog={catalog} key={form.record?.id ?? 'new'} onClose={() => setForm(null)} onSaved={saved}
                 program={program} record={form.record} year={year} zone={zones.get(selectedZone) ?? ''}
@@ -149,16 +167,18 @@ function IndicatorYear({ program, year }: { program: IndicatorProgram; year: num
                 records={records.filter((row): row is SafeCityCrimeRecord => 'cases' in row)} />}
             {program === 'low-carbon-city' && <LowCarbonSummary catalog={catalog} history={history.filter((point) => point.zone_key === selectedZone)} year={year}
                 records={carbonRecords.filter((row) => row.zone_key === selectedZone)} />}
-            <SavedRecords program={program} records={records} catalog={catalog} canWrite={canWrite}
-                onEdit={(record) => { setStatus(''); setForm({ record }); }} />
+            <div hidden={!showRecords}>
+                <SavedRecords program={program} records={records} catalog={catalog} canWrite={canWrite}
+                    onEdit={(record) => { setStatus(''); setForm({ record }); }} />
+            </div>
         </div>
     </>;
 }
 
 export function ExecutiveIndicatorPanel({ program }: { program: IndicatorProgram }) {
     const [year, setYear] = useState(yearNow);
-    return <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-4">
-        <label className="col-start-1 row-start-1 grid w-fit self-end gap-1 text-sm">
+    return <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-3">
+        <label className="col-start-1 row-start-1 flex w-fit items-center self-end gap-2 text-xs">
             Tahun laporan
             <select className={selectClass} onChange={(event) => setYear(Number(event.target.value))} value={year}>
                 {Array.from({ length: yearNow - 1999 }, (_, index) => yearNow - index).map((number) => <option key={number}>{number}</option>)}

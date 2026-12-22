@@ -32,7 +32,6 @@ const fields: { key: keyof DistrictYear; label: string; optional?: boolean }[] =
     { key: 'source_url', label: 'Pautan sumber' },
 ];
 
-const format = new Intl.NumberFormat('ms-MY', { maximumFractionDigits: 2 });
 const inputClass = 'w-full rounded-lg border border-slate-700 bg-ink-950 px-3 py-2 text-sm text-slate-100 light:border-slate-300 light:text-slate-900';
 const blank: DistrictYear = {
     year: new Date().getFullYear(), residents: 0, women: null, men: null, density: 0,
@@ -48,6 +47,7 @@ export function DistrictPopulationPanel() {
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
     const [usingFallback, setUsingFallback] = useState(false);
+    const [editYear, setEditYear] = useState<number | null>(null);
     const formContainer = useRef<HTMLDivElement>(null);
     const formIsOpen = form !== null;
 
@@ -107,6 +107,7 @@ export function DistrictPopulationPanel() {
             const next = [saved, ...records.filter((item) => item.year !== saved.year)].sort((a, b) => b.year - a.year);
             if (isDemoAuth) { localStorage.setItem('mbdk-district-population', JSON.stringify(next)); }
             setRecords(next);
+            setEditYear(saved.year);
             setForm(null);
             setMessage(isDemoAuth ? 'Rekod daerah disimpan dalam pelayar ini.' : 'Rekod daerah berjaya disimpan.');
         } catch (cause) { setError(cause instanceof Error ? cause.message : 'Rekod gagal disimpan.'); }
@@ -118,7 +119,15 @@ export function DistrictPopulationPanel() {
     return <div className="flex flex-col gap-3">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div><h2 className="text-lg font-semibold">Populasi daerah Klang</h2><p className="text-xs text-slate-400 light:text-slate-600">{records[0] ? `Tahun rujukan terkini: ${records[0].year}` : 'Belum ada rekod populasi.'}</p></div>
-            {(!usingFallback || isDemoAuth) && <button className="shrink-0 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500" onClick={() => { setMessage(''); setForm({ ...blank, year: new Date().getFullYear() }); }} type="button">Key in data tahun baharu</button>}
+            {(!usingFallback || isDemoAuth) && <div className="flex flex-wrap items-center gap-2">
+                {records.length > 0 && <>
+                    <select aria-label="Tahun untuk dikemas kini" className={inputClass} style={{ width: 'auto' }} onChange={(event) => setEditYear(Number(event.target.value))} value={editYear ?? records[0].year}>
+                        {records.map((record) => <option key={record.year} value={record.year}>{record.year}</option>)}
+                    </select>
+                    <button className="panel px-3 py-2 text-sm" type="button" onClick={() => { const record = records.find((item) => item.year === (editYear ?? records[0].year)); if (record) { setForm({ ...record }); } }}>Kemaskini {editYear ?? records[0].year}</button>
+                </>}
+                <button className="shrink-0 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500" onClick={() => { setMessage(''); setForm({ ...blank, year: new Date().getFullYear() }); }} type="button">Key in data tahun baharu</button>
+            </div>}
         </header>
         {usingFallback && !isDemoAuth && <p className="text-sm text-amber-300 light:text-amber-800" role="status">API belum tersedia. Data rujukan dipaparkan; key-in akan tersedia selepas backend dikemas kini.</p>}
         {error && <p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p>}
@@ -132,15 +141,5 @@ export function DistrictPopulationPanel() {
         <section aria-label="Ringkasan populasi penduduk" className="flex flex-col gap-3">
             <PopulationSummaryCards districtYears={records} />
         </section>
-        <details className="border-t border-slate-700 pt-2 light:border-slate-300">
-        <summary className="cursor-pointer rounded py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500">Lihat rekod tahunan & kemas kini data</summary>
-        <div className="flex flex-col gap-4 pt-4">
-        <Panel title="Penduduk, kepadatan dan pendapatan isi rumah">
-            <div className="overflow-x-auto" role="region" aria-label="Siri tahunan penduduk daerah Klang" tabIndex={0}><table className="w-full min-w-[42rem] text-left text-sm"><thead className="border-b border-slate-700 light:border-slate-300"><tr>{['Tahun', 'Penduduk', 'Kepadatan / km²', 'Penengah isi rumah', 'Purata isi rumah', 'Tindakan'].map((label) => <th className="px-4 py-3" key={label} scope="col">{label}</th>)}</tr></thead><tbody>{records.map((item) => <tr className="border-b border-slate-800 light:border-slate-200" key={item.year}><th className="px-4 py-3" scope="row">{item.year}</th><td className="px-4 py-3">{format.format(item.residents)}</td><td className="px-4 py-3">{format.format(item.density)}</td><td className="px-4 py-3">RM {format.format(item.median_household_income)}</td><td className="px-4 py-3">RM {format.format(item.mean_household_income)}</td><td className="px-4 py-3">{(!usingFallback || isDemoAuth) && <button className="underline" onClick={() => setForm({ ...item })} type="button">Kemaskini {item.year}</button>}</td></tr>)}</tbody></table></div>
-        </Panel>
-        <Panel title="Pecahan umur mengikut tahun"><div className="overflow-x-auto" role="region" aria-label="Siri tahunan umur penduduk daerah Klang" tabIndex={0}><table className="w-full min-w-[30rem] text-left text-sm"><thead><tr>{['Tahun', 'Umur 0–14', 'Umur 15–64', 'Umur 65 ke atas'].map((label) => <th className="px-4 py-3" key={label} scope="col">{label}</th>)}</tr></thead><tbody>{records.filter((item) => item.age_0_14 !== null).map((item) => <tr className="border-t border-slate-800 light:border-slate-200" key={item.year}><th className="px-4 py-3" scope="row">{item.year}</th><td className="px-4 py-3">{format.format(item.age_0_14 ?? 0)}</td><td className="px-4 py-3">{format.format(item.age_15_64 ?? 0)}</td><td className="px-4 py-3">{format.format(item.age_65_plus ?? 0)}</td></tr>)}</tbody></table></div></Panel>
-        <a className="text-xs text-cyan-300 underline light:text-cyan-700" href="https://dashboard.mbdk.gov.my/penduduk" rel="noopener noreferrer" target="_blank">Sumber: Dashboard MBDK · Penduduk</a>
-        </div>
-        </details>
     </div>;
 }

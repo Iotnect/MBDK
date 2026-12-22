@@ -1,5 +1,46 @@
 import { expect, test } from '@playwright/test';
 
+test('keying in a new population year immediately updates all dashboard charts', async ({ page }) => {
+    test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Requires session frontend.');
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'test-token', permissions: [],
+        user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'management' },
+    } } }));
+    let saved: object | null = null;
+    await page.route('**/api/v1/district-population-years', (route) => {
+        if (route.request().method() === 'PUT') {
+            expect(route.request().headers()['x-csrf-token']).toBe('test-token');
+            saved = route.request().postDataJSON();
+            return route.fulfill({ json: { data: saved } });
+        }
+        return saved ? route.fulfill({ json: { data: [saved] } }) : route.fulfill({ path: 'public/district-population-years.json', contentType: 'application/json' });
+    });
+    await page.route('**/api/v1/population-profiles', (route) => route.fulfill({ path: 'public/population-profile.json', contentType: 'application/json' }));
+    await page.goto('/executive');
+    await expect(page.getByText('Jumlah penduduk · 2024')).toBeVisible();
+    await page.getByRole('button', { name: 'Key in data tahun baharu', exact: true }).click();
+    for (const [name, value] of [
+        ['Tahun rujukan', '2025'], ['Jumlah penduduk', '1200000'], ['Perempuan', '550000'], ['Lelaki', '650000'],
+        ['Kepadatan (penduduk/km²)', '2000'], ['Pendapatan isi rumah penengah (RM)', '9000'], ['Pendapatan isi rumah purata (RM)', '11000'],
+        ['Umur 0–14', '200000'], ['Umur 15–64', '900000'], ['Umur 65 ke atas', '100000'],
+    ]) { await page.getByRole('spinbutton', { name, exact: true }).fill(value); }
+    await page.getByRole('textbox', { name: 'Pautan sumber' }).fill('https://example.test/population');
+    await page.getByRole('button', { name: 'Simpan rekod', exact: true }).click();
+
+    await expect(page.getByText('Jumlah penduduk · 2025').locator('..')).toContainText('1,200,000');
+    await expect(page.getByRole('region', { name: 'Populasi mengikut umur' })).toContainText('Daerah Klang · 2025');
+    await expect(page.getByText('Umur 15–64 · 2025').locator('..')).toContainText('900,000');
+    await expect(page.getByRole('region', { name: 'Komposisi jantina' })).toContainText('Daerah Klang · 2025');
+    await expect(page.getByText('Perempuan · 2025').locator('..')).toContainText('550,000');
+    await expect(page.getByText('Lelaki · 2025').locator('..')).toContainText('650,000');
+    await expect(page.getByRole('region', { name: 'Pendapatan isi rumah', exact: true }).getByText('Purata · 2025').locator('..')).toContainText('RM 11,000');
+    await expect(page.getByText('Pendapatan penengah · 2025').locator('..')).toContainText('RM 9,000');
+    await expect(page.getByRole('region', { name: 'Rekod pekerjaan' })).toContainText('Kawasan pentadbiran MBDK · 2020');
+    await expect(page.getByRole('table')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText('Jumlah penduduk · 2025').locator('..')).toContainText('1,200,000');
+});
+
 test('executive population metrics and all charts fit in one desktop viewport', async ({ page }, testInfo) => {
     test.skip(process.env.E2E_SESSION_MODE !== 'true' || testInfo.project.name !== 'desktop-chrome', 'Requires desktop session frontend.');
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
@@ -81,10 +122,8 @@ test('population report uses sourced records and saves demo key-in across reload
     await expect(page.getByText('Kepadatan penduduk · 2020')).toHaveCount(0);
     await expect(page.getByText('Kadar penyertaan tenaga buruh · 2020')).toBeVisible();
     await expect(page.getByText('Luas kawasan · 2020')).toBeVisible();
-    await page.getByText('Lihat rekod tahunan & kemas kini data', { exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Siri tahunan penduduk daerah Klang' }).getByText('1,174,900')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Siri tahunan penduduk daerah Klang' }).getByRole('row')).toHaveCount(2);
-    await expect(page.getByRole('region', { name: 'Siri tahunan umur penduduk daerah Klang' }).getByText('838,900')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Siri tahunan penduduk daerah Klang' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Siri tahunan umur penduduk daerah Klang' })).toHaveCount(0);
     await expect(page.getByText('1.183 Juta')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Trend trafik dan aduan' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Kemaskini 2024' }).click();
@@ -95,8 +134,7 @@ test('population report uses sourced records and saves demo key-in across reload
     await expect(page.getByRole('status').filter({ hasText: 'Rekod daerah disimpan dalam pelayar ini.' })).toBeVisible();
 
     await page.reload();
-    await page.getByText('Lihat rekod tahunan & kemas kini data', { exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Siri tahunan penduduk daerah Klang' }).getByText('1,174,901')).toBeVisible();
+    await expect(page.getByText('Jumlah penduduk · 2024').locator('..')).toContainText('1,174,901');
     await expect(page.getByText('Perempuan · 2024').locator('..').getByText('500,000')).toBeVisible();
     await expect(page.getByText('Lelaki · 2024').locator('..').getByText('674,901')).toBeVisible();
     await expect(summary.locator('article')).toHaveCount(4);

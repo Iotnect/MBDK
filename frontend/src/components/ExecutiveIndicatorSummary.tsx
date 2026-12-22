@@ -5,7 +5,7 @@ import { formatIndicatorNumber, IndicatorComparison, IndicatorDonut, IndicatorTr
 import { MetricCard } from './ui';
 import { isDemoAuth } from '../auth';
 
-const graphGrid = 'grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]';
+const graphGrid = 'grid gap-3 lg:grid-cols-2';
 const statusSeries = [
     { key: 'planned', name: 'Dirancang', color: '#94a3b8' },
     { key: 'in-progress', name: 'Dalam pelaksanaan', color: '#38bdf8' },
@@ -23,8 +23,8 @@ const emissionSectors = [
 ];
 
 function MetricCards({ values }: { values: [string, number, string][] }) {
-    return <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {values.map(([label, value, detail]) => <MetricCard hardcoded={isDemoAuth} key={label} metric={{ label, value: formatIndicatorNumber.format(value), detail }} wrapText />)}
+    return <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {values.map(([label, value, detail]) => <MetricCard hardcoded={isDemoAuth} key={label} metric={{ label, value: formatIndicatorNumber.format(value), detail }} wrapText compact />)}
     </div>;
 }
 
@@ -89,7 +89,7 @@ export function SafeCitySummary({ records, catalog, year, history }: {
                 { name: 'Jenayah harta benda', color: '#fbbf24', value: property },
             ]} />
         </div>
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className={graphGrid}>
             <IndicatorComparison title="Jenis jenayah mengikut daerah" series={districts}
                 rows={categories.map(([category, item]) => ({
                     name: item.label,
