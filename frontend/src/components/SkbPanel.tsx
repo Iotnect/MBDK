@@ -181,7 +181,6 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
                 {busy && !report && <p role="status" className="text-sm">Memuatkan laporan kewangan…</p>}
                 {report && <>
                     <p className="text-xs leading-5 text-slate-400 light:text-slate-600">{report.source} · Data sehingga {report.cutoff}</p>
-                    {report.cutoff !== date && report.source === 'SKB EIS' && <p className="text-xs leading-5 text-amber-300 light:text-amber-800" role="status">Ringkasan bagi {date} belum tersedia. Tarikh kemas kini transaksi perlu disahkan dengan SKB.</p>}
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
                         {metrics.map(([label, value]) => <div className="min-w-0" key={label}>
                             <dt className="text-xs leading-5 text-slate-400 light:text-slate-600">{label}</dt>
@@ -213,8 +212,14 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
         {canWrite && mode === 'auto' && <p className="text-sm">Pilih Rekod kemasukan manual untuk memaparkan butang Key-in.</p>}
         {canWrite && mode === 'manual' && entryOpen && <EntryForm date={date} recent={recent} onSaved={(savedDate) => { setDate(savedDate); setMode('manual'); setRevision((value) => value + 1); }} />}
         <p className="text-xs">Auto-refresh setiap 5 minit apabila halaman kelihatan. Penapis tarikh digunakan; API ringkasan tidak menyediakan pecahan zon.</p>
+        <section aria-label="Ruang laporan kewangan" className="min-h-[108rem] space-y-4 sm:min-h-[85rem] xl:min-h-[50rem]">
         {error && <p role="alert" className="rounded-md border border-red-400 p-3">{error}</p>}
-        {busy && !report && <p role="status">Memuatkan laporan kewangan…</p>}
+        {!report && <>
+            <p role="status" className="text-sm">{busy ? 'Memuatkan laporan kewangan…' : 'Laporan kewangan belum tersedia.'}</p>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{['Anggaran hasil tahunan', 'Hasil sebenar', 'Belanja sebenar', 'Baki peruntukan'].map((name) => <MetricCard key={name} metric={{ label: name, value: '—', detail: busy ? 'Memuatkan data' : 'Tidak tersedia' }} />)}</div>
+            <p className="text-sm">Kutipan kompaun: <b>—</b></p>
+            <div className="grid min-w-0 gap-4 xl:grid-cols-2">{['Hasil: Anggaran vs Sebenar', 'Belanja: Anggaran vs Sebenar'].map((title) => <Panel key={title} title={title} eyebrow="RM · anggaran tahunan dan sebenar terkumpul"><div className="flex min-h-72 items-center justify-center p-4 text-sm text-slate-400 light:text-slate-600">{busy ? 'Memuatkan data…' : 'Data belum tersedia.'}</div></Panel>)}</div>
+        </>}
         {report && <>
             <p className="text-sm">Sumber: <b>{report.source}</b> · Data sehingga {report.cutoff}</p>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[['Anggaran hasil tahunan', report.revenueEstimate], ['Hasil sebenar', report.revenueActual], ['Belanja sebenar', report.expenditureActual], ['Baki peruntukan', remaining]].map(([name, value]) => <div className="min-w-0" title={money(value as number | null)} key={String(name)}><MetricCard hardcoded={isDemoAuth} metric={{ label: String(name), value: cardMoney(value as number | null), detail: Math.abs(Number(value)) >= 1_000_000 ? 'Nilai penuh pada tooltip' : 'Tahun laporan dipilih' }} /></div>)}</div>
@@ -222,6 +227,7 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
             {!compact && <div className="grid min-w-0 gap-4 xl:grid-cols-2"><ComparisonPanel title="Hasil: Anggaran vs Sebenar" rows={report.revenue} /><ComparisonPanel title="Belanja: Anggaran vs Sebenar" rows={report.expenditure} /></div>}
             {report.notices.map((notice) => <p className="text-xs leading-5" key={notice}>{notice}</p>)}
         </>}
+        </section>
         {!compact && <EisPanel year={Number(date.slice(0, 4))} cutoff={report?.source === 'SKB EIS' ? report.cutoff : date} skbAmount={report?.source === 'SKB EIS' ? report.compound : undefined} />}
     </div><SourceFooter source={report?.source ?? 'Belum tersedia'} updated={report ? `Diterima ${new Date(report.receivedAt).toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' })}` : 'Tiada laporan dipaparkan'} /></Panel>;
 }
