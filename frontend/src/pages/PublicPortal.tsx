@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardList, CreditCard, MapPinned, ParkingCircle } from 'lucide-react';
 import { KlangMapPreview } from '../components/KlangMapPreview';
 import { PublicPopulationCards } from '../components/PublicPopulationCards';
+import { PublicServiceDirectory } from '../components/PublicServiceDirectory';
 import { HardcodedIndicator } from '../components/ui';
 import { quickLinks } from '../data/quickLinks';
 
@@ -18,6 +19,7 @@ const services = [
 export function PublicPortal() {
     return (
         <div className="public-surface min-h-screen">
+            <a className="sr-only z-50 rounded-lg bg-civic-700 p-3 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4" href="#hebahan">Langkau ke hebahan</a>
             <header className="border-b-4 border-civic-700 bg-white">
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3">
                     <div className="flex items-center gap-3">
@@ -28,6 +30,13 @@ export function PublicPortal() {
                         <ShieldCheck size={15} /> Log Masuk Kakitangan
                     </Link>
                 </div>
+                <nav aria-label="Navigasi utama awam" className="border-t border-slate-100">
+                    <div className="mx-auto flex max-w-7xl flex-wrap gap-x-6 px-5 text-xs font-semibold text-slate-600 sm:text-sm">
+                        <a className="py-3 hover:text-civic-700" href="#hebahan">Hebahan</a>
+                        <a className="py-3 hover:text-civic-700" href="#services">Perkhidmatan</a>
+                        <Link className="py-3 hover:text-civic-700" to="/peta-interaktif">Peta & pemantauan</Link>
+                    </div>
+                </nav>
             </header>
 
             <main>
@@ -39,6 +48,7 @@ export function PublicPortal() {
                             <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-600 md:text-base">Portal maklumat dan perkhidmatan digital untuk warga Klang — pantau keadaan bandar secara masa nyata, akses e-perkhidmatan, dan dapatkan hebahan rasmi Majlis.</p>
                             <div className="mt-7 flex flex-wrap gap-3">
                                 <a className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-700 hover:border-civic-700" href="https://go.mbdk.gov.my/"><Banknote size={15} /> Bayaran Online</a>
+                                <a className="flex items-center gap-2 px-3 py-3 text-xs font-semibold text-civic-700" href="#hebahan">Lihat hebahan <ArrowRight aria-hidden="true" size={14} /></a>
                                 <Link className="flex items-center gap-2 px-3 py-3 text-xs font-semibold text-civic-700" to="/peta-interaktif">Pemantauan Awam <ArrowRight size={14} /></Link>
                             </div>
                             <PublicPopulationCards />
@@ -59,7 +69,9 @@ export function PublicPortal() {
                     </div>
                 </section>
 
-                <section className="mx-auto max-w-7xl px-5 py-16" aria-labelledby="public-quick-links-title">
+                <PublicServiceDirectory />
+
+                <section className="mx-auto max-w-7xl px-5 py-12 md:py-16" aria-labelledby="public-quick-links-title">
                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700">Portal & agensi</p>
                     <h2 className="mt-2 text-2xl font-bold text-slate-900" id="public-quick-links-title">Pautan Perkhidmatan Bandar</h2>
                     <p className="mt-2 text-sm text-slate-500">Akses portal MBDK dan agensi berkaitan.</p>
@@ -71,7 +83,7 @@ export function PublicPortal() {
                     </nav>
                 </section>
 
-                <section className="mx-auto max-w-7xl px-5 py-16" id="services">
+                <section className="mx-auto max-w-7xl scroll-mt-6 px-5 py-16" id="services">
                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700">E-Perkhidmatan</p>
                     <h2 className="mt-2 text-2xl font-bold text-slate-900">Urusan dalam talian</h2>
                     <p className="mt-2 text-sm text-slate-500">Perkhidmatan digital rasmi MBDK untuk warga Klang.</p>
