@@ -39,7 +39,7 @@ export function PublicPortal() {
                             <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-600 md:text-base">Portal maklumat dan perkhidmatan digital untuk warga Klang — pantau keadaan bandar secara masa nyata, akses e-perkhidmatan, dan dapatkan hebahan rasmi Majlis.</p>
                             <div className="mt-7 flex flex-wrap gap-3">
                                 <a className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-700 hover:border-civic-700" href="https://go.mbdk.gov.my/"><Banknote size={15} /> Bayaran Online</a>
-                                <a className="flex items-center gap-2 px-3 py-3 text-xs font-semibold text-civic-700" href="#monitoring">Pemantauan Awam <ArrowRight size={14} /></a>
+                                <Link className="flex items-center gap-2 px-3 py-3 text-xs font-semibold text-civic-700" to="/peta-interaktif">Pemantauan Awam <ArrowRight size={14} /></Link>
                             </div>
                             <PublicPopulationCards />
                         </div>
@@ -51,7 +51,8 @@ export function PublicPortal() {
                                     <ArrowRight size={18} aria-hidden="true" />
                                 </span>
                             </Link>
-                            <figcaption className="mt-2 text-right text-[10px] text-slate-600">
+                            <figcaption className="mt-2 text-[11px] leading-5 text-slate-600">
+                                <p>Lampu isyarat, kamera banjir dan IPU dalam satu peta.</p>
                                 <a className="underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
                             </figcaption>
                         </figure>
@@ -85,19 +86,6 @@ export function PublicPortal() {
                     </div>
                 </section>
 
-                <section className="bg-slate-50" id="monitoring">
-                    <div className="mx-auto max-w-7xl px-5 py-16">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700">Pemantauan Awam</p>
-                        <h2 className="mt-2 text-2xl font-bold text-slate-900">Keadaan bandar hari ini</h2>
-                        <div className="mt-7 grid gap-4 lg:grid-cols-3">
-                            {[
-                                ['Status lampu isyarat', 'https://mbdk.ppktechnology.org/'],
-                                ['Kamera banjir Klang', 'https://infobanjirjps.selangor.gov.my/camera-district.html?districtId=6&lang=en'],
-                                ['Indeks Pencemar Udara', 'https://eqms.doe.gov.my/APIMS/main'],
-                            ].map(([label, url]) => <a className="rounded-xl border border-slate-200 bg-white p-5 text-sm font-bold underline" href={url} key={url}>{label}</a>)}
-                        </div>
-                    </div>
-                </section>
             </main>
             <footer className="border-t border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-[11px] text-slate-500"><span>© 2026 Majlis Bandaraya Diraja Klang</span></div></footer>
         </div>

@@ -3,8 +3,75 @@ import { expect, test } from '@playwright/test';
 const tile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg==', 'base64');
 
 test.beforeEach(async ({ page }) => {
+    await page.route('**/api/v1/public/monitoring/*', (route) => route.fulfill({ json: { data: [], meta: { receivedAt: '2026-12-22T10:00:00+08:00' } } }));
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: { authorized: false, user: null, permissions: [], csrfToken: 'test-csrf' } } }));
     await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ contentType: 'image/png', body: tile }));
+});
+
+test('public monitoring legend maps coordinates and keeps unlocated cameras in its menu', async ({ page }, testInfo) => {
+    const requests: string[] = [];
+    const unsafeName = '<img src=x onerror=alert(1)> Kamera tanpa lokasi';
+    page.on('request', (request) => { if (/\/api\/v1\/dashboard\//.test(request.url())) { requests.push(request.url()); } });
+    await page.route('**/api/v1/public/monitoring/*', (route) => {
+        const resource = route.request().url().split('/').pop();
+        const data = resource === 'traffic' ? [
+            { id: '1', name: 'Simpang Aktif', status: 'active', latitude: 3.043, longitude: 101.449, alarmStatus: 'No Recent Alarm' },
+            { id: '2', name: 'Simpang Tidak Aktif', status: 'inactive', latitude: 3.06, longitude: 101.44 },
+            { id: '3', name: 'Simpang Tanpa Lokasi', status: 'unknown' },
+        ] : resource === 'flood-cameras' ? [
+            { id: '1', name: 'Kamera Bandar Klang', online: true, latitude: 3.04816, longitude: 101.445012 },
+            { id: '2', name: unsafeName, online: false },
+            { id: '3', name: 'Koordinat tidak sah', online: null, latitude: 300, longitude: 101.4 },
+            { id: '4', name: 'Koordinat kosong', online: null, latitude: 0, longitude: 0 },
+        ] : [{ station: 'Klang', index: 57, category: 'Sederhana', observedAt: '2026-12-22T17:00:00+08:00', latitude: 3.014899, longitude: 101.413136 }];
+        return route.fulfill({ json: { data, meta: { receivedAt: '2026-12-22T17:05:00+08:00' } } });
+    });
+    await page.goto('/peta-interaktif');
+    const map = page.locator('.klang-map--public');
+    await expect(map.locator('.public-monitoring-pin')).toHaveCount(4, { timeout: 20000 });
+    await expect(map.getByRole('button', { name: 'Status lampu isyarat: Simpang Aktif', exact: true })).toHaveCSS('background-color', 'rgb(4, 120, 87)');
+    await expect(map.getByRole('button', { name: 'Status lampu isyarat: Simpang Tidak Aktif', exact: true })).toHaveCSS('background-color', 'rgb(185, 28, 28)');
+    await map.getByRole('button', { name: 'Indeks Pencemar Udara: Stesen Klang', exact: true }).click();
+    await expect(map.locator('.leaflet-popup-content')).toContainText('IPU 57');
+    await expect(map.locator('.leaflet-popup-content')).toContainText('Sederhana');
+    await map.locator('.leaflet-popup-close-button').click();
+    await map.getByRole('button', { name: 'Pilih lapisan peta' }).click();
+    const flood = page.getByRole('group', { name: 'Kamera banjir Klang', exact: true });
+    await expect(flood.getByText('1 penanda · 3 tanpa koordinat')).toBeVisible();
+    await flood.getByText('Senarai kamera (4)', { exact: true }).click();
+    await expect(flood.getByText(unsafeName, { exact: true })).toBeVisible();
+    await expect(flood.locator('img')).toHaveCount(0);
+    await expect(flood.getByRole('button', { name: unsafeName })).toHaveCount(0);
+    await expect(flood.getByText('Koordinat belum tersedia · senarai sahaja')).toHaveCount(3);
+    await page.getByRole('checkbox', { name: 'Status lampu isyarat', exact: true }).uncheck();
+    await expect(map.locator('.public-monitoring-pin')).toHaveCount(2);
+    await page.getByRole('checkbox', { name: 'Status lampu isyarat', exact: true }).check();
+    await expect(map.locator('.public-monitoring-pin')).toHaveCount(4);
+    await page.screenshot({ path: testInfo.outputPath('public-monitoring-legend.png'), fullPage: true });
+    await flood.getByRole('button', { name: 'Kamera Bandar Klang', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(map.locator('.leaflet-popup-content')).toContainText('Kamera Bandar Klang');
+    await expect(map.locator('.leaflet-popup-content')).toContainText('Dalam talian');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(requests).toEqual([]);
+});
+
+test('a failed monitoring source can retry while other layers remain usable', async ({ page }) => {
+    let unavailable = true;
+    await page.route('**/api/v1/public/monitoring/air-quality', (route) => unavailable
+        ? route.fulfill({ status: 502, json: { message: 'Source unavailable' } })
+        : route.fulfill({ json: { data: [{ station: 'Klang', index: 31, category: 'Baik', observedAt: '2026-12-22T17:00:00+08:00', latitude: 3.014899, longitude: 101.413136 }], meta: { receivedAt: '2026-12-22T17:05:00+08:00' } } }));
+    await page.goto('/peta-interaktif');
+    await expect(page.getByRole('textbox')).toBeEnabled({ timeout: 20000 });
+    await page.getByRole('button', { name: 'Pilih lapisan peta' }).click();
+    const air = page.getByRole('group', { name: 'Indeks Pencemar Udara', exact: true });
+    await expect(air.getByRole('status')).toHaveText('Data sumber tidak dapat dimuatkan.');
+    await expect(page.getByRole('checkbox', { name: 'Status lampu isyarat', exact: true })).toBeEnabled();
+    unavailable = false;
+    await page.getByRole('button', { name: 'Cuba semula data pemantauan' }).click();
+    await expect(air.getByText('1 penanda', { exact: true })).toBeVisible();
+    await expect(air.getByRole('status')).toHaveCount(0);
+    await expect(page.locator('.public-monitoring-pin')).toHaveCount(1);
 });
 
 test('clicking the Klang preview opens the full public map without requesting operational data', async ({ page }, testInfo) => {

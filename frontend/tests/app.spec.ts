@@ -4,8 +4,9 @@ test('public portal presents the URS civic landing content', async ({ page }, te
     await page.goto('/');
 
     await expect(page.getByRole('heading', { name: /Selamat Datang ke/ })).toBeVisible();
-    await expect(page.getByText('Urusan dalam talian')).toBeVisible();
-    await expect(page.getByText('Keadaan bandar hari ini')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Urusan dalam talian', exact: true })).toBeVisible();
+    await expect(page.getByText('Lampu isyarat, kamera banjir dan IPU dalam satu peta.')).toBeVisible();
+    await expect(page.getByText('Keadaan bandar hari ini')).toHaveCount(0);
     const quickLinks = page.getByRole('navigation', { name: 'Pautan perkhidmatan bandar awam' });
     await expect(page.getByRole('heading', { name: 'Pautan Perkhidmatan Bandar' })).toBeVisible();
     await expect(quickLinks.getByRole('link')).toHaveCount(8);

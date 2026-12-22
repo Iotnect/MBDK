@@ -54,6 +54,14 @@ Route::post('api/v1/eis/refresh', [EisDashboardController::class, 'refresh'])
 Route::get('api/v1/skb/{dataset}', SkbDashboardController::class)
     ->where('dataset', '[a-z-]+')->middleware(['auth', EnsureStaffSession::class, 'can:view-skb', 'throttle:skb-read'])->name('skb.dataset');
 
+Route::prefix('api/v1/public/monitoring')->name('public.monitoring.')
+    ->middleware('throttle:30,1')
+    ->group(function (): void {
+        Route::get('/traffic', [DashboardSourceController::class, 'traffic'])->name('traffic');
+        Route::get('/flood-cameras', [DashboardSourceController::class, 'floodCameras'])->name('flood-cameras');
+        Route::get('/air-quality', [DashboardSourceController::class, 'airQuality'])->name('air-quality');
+    });
+
 Route::prefix('api/v1/dashboard')->name('dashboard.')
     ->middleware(['auth', EnsureStaffSession::class, 'throttle:dashboard-source-read'])
     ->group(function (): void {

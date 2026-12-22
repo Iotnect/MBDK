@@ -249,7 +249,7 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
         setVisible((previous) => ({ ...previous, [kind]: map.hasLayer(layer) }));
     }
 
-    const basemapNotice = basemapError && data && <div className={layerControls ? 'py-2 text-xs' : 'map-surface absolute inset-x-3 top-28 z-[480] max-w-sm rounded-lg p-3 text-xs'} role="note" aria-live="polite">
+    const basemapNotice = basemapError && data && <div className={layerControls && !publicView ? 'py-2 text-xs' : 'map-surface absolute inset-x-3 top-28 z-[480] max-w-sm rounded-lg p-3 text-xs'} role="note" aria-live="polite">
         <p>Peta asas OSM tidak dapat dimuatkan. Peta tempatan masih boleh digunakan.</p>
         <button className="mt-2 rounded border px-3 py-2" onClick={() => { setBasemapError(false); setBasemapEnabled(true); }} type="button">Muat semula peta asas</button>
     </div>;
@@ -272,8 +272,8 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
                 <button aria-label="Papar seluruh daerah Klang" className="map-surface rounded-lg p-2.5" onClick={() => { if (boundaryRef.current) { mapRef.current?.fitBounds(boundaryRef.current, { padding: [20, 30] }); } if (selectionRef.current) { mapRef.current?.removeLayer(selectionRef.current); selectionRef.current = null; } setMessage(''); setQuery(''); }} type="button"><LocateFixed size={16} /></button>
                 {layerMenu && <div className={`map-surface absolute bottom-12 left-0 rounded-lg p-3 ${layerControls ? 'max-h-[min(28rem,65vh)] w-[min(18rem,calc(100vw-64px))] overflow-y-auto overscroll-contain' : 'w-56'}`} onKeyDown={(event) => { if (event.key === 'Escape') { setLayerMenu(false); } }} ref={layerControls ? scrollableLayers : undefined}>
                     {layerControls}
-                    {layerControls && basemapNotice}
-                    {!layerControls && <fieldset>
+                    {layerControls && !publicView && basemapNotice}
+                    {(!layerControls || publicView) && <fieldset className={layerControls ? 'mt-3 border-t border-slate-300 pt-2' : undefined}>
                         <legend className="sr-only">Lapisan peta asas</legend>
                         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs"><input checked={basemapEnabled && !basemapError} disabled={!data} onChange={(event) => { setBasemapEnabled(event.target.checked); setBasemapError(false); }} type="checkbox" />Peta asas OSM berwarna</label>
                         {([['boundary', 'Sempadan daerah'], ['road', 'Rangkaian jalan'], ['water', 'Sungai / terusan'], ['place', 'Nama tempat']] as const).map(([kind, label]) => <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs" key={kind}><input checked={visible[kind]} disabled={!data} onChange={() => toggleLayer(kind)} type="checkbox" />{label}</label>)}
@@ -288,7 +288,7 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
                     <p className="mt-1">{data ? `Data geografi ${data.snapshot.slice(0, 10)}` : 'Memuatkan data…'}</p>
                 </div>
             </div>
-            {!layerControls && !layerMenu && basemapNotice}
+            {(!layerControls || publicView) && !layerMenu && basemapNotice}
             {message && <p className="map-surface absolute left-3 top-16 z-[490] max-w-[calc(100%-24px)] rounded-lg px-3 py-2 text-xs" role="status">{message}</p>}
             {!data && <div className="map-surface absolute inset-x-6 top-1/2 z-[600] mx-auto max-w-sm rounded-xl p-4 text-center text-xs" role={error ? 'alert' : 'status'}>{error ? <><p>Data peta tidak dapat dimuatkan.</p><button className="mt-3 rounded border border-cyan-500 px-3 py-2" onClick={() => { setError(false); setAttempt(attempt + 1); }} type="button">Cuba semula</button></> : 'Memuatkan peta daerah Klang…'}</div>}
         </div>

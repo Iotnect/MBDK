@@ -165,7 +165,7 @@ class DashboardSourceController extends Controller
 
     public function floodCameras(): JsonResponse
     {
-        return $this->sourceResponse('flood-cameras-klang', 'Info Banjir JPS Selangor', function (): array {
+        return $this->sourceResponse('flood-cameras-klang-v2', 'Info Banjir JPS Selangor', function (): array {
             $rows = $this->fetch('https://infobanjirjps.selangor.gov.my/JPSAPI/api/CCTVS/GetCCTVsByDistrict/6');
             abort_unless(array_is_list($rows), 502, 'Format respons kamera JPS tidak dikenali.');
 
@@ -180,7 +180,13 @@ class DashboardSourceController extends Controller
                     continue;
                 }
                 $online = $row['isOnline'] ?? null;
-                $cameras[$id] = ['id' => (string) $id, 'name' => trim($name), 'online' => is_bool($online) ? $online : null];
+                $cameras[$id] = [
+                    'id' => (string) $id,
+                    'name' => trim($name),
+                    'online' => is_bool($online) ? $online : null,
+                    'latitude' => $this->coordinate($row['latitude'] ?? null, 90),
+                    'longitude' => $this->coordinate($row['longitude'] ?? null, 180),
+                ];
             }
 
             return array_values($cameras);
@@ -189,7 +195,7 @@ class DashboardSourceController extends Controller
 
     public function airQuality(): JsonResponse
     {
-        return $this->sourceResponse('air-quality-klang', 'APIMS · Jabatan Alam Sekitar', function (): array {
+        return $this->sourceResponse('air-quality-klang-v2', 'APIMS · Jabatan Alam Sekitar', function (): array {
             $payload = $this->fetch('https://eqms.doe.gov.my/api3/publicportalapims/mapcaqm');
             $stations = $payload['data'] ?? null;
             abort_unless(is_array($stations) && array_is_list($stations), 502, 'Format respons APIMS tidak dikenali.');
@@ -211,6 +217,8 @@ class DashboardSourceController extends Controller
 
                 return [[
                     'station' => 'Klang',
+                    'latitude' => $this->coordinate($station['LATITUDE'] ?? null, 90),
+                    'longitude' => $this->coordinate($station['LONGITUDE'] ?? null, 180),
                     'index' => $index,
                     'category' => match ($station['CLASS'] ?? null) {
                         'Good' => 'Baik',
@@ -226,6 +234,17 @@ class DashboardSourceController extends Controller
 
             return [];
         });
+    }
+
+    private function coordinate(mixed $value, int $limit): ?float
+    {
+        if (! is_int($value) && ! is_float($value) && ! is_string($value)) {
+            return null;
+        }
+
+        $coordinate = filter_var($value, FILTER_VALIDATE_FLOAT);
+
+        return $coordinate !== false && is_finite($coordinate) && abs($coordinate) <= $limit ? $coordinate : null;
     }
 
     /**

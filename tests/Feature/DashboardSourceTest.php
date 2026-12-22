@@ -28,6 +28,39 @@ class DashboardSourceTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_guests_can_read_only_the_three_public_monitoring_sources_and_reuse_cache(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://mbdk.ppktechnology.org/Home/GetAreas' => Http::response([]),
+            'https://infobanjirjps.selangor.gov.my/JPSAPI/api/CCTVS/GetCCTVsByDistrict/6' => Http::response([]),
+            'https://eqms.doe.gov.my/api3/publicportalapims/mapcaqm' => Http::response(['data' => []]),
+        ]);
+
+        foreach (['traffic', 'flood-cameras', 'air-quality'] as $source) {
+            $this->getJson('/api/v1/public/monitoring/'.$source)->assertOk()
+                ->assertJsonPath('data', [])->assertJsonStructure(['meta' => ['source', 'receivedAt']]);
+            $this->getJson('/api/v1/public/monitoring/'.$source)->assertOk();
+        }
+        foreach (['weather', 'gis', 'gis-features/signals', 'cctv', 'finance'] as $source) {
+            $this->getJson('/api/v1/public/monitoring/'.$source)->assertNotFound();
+        }
+        $this->postJson('/api/v1/public/monitoring/traffic')->assertStatus(405);
+        Http::assertSentCount(3);
+    }
+
+    public function test_public_monitoring_is_rate_limited(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['https://mbdk.ppktechnology.org/Home/GetAreas' => Http::response([])]);
+
+        for ($request = 0; $request < 30; $request++) {
+            $this->getJson('/api/v1/public/monitoring/traffic')->assertOk();
+        }
+        $this->getJson('/api/v1/public/monitoring/traffic')->assertTooManyRequests();
+        Http::assertSentCount(1);
+    }
+
     public function test_weather_only_includes_current_klang_district_forecasts_in_date_order_and_reuses_cache(): void
     {
         $this->travelTo(today('Asia/Kuala_Lumpur')->setDate(2026, 11, 30)->setTime(8, 0));
@@ -133,13 +166,32 @@ class DashboardSourceTest extends TestCase
         $this->signIn();
         Http::preventStrayRequests();
         Http::fake(['https://infobanjirjps.selangor.gov.my/JPSAPI/api/CCTVS/GetCCTVsByDistrict/6' => Http::response([
-            ['id' => 1, 'districtId' => 6, 'cameraName' => 'Kamera Klang', 'imageUrl' => 'https://example.test/image.jpg', 'isEnabled' => true, 'isOnline' => false],
+            ['id' => 1, 'districtId' => 6, 'cameraName' => 'Kamera Klang', 'imageUrl' => 'https://example.test/image.jpg', 'isEnabled' => true, 'isOnline' => false, 'latitude' => '3.04816', 'longitude' => '101.445012'],
             ['id' => 2, 'districtId' => 6, 'cameraName' => 'Kamera tidak tersedia', 'isEnabled' => false, 'isOnline' => true],
             ['id' => 3, 'districtId' => 3, 'cameraName' => 'Kamera Hulu Langat', 'isEnabled' => true, 'isOnline' => true],
         ])]);
 
         $this->getJson('/api/v1/dashboard/flood-cameras')->assertOk()
-            ->assertJsonPath('data', [['id' => '1', 'name' => 'Kamera Klang', 'online' => false]]);
+            ->assertJsonPath('data', [['id' => '1', 'name' => 'Kamera Klang', 'online' => false, 'latitude' => 3.04816, 'longitude' => 101.445012]]);
+    }
+
+    public function test_public_flood_cameras_keep_records_without_valid_coordinates_in_the_list(): void
+    {
+        Http::preventStrayRequests();
+        $camera = ['districtId' => 6, 'isEnabled' => true, 'isOnline' => null];
+        Http::fake(['https://infobanjirjps.selangor.gov.my/JPSAPI/api/CCTVS/GetCCTVsByDistrict/6' => Http::response([
+            [...$camera, 'id' => 1, 'cameraName' => 'Tiada koordinat'],
+            [...$camera, 'id' => 2, 'cameraName' => 'Koordinat tidak sah', 'latitude' => 'abc', 'longitude' => 181],
+            [...$camera, 'id' => 3, 'cameraName' => 'Koordinat boolean', 'latitude' => true, 'longitude' => false],
+            [...$camera, 'id' => 4, 'cameraName' => 'Koordinat separa', 'latitude' => '3.02'],
+        ])]);
+
+        $this->getJson('/api/v1/public/monitoring/flood-cameras')->assertOk()->assertJsonCount(4, 'data')
+            ->assertJsonPath('data.0.latitude', null)->assertJsonPath('data.0.longitude', null)
+            ->assertJsonPath('data.1.latitude', null)->assertJsonPath('data.1.longitude', null)
+            ->assertJsonPath('data.2.latitude', null)->assertJsonPath('data.2.longitude', null)
+            ->assertJsonPath('data.3.latitude', 3.02)->assertJsonPath('data.3.longitude', null);
+        Http::assertSentCount(1);
     }
 
     public function test_apims_returns_the_official_klang_station_reading_and_observation_time(): void
@@ -148,11 +200,11 @@ class DashboardSourceTest extends TestCase
         Http::preventStrayRequests();
         Http::fake(['https://eqms.doe.gov.my/api3/publicportalapims/mapcaqm' => Http::response(['data' => [
             ['STATION_ID' => 'CA18B', 'STATE_ID' => 10, 'STATION_STATUS' => 1, 'API' => 28, 'CLASS' => 'Good', 'RECORD_DT' => '2026-11-30T11:00:00'],
-            ['STATION_ID' => 'CA21B', 'STATE_ID' => 10, 'STATION_STATUS' => 1, 'API' => 51, 'CLASS' => 'Moderate', 'RECORD_DT' => '2026-11-30T11:00:00'],
+            ['STATION_ID' => 'CA21B', 'STATE_ID' => 10, 'STATION_STATUS' => 1, 'API' => 51, 'CLASS' => 'Moderate', 'RECORD_DT' => '2026-11-30T11:00:00', 'LATITUDE' => 3.014899, 'LONGITUDE' => 101.413136],
         ]])]);
 
         $this->getJson('/api/v1/dashboard/air-quality')->assertOk()->assertJsonPath('data', [
-            ['station' => 'Klang', 'index' => 51, 'category' => 'Sederhana', 'observedAt' => '2026-11-30T11:00:00+08:00'],
+            ['station' => 'Klang', 'latitude' => 3.014899, 'longitude' => 101.413136, 'index' => 51, 'category' => 'Sederhana', 'observedAt' => '2026-11-30T11:00:00+08:00'],
         ]);
     }
 
