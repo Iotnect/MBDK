@@ -19,7 +19,7 @@ const amount = (rows: EisRow[]) => formatCents(totalCents(rows));
 
 const buttonClass = 'min-h-11 cursor-pointer rounded-md border border-slate-500 px-3 py-2 text-xs text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:cursor-wait disabled:opacity-50 light:text-slate-900 light:hover:bg-slate-200';
 
-export function EisPanel({ year, cutoff, skbAmount, parking = false }: { parking?: boolean; year?: number; cutoff?: string; skbAmount?: number | null } = {}) {
+export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly = false }: { parking?: boolean; chartOnly?: boolean; year?: number; cutoff?: string; skbAmount?: number | null } = {}) {
     const demo = isDemoAuth && import.meta.env.VITE_EIS_DEMO === 'true';
     const enabled = demo || (!isDemoAuth && import.meta.env.VITE_EIS_ENABLED === 'true');
     const { signedIn, permissions, expireSession } = useAuth();
@@ -83,8 +83,18 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false }: { parking
 
     if (!canView) { return parking ? <Panel title="Kompaun parkir"><p className="p-4 text-sm">Akaun ini tiada akses eKompaun.</p></Panel> : null; }
     const months = data ? Array.from({ length: Math.max(data.paymentMonthsThrough, ...data.issued.map((row) => row.month)) }, (_, index) => index + 1) : [];
+    const chartData = data ? months.map((month) => ({ month, issued: data.issued.filter((row) => row.month === month).reduce((total, row) => total + row.count, 0), paid: month <= data.paymentMonthsThrough ? data.paid.filter((row) => row.month === month).reduce((total, row) => total + row.count, 0) : null })) : [];
+    const status = <StatusBadge tone={!enabled ? 'offline' : error || stale ? 'warning' : data && !demo ? 'normal' : 'info'}>{!enabled ? 'Belum disambung' : demo ? 'Demo' : data ? error ? 'Kemas kini gagal' : stale ? 'Data lama' : 'Snapshot terkini' : busy ? 'Memuatkan' : 'Data belum tersedia'}</StatusBadge>;
 
-    return <Panel eyebrow="eKompaun EIS" hardcoded={demo} title={parking ? 'Kompaun parkir · PPJ TLK 2007' : data ? `Kompaun ${data.year}` : 'Kompaun dan bayaran'} action={<StatusBadge tone={!enabled ? 'offline' : error || stale ? 'warning' : data && !demo ? 'normal' : 'info'}>{!enabled ? 'Belum disambung' : demo ? 'Demo' : data ? error ? 'Kemas kini gagal' : stale ? 'Data lama' : 'Snapshot terkini' : busy ? 'Memuatkan' : 'Data belum tersedia'}</StatusBadge>}>
+    if (chartOnly) {
+        return <Panel action={status} eyebrow="eKompaun EIS" hardcoded={demo} title="Kompaun dan bayaran">
+            <div aria-busy={busy} className="p-4">
+                {data && chartData.length > 0 ? <CompoundMonthChart data={chartData} /> : <p className="text-sm text-slate-400 light:text-slate-600" role="status">Carta eKompaun belum tersedia.</p>}
+            </div>
+        </Panel>;
+    }
+
+    return <Panel eyebrow="eKompaun EIS" hardcoded={demo} title={parking ? 'Kompaun parkir · PPJ TLK 2007' : data ? `Kompaun ${data.year}` : 'Kompaun dan bayaran'} action={status}>
         <div className="flex flex-col gap-3 p-4 text-sm text-slate-300 light:text-slate-700" aria-busy={busy}>
             {parking && selected && !hasParkingBreakdown && <p>Pecahan mengikut akta belum tersedia.</p>}
             {demo && <p className="text-xs font-semibold">Demo · data contoh sahaja · tiada e-mel dihantar</p>}
@@ -96,7 +106,7 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false }: { parking
             {busy && <p role="status">Mendapatkan data eKompaun…</p>}
             {data && <>
                 <p className="text-xs">{data.issued.reduce((total, row) => total + row.count, 0).toLocaleString('ms-MY')} kompaun dikeluarkan · {amount(data.paid)} bayaran diterima</p>
-                <CompoundMonthChart data={months.map((month) => ({ month, issued: data.issued.filter((row) => row.month === month).reduce((total, row) => total + row.count, 0), paid: month <= data.paymentMonthsThrough ? data.paid.filter((row) => row.month === month).reduce((total, row) => total + row.count, 0) : null }))} />
+                <CompoundMonthChart data={chartData} />
                 {stale && <p role="status">Kemas kini melebihi 2 jam. Paparan menggunakan snapshot terakhir yang berjaya.</p>}
                 <div className="max-h-72 overflow-auto"><table className="w-full text-left text-xs">
                     <caption className="sr-only">Kompaun dikeluarkan dan bayaran diterima mengikut bulan {data.year}</caption>

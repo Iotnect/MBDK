@@ -154,7 +154,7 @@ export function CommandCentrePage() {
 
                 <div className={`grid gap-3 ${canViewFinance ? 'xl:grid-cols-12' : ''}`}>
                     <div className={`grid min-w-0 gap-3 ${canViewFinance ? 'xl:col-span-8' : ''}`}>
-                        <EisPanel />
+                        <EisPanel chartOnly />
                         <QuickLinks />
                     </div>
                     {canViewFinance && <div className="min-w-0 xl:col-span-4"><SkbPanel compact /></div>}

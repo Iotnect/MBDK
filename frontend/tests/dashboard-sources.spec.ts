@@ -2,6 +2,32 @@ import { expect, test } from '@playwright/test';
 
 test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Requires session-auth frontend.');
 
+test('Command Centre shows only the eKompaun chart while Dashboard Eksekutif keeps details', async ({ page }) => {
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'test-token',
+        user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'management' },
+        permissions: ['view-eis'],
+    } } }));
+    await page.route('**/api/v1/eis/dashboard**', (route) => route.fulfill({ json: { data: {
+        year: 2026, paymentMonthsThrough: 2, receivedAt: '2026-12-22T00:00:00Z',
+        issued: [{ type: 'compound', department: 'MBDK', month: 1, year: 2026, count: 12 }],
+        paid: [{ type: 'payment', department: 'MBDK', month: 1, year: 2026, count: 5, amount: '125.00' }],
+    }, meta: { degraded: false, freshness: 'recent' } } }));
+
+    await page.goto('/command-centre');
+    const commandPanel = page.getByRole('heading', { name: 'Kompaun dan bayaran' }).locator('xpath=ancestor::section[1]');
+    await expect(commandPanel.locator('.recharts-wrapper')).toBeVisible();
+    await expect(commandPanel.getByRole('table')).toHaveCount(0);
+    await expect(commandPanel.getByRole('button', { name: 'Segerakkan sumber eKompaun' })).toHaveCount(0);
+    await expect(commandPanel.getByText('12 kompaun dikeluarkan')).toHaveCount(0);
+
+    await page.goto('/executive');
+    await page.getByRole('button', { name: 'eKompaun', exact: true }).click();
+    const detailPanel = page.getByRole('heading', { name: 'Kompaun 2026' }).locator('xpath=ancestor::section[1]');
+    await expect(detailPanel.getByRole('table')).toBeVisible();
+    await expect(detailPanel.getByRole('button', { name: 'Segerakkan sumber eKompaun' })).toBeVisible();
+});
+
 test('staff dashboard renders verified sources and retries a temporary forecast failure', async ({ page }, testInfo) => {
     const receivedAt = '2026-11-30T04:00:00Z';
     let forecastUnavailable = true;
