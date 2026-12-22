@@ -15,6 +15,45 @@ const cameras = [
     { id: 'cam2', name: 'Krematorium · CAM 2', channel: '1000004$1$0$1', source: null },
 ];
 
+test('Dashboard Utama shows one CCTV stream and navigates between cameras', async ({ page }, testInfo) => {
+    test.skip(process.env.VITE_AUTH_MODE !== 'session' || process.env.VITE_DSS_LIVE !== 'true', 'Requires staff DSS mode.');
+    await staffSession(page);
+    const connectedIds: string[] = [];
+    await page.route('**/api/v1/staff/cctv**', (route) => {
+        const path = new URL(route.request().url()).pathname;
+        const cameraId = path.split('/').at(-2);
+        if (path.endsWith('/connect')) {
+            connectedIds.push(cameraId!);
+            return route.fulfill({ json: { data: { source: `/api/v1/staff/cctv/${cameraId}/media` } } });
+        }
+        if (path.endsWith('/media')) { return route.fulfill({ status: 502, json: { message: 'Video belum tersedia.' } }); }
+        return route.fulfill({ json: { automatic: true, data: [...cameras, { id: 'cam3', name: 'Kamera DSS 3', channel: 'fixture-3', source: null }] } });
+    });
+
+    await page.goto('/dashboard');
+    const panel = page.getByRole('heading', { name: 'Paparan CCTV langsung' }).locator('xpath=ancestor::section[1]');
+    const viewer = panel.getByRole('region', { name: 'CCTV DSS langsung' });
+    const activeCamera = viewer.getByRole('article');
+    await expect(panel.getByText('CCTV', { exact: true })).toBeVisible();
+    await expect(activeCamera).toHaveCount(1);
+    await expect(activeCamera).toHaveAttribute('aria-label', 'Krematorium · CAM 1');
+    await expect.poll(() => connectedIds.includes('cam1')).toBe(true);
+    expect(connectedIds).not.toContain('cam2');
+    await panel.screenshot({ path: testInfo.outputPath('dashboard-cctv-carousel.png') });
+    await viewer.getByRole('button', { name: 'Kamera seterusnya' }).click();
+    await expect(activeCamera).toHaveAttribute('aria-label', 'Krematorium · CAM 2');
+    await expect(viewer.getByText('2 / 3')).toBeVisible();
+    await expect.poll(() => connectedIds.includes('cam2')).toBe(true);
+    expect(connectedIds).not.toContain('cam3');
+    await viewer.getByRole('button', { name: 'Kamera sebelumnya' }).click();
+    await expect(activeCamera).toHaveAttribute('aria-label', 'Krematorium · CAM 1');
+    await viewer.getByRole('button', { name: 'Kamera sebelumnya' }).click();
+    await expect(activeCamera).toHaveAttribute('aria-label', 'Kamera DSS 3');
+    await expect(activeCamera).toHaveCount(1);
+    await expect(viewer.getByText('3 / 3')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
 test('CCTV shows a clear failure while it retries a connection', async ({ page }) => {
     test.skip(process.env.VITE_AUTH_MODE !== 'session' || process.env.VITE_DSS_LIVE !== 'true', 'Requires staff DSS mode.');
     await staffSession(page);

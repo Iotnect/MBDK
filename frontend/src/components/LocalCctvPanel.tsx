@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { readLocalCameras, startDssCamera, type LocalCamera } from '../services/cctv';
 import { Panel } from './ui';
 import { canAccessModule, isDemoAuth, useAuth } from '../auth';
@@ -217,7 +218,7 @@ function CameraCard({ camera, automatic, staff, compact, index }: { camera: Loca
     </Panel>;
 }
 
-export function LocalCctvPanel({ staff = !isDemoAuth && import.meta.env.VITE_DSS_LIVE === 'true', limit, compact = false, gridClassName }: { staff?: boolean; limit?: number; compact?: boolean; gridClassName?: string } = {}) {
+export function LocalCctvPanel({ staff = !isDemoAuth && import.meta.env.VITE_DSS_LIVE === 'true', limit, compact = false, carousel = false, gridClassName }: { staff?: boolean; limit?: number; compact?: boolean; carousel?: boolean; gridClassName?: string } = {}) {
     const { role } = useAuth();
     const allowed = canAccessModule(role, ['enforcement', 'it']);
     const enabled = staff || (import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname));
@@ -225,6 +226,7 @@ export function LocalCctvPanel({ staff = !isDemoAuth && import.meta.env.VITE_DSS
     const [error, setError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
     const [automatic, setAutomatic] = useState(false);
+    const [activeCameraIndex, setActiveCameraIndex] = useState(0);
     useEffect(() => {
         if (!allowed || !enabled) { return; }
         const controller = new AbortController();
@@ -238,11 +240,19 @@ export function LocalCctvPanel({ staff = !isDemoAuth && import.meta.env.VITE_DSS
     if (!allowed) { return <p className="p-4 text-sm text-slate-300 light:text-slate-700" role="status">Akses CCTV memerlukan kebenaran pemantauan kamera.</p>; }
     if (!enabled) { return <p className="p-4 text-sm text-slate-300 light:text-slate-700" role="status">Sambungan CCTV langsung belum diaktifkan.</p>; }
     const selectedCameras = cameras?.slice(0, limit);
+    const cameraCount = selectedCameras?.length ?? 0;
+    const currentCameraIndex = cameraCount ? activeCameraIndex % cameraCount : 0;
+    const compactLayout = compact || carousel;
 
-    return <section aria-label="CCTV DSS langsung" className={compact ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col gap-4'}>
-        {!compact && <p className="max-w-3xl text-sm leading-6 text-slate-300 light:text-slate-700">Suapan langsung {selectedCameras?.length ? `${selectedCameras.length} kamera berbeza ` : ''}daripada DSS Pro. Video dimainkan secara automatik tanpa audio.</p>}
+    return <section aria-label="CCTV DSS langsung" className={compactLayout ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col gap-4'}>
+        {!compactLayout && <p className="max-w-3xl text-sm leading-6 text-slate-300 light:text-slate-700">Suapan langsung {selectedCameras?.length ? `${selectedCameras.length} kamera berbeza ` : ''}daripada DSS Pro. Video dimainkan secara automatik tanpa audio.</p>}
         {error ? <div className="panel flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p><button className={buttonClass} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula</button></div>
-            : selectedCameras?.length ? <div className={gridClassName ?? `grid items-start gap-4 ${selectedCameras.length > 2 ? 'sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'xl:grid-cols-2'}`}>{selectedCameras.map((camera, index) => <CameraCard automatic={automatic} camera={camera} compact={compact} index={index} key={camera.id} staff={staff} />)}</div>
+            : selectedCameras?.length ? carousel ? <div className="relative min-h-80 flex-1 overflow-hidden bg-black [&>article]:h-full">
+                <CameraCard automatic={automatic} camera={selectedCameras[currentCameraIndex]} compact index={0} key={selectedCameras[currentCameraIndex].id} staff={staff} />
+                <span aria-live="polite" className="absolute right-3 top-3 rounded bg-slate-950/80 px-2 py-1 text-xs font-semibold text-white">{currentCameraIndex + 1} / {cameraCount}</span>
+                <button aria-label="Kamera sebelumnya" className="absolute left-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-slate-950/80 text-white shadow-lg hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 disabled:opacity-50" disabled={cameraCount < 2} onClick={() => setActiveCameraIndex((index) => (index - 1 + cameraCount) % cameraCount)} type="button"><ChevronLeft aria-hidden="true" size={24} /></button>
+                <button aria-label="Kamera seterusnya" className="absolute right-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-slate-950/80 text-white shadow-lg hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 disabled:opacity-50" disabled={cameraCount < 2} onClick={() => setActiveCameraIndex((index) => (index + 1) % cameraCount)} type="button"><ChevronRight aria-hidden="true" size={24} /></button>
+            </div> : <div className={gridClassName ?? `grid items-start gap-4 ${selectedCameras.length > 2 ? 'sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'xl:grid-cols-2'}`}>{selectedCameras.map((camera, index) => <CameraCard automatic={automatic} camera={camera} compact={compact} index={index} key={camera.id} staff={staff} />)}</div>
                 : cameras ? <p className="text-sm text-slate-400 light:text-slate-600" role="status">Tiada kamera DSS dikonfigurasi.</p>
                 : <p className="text-sm text-slate-400 light:text-slate-600" role="status">{staff ? 'Memuatkan kamera DSS…' : 'Memuatkan kamera local…'}</p>}
     </section>;
