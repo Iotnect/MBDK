@@ -46,7 +46,19 @@ class GazettedParkingTest extends TestCase
 
         $this->getJson(route('dashboard.parking-warta.summary'))
             ->assertOk()->assertExactJson([
-                'data' => ['total' => 576, 'sourceUpdatedOn' => '2025-12-31'],
+                'data' => [
+                    'total' => 576, 'sourceUpdatedOn' => '2025-12-31', 'areaCount' => 47,
+                    'regions' => [
+                        ['name' => 'Klang Selatan', 'total' => 224, 'areaCount' => 19],
+                        ['name' => 'Klang Utara', 'total' => 260, 'areaCount' => 21],
+                        ['name' => 'Pelabuhan Klang', 'total' => 92, 'areaCount' => 7],
+                    ],
+                    'zones' => [
+                        ['number' => 1, 'total' => 29], ['number' => 2, 'total' => 238],
+                        ['number' => 3, 'total' => 72], ['number' => 4, 'total' => 76],
+                        ['number' => 5, 'total' => 141], ['number' => 6, 'total' => 20],
+                    ],
+                ],
             ]);
     }
 
@@ -75,7 +87,21 @@ class GazettedParkingTest extends TestCase
         $this->getJson(route('dashboard.parking-warta.index'))->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.location', 'Jalan Ujian');
         $this->getJson(route('dashboard.parking-warta.summary'))->assertOk()
-            ->assertExactJson(['data' => ['total' => 1, 'sourceUpdatedOn' => '2026-01-31']]);
+            ->assertExactJson(['data' => [
+                'total' => 1, 'sourceUpdatedOn' => '2026-01-31', 'areaCount' => 1,
+                'regions' => [['name' => 'Klang Utara', 'total' => 1, 'areaCount' => 1]],
+                'zones' => [['number' => 1, 'total' => 1]],
+            ]]);
+    }
+
+    public function test_summary_returns_zero_counts_when_the_register_is_empty(): void
+    {
+        $this->signIn();
+        DB::connection(config('database.parking_connection'))->table('gazetted_parking_locations')->delete();
+
+        $this->getJson(route('dashboard.parking-warta.summary'))->assertOk()->assertExactJson([
+            'data' => ['total' => 0, 'sourceUpdatedOn' => null, 'areaCount' => 0, 'regions' => [], 'zones' => []],
+        ]);
     }
 
     public function test_register_and_summary_return_401_without_a_staff_session(): void

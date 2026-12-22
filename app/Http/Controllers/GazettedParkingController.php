@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class GazettedParkingController extends Controller
@@ -33,14 +34,27 @@ class GazettedParkingController extends Controller
 
     public function summary(): JsonResponse
     {
-        $summary = $this->locations()
+        $groups = $this->locations()
+            ->select('region', 'zone', 'area_code', 'area')
             ->selectRaw('COUNT(*) AS total, MAX(source_updated_on) AS source_updated_on')
-            ->first();
+            ->groupBy('region', 'zone', 'area_code', 'area')
+            ->orderBy('region')->orderBy('zone')->get();
+        $areaKey = static fn (object $row): string => json_encode([$row->area_code, $row->area], JSON_THROW_ON_ERROR);
 
         return response()->json([
             'data' => [
-                'total' => (int) $summary->total,
-                'sourceUpdatedOn' => $summary->source_updated_on,
+                'total' => (int) $groups->sum('total'),
+                'sourceUpdatedOn' => $groups->max('source_updated_on'),
+                'regions' => $groups->groupBy('region')->map(static fn (Collection $rows, string $name): array => [
+                    'name' => $name,
+                    'total' => (int) $rows->sum('total'),
+                    'areaCount' => $rows->unique($areaKey)->count(),
+                ])->values(),
+                'zones' => $groups->groupBy('zone')->map(static fn (Collection $rows, int $zone): array => [
+                    'number' => $zone,
+                    'total' => (int) $rows->sum('total'),
+                ])->sortBy('number')->values(),
+                'areaCount' => $groups->unique($areaKey)->count(),
             ],
         ])->header('Cache-Control', 'no-store, private');
     }

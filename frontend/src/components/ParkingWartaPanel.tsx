@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { canAccessModule, useAuth } from '../auth';
 import { Panel, SourceFooter } from './ui';
@@ -14,7 +14,13 @@ type ParkingLocation = {
 };
 
 type ParkingSummary = { total: number; sourceUpdatedOn: string | null };
+type ParkingBreakdown = ParkingSummary & {
+    regions: { name: string; total: number; areaCount: number }[];
+    zones: { number: number; total: number }[];
+    areaCount: number;
+};
 type ParkingRegister = { data: ParkingLocation[]; meta: ParkingSummary };
+type ParkingCategory = 'Bahagian' | 'Zon' | 'Kawasan';
 
 const dateFormat = new Intl.DateTimeFormat('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 const numberFormat = new Intl.NumberFormat('ms-MY');
@@ -24,7 +30,109 @@ const buttonClass = 'inline-flex min-h-11 items-center rounded-lg border border-
 
 const areaKey = (row: ParkingLocation) => `${row.areaCode}/${row.area}`;
 
-function ParkingWartaTable({ locations }: { locations: ParkingLocation[] }) {
+function ParkingWartaSummary({ summary }: { summary: ParkingBreakdown }) {
+    const [category, setCategory] = useState<ParkingCategory | null>(null);
+    const detailsId = useId();
+    const details = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (category) { details.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    }, [category]);
+    const cards: { title: ParkingCategory; count: number; unit: string; rows: { label: string; count: number }[] }[] = [
+        { title: 'Bahagian', count: summary.regions.length, unit: 'lokasi', rows: summary.regions.map((region) => ({ label: region.name, count: region.total })) },
+        { title: 'Zon', count: summary.zones.length, unit: 'lokasi', rows: summary.zones.map((zone) => ({ label: `Zon ${zone.number}`, count: zone.total })) },
+        { title: 'Kawasan', count: summary.areaCount, unit: 'kawasan', rows: summary.regions.map((region) => ({ label: region.name, count: region.areaCount })) },
+    ];
+
+    return <div className="space-y-3 p-4">
+        <p className="text-xs text-slate-400 light:text-slate-600">{numberFormat.format(summary.total)} rekod lokasi diwartakan</p>
+        <div className="grid gap-3 md:grid-cols-3">
+            {cards.map((card) => <article aria-label={card.title} className={`relative flex min-w-0 flex-col rounded-xl border bg-ink-800 p-4 hover:border-cyan-500 light:hover:border-cyan-600 ${category === card.title ? 'border-cyan-400 light:border-cyan-700' : 'border-slate-700/60 light:border-slate-300'}`} key={card.title}>
+                <button aria-controls={detailsId} aria-expanded={category === card.title} aria-label={`Lihat senarai ${card.title}`} className="absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400" onClick={() => setCategory((previous) => previous === card.title ? null : card.title)} type="button" />
+                <h3 className="text-sm font-medium text-slate-300 light:text-slate-700">{card.title}</h3>
+                <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight">{numberFormat.format(card.count)}</p>
+                <dl className="mt-3 space-y-2 border-t border-slate-700/50 pt-3 text-xs light:border-slate-300/60">
+                    {card.rows.map((row) => <div className="flex items-baseline justify-between gap-3" key={row.label}>
+                        <dt className="text-slate-400 light:text-slate-600">{row.label}</dt>
+                        <dd className="shrink-0 tabular-nums">{numberFormat.format(row.count)} {card.unit}</dd>
+                    </div>)}
+                </dl>
+                <span aria-hidden="true" className="mt-auto pt-3 text-xs font-semibold text-cyan-300 light:text-cyan-800">{category === card.title ? 'Tutup butiran ↑' : 'Lihat butiran →'}</span>
+            </article>)}
+        </div>
+        <div className="scroll-mt-40" id={detailsId} ref={details}>
+            {category && <div className="rounded-xl border border-slate-700/60 light:border-slate-300">
+                <div className="flex items-center justify-between gap-3 border-b border-slate-700/50 px-4 py-3 light:border-slate-300/60">
+                    <h3 className="text-sm font-semibold">Senarai mengikut {category}</h3>
+                    <button className={buttonClass} onClick={() => setCategory(null)} type="button">Tutup butiran</button>
+                </div>
+                <ParkingCategoryDetails category={category} />
+            </div>}
+        </div>
+    </div>;
+}
+
+function ParkingCategoryDetails({ category }: { category: ParkingCategory }) {
+    const [locations, setLocations] = useState<ParkingLocation[] | null>(null);
+    const [error, setError] = useState('');
+    const [attempt, setAttempt] = useState(0);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        async function load() {
+            try {
+                const response = await fetch('/api/v1/dashboard/parking-warta', {
+                    cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal,
+                });
+                if (response.status === 401) { throw new Error('Sesi telah tamat. Sila log masuk semula.'); }
+                if (!response.ok) { throw new Error('Butiran warta parkir belum dapat dimuatkan.'); }
+                const payload = await response.json();
+                if (!Array.isArray(payload?.data)) { throw new Error('Format rekod warta parkir tidak dapat dibaca.'); }
+                if (!controller.signal.aborted) { setLocations(payload.data); }
+            } catch (cause) {
+                if (!controller.signal.aborted) { setError(cause instanceof Error ? cause.message : 'Butiran warta parkir belum dapat dimuatkan.'); }
+            }
+        }
+        void load();
+        return () => controller.abort();
+    }, [attempt]);
+
+    if (error) {
+        return <div className="space-y-2 p-4 text-sm">
+            <p role="status">{error}</p>
+            <button className={buttonClass} onClick={() => { setError(''); setAttempt((previous) => previous + 1); }} type="button">Cuba semula</button>
+        </div>;
+    }
+    if (!locations) { return <p className="p-4 text-sm" role="status">Memuatkan butiran warta parkir…</p>; }
+    if (!locations.length) { return <p className="p-4 text-sm" role="status">Tiada rekod warta parkir tersedia.</p>; }
+
+    return <ParkingCategoryList category={category} key={category} locations={locations} />;
+}
+
+function ParkingCategoryList({ category, locations }: { category: ParkingCategory; locations: ParkingLocation[] }) {
+    const [selection, setSelection] = useState('');
+    const groups = new Map<string, { label: string; locations: ParkingLocation[] }>();
+    for (const row of locations) {
+        const key = category === 'Bahagian' ? row.region : category === 'Zon' ? String(row.zone) : areaKey(row);
+        const label = category === 'Bahagian' ? row.region : category === 'Zon' ? `Zon ${row.zone}` : `${row.area} · ${row.areaCode}`;
+        const group = groups.get(key) ?? { label, locations: [] };
+        group.locations.push(row);
+        groups.set(key, group);
+    }
+    const options = [...groups].sort((first, second) => first[1].label.localeCompare(second[1].label, 'ms-MY', { numeric: true }));
+    const selectedKey = groups.has(selection) ? selection : options[0][0];
+
+    return <>
+        <label className="grid gap-1.5 px-4 pt-4 text-sm font-medium">
+            Pilih {category.toLocaleLowerCase('ms-MY')}
+            <select className={fieldClass} onChange={(event) => setSelection(event.target.value)} value={selectedKey}>
+                {options.map(([key, group]) => <option key={key} value={key}>{group.label} ({numberFormat.format(group.locations.length)} lokasi)</option>)}
+            </select>
+        </label>
+        <ParkingWartaTable key={selectedKey} locations={groups.get(selectedKey)!.locations} showFilters={false} />
+    </>;
+}
+
+function ParkingWartaTable({ locations, showFilters = true }: { locations: ParkingLocation[]; showFilters?: boolean }) {
     const [search, setSearch] = useState('');
     const [region, setRegion] = useState('');
     const [zone, setZone] = useState('');
@@ -45,12 +153,12 @@ function ParkingWartaTable({ locations }: { locations: ParkingLocation[] }) {
 
     return (
         <div className="space-y-4 p-4">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+            <div className={showFilters ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]' : 'grid gap-3'}>
                 <label className="grid gap-1.5 text-sm font-medium">
                     Cari nama jalan atau lokasi
                     <input className={fieldClass} onChange={(event) => { setSearch(event.target.value); setPage(1); }} type="search" value={search} />
                 </label>
-                <div className="grid gap-1.5 text-sm font-medium">
+                {showFilters && <><div className="grid gap-1.5 text-sm font-medium">
                     <label htmlFor="parking-warta-region">Bahagian</label>
                     <select className={fieldClass} id="parking-warta-region" onChange={(event) => { setRegion(event.target.value); setZone(''); setArea(''); setPage(1); }} value={region}>
                         <option value="">Semua bahagian</option>
@@ -70,7 +178,7 @@ function ParkingWartaTable({ locations }: { locations: ParkingLocation[] }) {
                         <option value="">Semua kawasan</option>
                         {[...areas].map(([key, name]) => <option key={key} value={key}>{name} · {key.split('/')[0]}</option>)}
                     </select>
-                </div>
+                </div></>}
             </div>
             <p className="text-sm text-slate-400 light:text-slate-600" role="status">
                 {matches.length ? `${start + 1}–${start + visibleRows.length} daripada ${numberFormat.format(matches.length)} rekod` : 'Tiada lokasi sepadan dengan carian atau tapisan.'}
@@ -107,6 +215,7 @@ const parkingRetryDelays = [500, 1500];
 export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
     const { role } = useAuth();
     const [result, setResult] = useState<ParkingRegister | null>(null);
+    const [summary, setSummary] = useState<ParkingBreakdown | null>(null);
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
 
@@ -129,8 +238,12 @@ export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
                 if (!Array.isArray(register?.data) || !Number.isSafeInteger(register.meta?.total)) {
                     throw new Error('Format rekod warta parkir tidak dapat dibaca.');
                 }
+                if (compact && (!Array.isArray(payload.data?.regions) || !Array.isArray(payload.data?.zones) || !Number.isSafeInteger(payload.data?.areaCount))) {
+                    throw new Error('Format ringkasan warta parkir tidak dapat dibaca.');
+                }
                 if (!controller.signal.aborted) {
                     setResult(register);
+                    setSummary(compact ? payload.data : null);
                 }
             } catch (cause) {
                 if (controller.signal.aborted) { return; }
@@ -160,7 +273,7 @@ export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
                 <p role="status">{error}</p>
                 <button className={buttonClass} onClick={() => { setError(''); setAttempt((previous) => previous + 1); }} type="button">Cuba semula</button>
             </div> : !result ? <p className="p-4 text-sm" role="status">Memuatkan rekod warta parkir…</p> : <>
-                {compact ? <p className="flex flex-wrap items-baseline gap-x-2 px-4 py-3 text-sm"><strong className="text-2xl font-bold tabular-nums">{numberFormat.format(result.meta.total)}</strong> rekod lokasi diwartakan</p>
+                {compact && summary ? <ParkingWartaSummary summary={summary} />
                     : result.data.length ? <ParkingWartaTable locations={result.data} /> : <p className="p-4 text-sm" role="status">Tiada rekod warta parkir tersedia.</p>}
                 {updatedOn && <SourceFooter source="Jabatan Penguatkuasa MBDK" updated={`Dikemas kini ${dateFormat.format(new Date(updatedOn))}`} />}
             </>}
