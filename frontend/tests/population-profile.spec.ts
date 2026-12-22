@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('population report uses sourced records and saves demo key-in across reloads', async ({ page }) => {
+test('population report uses sourced records and saves demo key-in across reloads', async ({ page }, testInfo) => {
     test.skip(process.env.E2E_SESSION_MODE === 'true', 'Requires demo frontend.');
     await page.route('**/api/v1/district-population-years', (route) => route.abort());
     await page.route('**/api/v1/population-profiles', (route) => route.abort());
@@ -13,6 +13,20 @@ test('population report uses sourced records and saves demo key-in across reload
     await expect(page.getByText('Tahun rujukan terkini: 2024')).toBeVisible();
     const summary = page.getByRole('region', { name: 'Ringkasan populasi penduduk' });
     await expect(summary.locator('article')).toHaveCount(13);
+    await expect(page.getByRole('region', { name: 'Profil sejarah kawasan MBDK' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Mukim utama' })).toHaveCount(0);
+    const keyIn = page.getByRole('button', { name: 'Key in data tahun baharu', exact: true });
+    await expect(keyIn).toHaveCount(1);
+    const keyInBounds = await keyIn.boundingBox();
+    const summaryBounds = await summary.boundingBox();
+    expect(keyInBounds!.y + keyInBounds!.height).toBeLessThanOrEqual(summaryBounds!.y);
+    await keyIn.click();
+    await expect(page.getByRole('spinbutton', { name: 'Tahun rujukan' })).toHaveValue(String(new Date().getFullYear()));
+    await page.getByRole('button', { name: 'Batal', exact: true }).click();
+    await page.screenshot({ path: testInfo.outputPath('population-overview.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Aktifkan light mode' }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('population-overview-light.png'), fullPage: true });
     await expect(summary.getByText('Jumlah penduduk · 2024').locator('xpath=ancestor::article[1]')).toContainText('Daerah Klang');
     await expect(summary.getByText('Perempuan · 2020').locator('xpath=ancestor::article[1]')).toContainText('Kawasan pentadbiran MBDK');
     await expect(page.getByText('Perempuan · 2024')).toHaveCount(0);
@@ -68,5 +82,6 @@ test('staff opens population report from the sidebar when the deployed API has n
     await expect(page.getByText('Jumlah penduduk · 2024').locator('..').getByText('1,174,900')).toBeVisible();
     await expect(page.getByText('Lelaki · 2020').locator('..').getByText('543,331')).toBeVisible();
     await expect(page.getByText('API belum tersedia.').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Key-in tahun baharu' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Key in data tahun baharu' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Profil sejarah kawasan MBDK' })).toHaveCount(0);
 });
