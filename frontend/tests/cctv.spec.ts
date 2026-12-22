@@ -18,6 +18,9 @@ const cameras = [
 test('Dashboard Utama shows one CCTV stream and navigates between cameras', async ({ page }, testInfo) => {
     test.skip(process.env.VITE_AUTH_MODE !== 'session' || process.env.VITE_DSS_LIVE !== 'true', 'Requires staff DSS mode.');
     await staffSession(page);
+    if (testInfo.project.name === 'desktop-chrome') {
+        await page.setViewportSize({ width: 1600, height: 900 });
+    }
     const connectedIds: string[] = [];
     await page.route('**/api/v1/staff/cctv**', (route) => {
         const path = new URL(route.request().url()).pathname;
@@ -45,7 +48,17 @@ test('Dashboard Utama shows one CCTV stream and navigates between cameras', asyn
     expect(cardBounds.height).toBeLessThan(350);
     expect(cameraBounds.width / cameraBounds.height).toBeCloseTo(16 / 9, 1);
     expect(floodBounds.y).toBeGreaterThanOrEqual(cardBounds.y + cardBounds.height);
+    if (testInfo.project.name === 'desktop-chrome') {
+        const mapBounds = (await page.getByRole('heading', { name: 'Peta GIS Bandar Klang' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+        const trafficBounds = (await page.getByRole('heading', { name: 'Status persimpangan' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+        const environmentBounds = (await page.getByRole('heading', { name: 'Cuaca, IPU & METS' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+        expect(Math.abs(mapBounds.y - cardBounds.y)).toBeLessThan(2);
+        expect(Math.abs(mapBounds.y + mapBounds.height - trafficBounds.y - trafficBounds.height)).toBeLessThan(2);
+        expect(environmentBounds.y).toBeGreaterThan(mapBounds.y + mapBounds.height);
+        expect(Math.abs(environmentBounds.x - mapBounds.x)).toBeLessThan(2);
+    }
     await panel.screenshot({ path: testInfo.outputPath('dashboard-cctv-carousel.png') });
+    await page.screenshot({ path: testInfo.outputPath('dashboard-aligned.png'), fullPage: true });
     await viewer.getByRole('button', { name: 'Kamera seterusnya' }).click();
     await expect(activeCamera).toHaveAttribute('aria-label', 'Krematorium · CAM 2');
     await expect(viewer.getByText('2 / 3')).toBeVisible();

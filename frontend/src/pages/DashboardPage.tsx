@@ -15,22 +15,22 @@ export function DashboardPage() {
     return (
         <AppShell subtitle="Pandangan holistik operasi Bandaraya Diraja Klang" title="Dashboard Pemantauan Bersepadu">
             <div className="flex flex-col gap-4">
-                <div className="grid items-start gap-4 xl:grid-cols-[1.6fr_.8fr]">
-                    <Panel action={<StatusBadge tone="info">GIS MBDK</StatusBadge>} className="min-h-80" eyebrow="Peta" hardcoded={isDemoAuth} title={isDemoAuth ? 'Situasi bandar semasa' : 'Peta GIS Bandar Klang'}>
-                        {isDemoAuth ? <><MapVisual /><SourceFooter source="OpenStreetMap · GeoJSON tempatan" updated="Peta asas · tanpa data langsung" /></> : <GisMap controlsInMap />}
+                <div className="grid gap-4 xl:grid-cols-[1.6fr_.8fr]">
+                    <Panel action={<StatusBadge tone="info">GIS MBDK</StatusBadge>} className="flex min-h-[480px] flex-col sm:min-h-[540px]" eyebrow="Peta" hardcoded={isDemoAuth} title={isDemoAuth ? 'Situasi bandar semasa' : 'Peta GIS Bandar Klang'}>
+                        {isDemoAuth ? <><div className="min-h-0 flex-1"><MapVisual fullScreen /></div><SourceFooter source="OpenStreetMap · GeoJSON tempatan" updated="Peta asas · tanpa data langsung" /></> : <GisMap controlsInMap fillHeight />}
                     </Panel>
-                    <div className="grid gap-4">
+                    <div className="flex min-w-0 flex-col gap-4">
                         <Panel action={<Link className="text-[10px] font-semibold text-cyan-300 light:text-cyan-700" to="/cctv">Lihat semua</Link>} eyebrow="CCTV" title="Paparan CCTV langsung">
                             <LocalCctvPanel carousel />
                         </Panel>
                         <FloodCamerasPanel />
+                        <div className="flex min-h-0 flex-1 flex-col [&>section]:flex [&>section]:flex-1 [&>section]:flex-col [&>section>div:last-child]:mt-auto">
+                            <TrafficStatusPanel />
+                        </div>
                     </div>
                 </div>
 
-                <div className="grid items-start gap-4 xl:grid-cols-[1.6fr_.8fr]">
-                    <EnvironmentOverviewPanel />
-                    <TrafficStatusPanel />
-                </div>
+                <EnvironmentOverviewPanel />
 
                 <div className="grid gap-4">
                     {!isDemoAuth && <ParkingWartaPanel compact />}
