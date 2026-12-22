@@ -3,7 +3,7 @@ import { isDemoAuth } from '../auth';
 import { readStaffSession } from '../services/session';
 import { MetricCard, Panel } from './ui';
 
-interface DistrictYear {
+export interface DistrictYear {
     year: number;
     residents: number;
     women: number | null;
@@ -39,7 +39,7 @@ const blank: DistrictYear = {
     age_0_14: null, age_15_64: null, age_65_plus: null, source_url: '',
 };
 
-export function DistrictPopulationPanel() {
+export function DistrictPopulationPanel({ onRecordsChange }: { onRecordsChange?: (records: DistrictYear[]) => void }) {
     const [records, setRecords] = useState<DistrictYear[]>([]);
     const [form, setForm] = useState<DistrictYear | null>(null);
     const [loading, setLoading] = useState(true);
@@ -47,6 +47,8 @@ export function DistrictPopulationPanel() {
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
     const [usingFallback, setUsingFallback] = useState(false);
+
+    useEffect(() => { onRecordsChange?.(records); }, [onRecordsChange, records]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -115,8 +117,13 @@ export function DistrictPopulationPanel() {
         {message && <p className="text-sm text-emerald-300 light:text-emerald-700" role="status">{message}</p>}
         {records[0] && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard metric={{ label: `Jumlah penduduk · ${records[0].year}`, value: format.format(records[0].residents), detail: 'Daerah Klang' }} />
-            <MetricCard metric={{ label: `Perempuan · ${records[0].year}`, value: records[0].women == null ? 'Belum dikey-in' : format.format(records[0].women), detail: 'Daerah Klang' }} />
-            <MetricCard metric={{ label: `Lelaki · ${records[0].year}`, value: records[0].men == null ? 'Belum dikey-in' : format.format(records[0].men), detail: 'Daerah Klang' }} />
+            {(['women', 'men'] as const).map((field) => {
+                const item = records.find((year) => year[field] != null);
+                return item && <MetricCard key={field} metric={{ label: `${field === 'women' ? 'Perempuan' : 'Lelaki'} · ${item.year}`, value: format.format(item[field] ?? 0), detail: 'Daerah Klang' }} />;
+            })}
+            <MetricCard metric={{ label: `Kepadatan penduduk · ${records[0].year}`, value: format.format(records[0].density), detail: 'Daerah Klang · penduduk / km²' }} />
+            <MetricCard metric={{ label: `Pendapatan isi rumah penengah · ${records[0].year}`, value: `RM ${format.format(records[0].median_household_income)}`, detail: 'Daerah Klang' }} />
+            <MetricCard metric={{ label: `Pendapatan isi rumah purata · ${records[0].year}`, value: `RM ${format.format(records[0].mean_household_income)}`, detail: 'Daerah Klang' }} />
         </div>}
         {form && <Panel title={`Key-in daerah Klang · ${form.year}`}><form className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => void save(event)}>
             {fields.map(({ key, label, optional }) => <label className="grid gap-1 text-xs text-slate-300 light:text-slate-700" key={key}>{label}

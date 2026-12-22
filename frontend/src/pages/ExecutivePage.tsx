@@ -5,7 +5,7 @@ import { SkbPanel } from '../components/SkbPanel';
 import { AppShell } from '../components/AppShell';
 import { EisPanel } from '../components/EisPanel';
 import { ExecutiveIndicatorPanel } from '../components/ExecutiveIndicatorPanel';
-import { DistrictPopulationPanel } from '../components/DistrictPopulationPanel';
+import { DistrictPopulationPanel, type DistrictYear } from '../components/DistrictPopulationPanel';
 import { PopulationProfilePanel } from '../components/PopulationProfilePanel';
 import { executiveTabs } from '../data/mock';
 import type { IndicatorProgram } from '../services/executiveIndicators';
@@ -20,6 +20,7 @@ export function ExecutivePage() {
     const { permissions } = useAuth();
     const [params] = useSearchParams();
     const [tab, setTab] = useState(params.get('tab') === 'finance' ? 'Hasil & Belanja' : executiveTabs[0]);
+    const [districtYears, setDistrictYears] = useState<DistrictYear[]>([]);
     const indicatorProgram = indicatorPrograms[tab];
 
     const tabs = !isDemoAuth && permissions.includes('view-eis') ? [...executiveTabs, 'eKompaun'] : executiveTabs;
@@ -40,11 +41,11 @@ export function ExecutivePage() {
                 {tab === 'Hasil & Belanja' && <SkbPanel />}
                 {tab === 'eKompaun' && <EisPanel />}
                 {tab === 'Populasi Penduduk' && <>
-                    <DistrictPopulationPanel />
+                    <DistrictPopulationPanel onRecordsChange={setDistrictYears} />
                     <section aria-label="Profil sejarah kawasan MBDK">
                         <h2 className="mb-2 text-lg font-semibold">Profil sejarah kawasan MBDK</h2>
-                        <p className="mb-4 text-xs text-slate-400 light:text-slate-600">Rekod kawasan pentadbiran MBDK di bawah mempunyai tahun rujukan tersendiri dan berbeza skop daripada data daerah Klang di atas.</p>
-                        <PopulationProfilePanel />
+                        <p className="mb-4 text-xs text-slate-400 light:text-slate-600">Metrik yang belum tersedia dalam rekod daerah Klang terkini dilengkapkan dengan profil kawasan pentadbiran MBDK. Tahun dan skop ditunjukkan pada setiap kad.</p>
+                        <PopulationProfilePanel districtYears={districtYears} />
                     </section>
                 </>}
                 {indicatorProgram && <ExecutiveIndicatorPanel key={indicatorProgram} program={indicatorProgram} />}

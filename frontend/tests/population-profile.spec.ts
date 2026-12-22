@@ -11,9 +11,17 @@ test('population report uses sourced records and saves demo key-in across reload
 
     await expect(page.getByRole('button', { name: 'Aduan', exact: true })).toHaveCount(0);
     await expect(page.getByText('Tahun rujukan terkini: 2024')).toBeVisible();
-    await expect(page.getByText('Perempuan · 2024').locator('..').getByText('Belum dikey-in')).toBeVisible();
-    await expect(page.getByText('Lelaki · 2024').locator('..').getByText('Belum dikey-in')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Profil sejarah kawasan MBDK' }).getByText('477,969')).toBeVisible();
+    await expect(page.getByText('Perempuan · 2024')).toHaveCount(0);
+    await expect(page.getByText('Lelaki · 2024')).toHaveCount(0);
+    await expect(page.getByText('Perempuan · 2020').locator('..').getByText('477,969')).toBeVisible();
+    await expect(page.getByText('Lelaki · 2020').locator('..').getByText('543,331')).toBeVisible();
+    await expect(page.getByText('Kepadatan penduduk · 2024').locator('..').getByText('1,852')).toBeVisible();
+    await expect(page.getByText('Pendapatan isi rumah penengah · 2024').locator('..').getByText('RM 8,837')).toBeVisible();
+    await expect(page.getByText('Pendapatan isi rumah purata · 2024').locator('..').getByText('RM 10,912')).toBeVisible();
+    await expect(page.getByText('Jumlah penduduk · 2020')).toHaveCount(0);
+    await expect(page.getByText('Kepadatan penduduk · 2020')).toHaveCount(0);
+    await expect(page.getByText('Kadar penyertaan tenaga buruh · 2020')).toBeVisible();
+    await expect(page.getByText('Luas kawasan · 2020')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Siri tahunan penduduk daerah Klang' }).getByText('1,174,900')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Siri tahunan penduduk daerah Klang' }).getByRole('row')).toHaveCount(2);
     await expect(page.getByRole('region', { name: 'Siri tahunan umur penduduk daerah Klang' }).getByText('838,900')).toBeVisible();
@@ -30,6 +38,8 @@ test('population report uses sourced records and saves demo key-in across reload
     await expect(page.getByRole('region', { name: 'Siri tahunan penduduk daerah Klang' }).getByText('1,174,901')).toBeVisible();
     await expect(page.getByText('Perempuan · 2024').locator('..').getByText('500,000')).toBeVisible();
     await expect(page.getByText('Lelaki · 2024').locator('..').getByText('674,901')).toBeVisible();
+    await expect(page.getByText('Perempuan · 2020')).toHaveCount(0);
+    await expect(page.getByText('Lelaki · 2020')).toHaveCount(0);
 });
 
 test('staff opens population report from the sidebar when the deployed API has no population routes', async ({ page }) => {
@@ -51,7 +61,7 @@ test('staff opens population report from the sidebar when the deployed API has n
     await expect(page.getByRole('navigation', { name: 'Laporan eksekutif' }).getByRole('button', { name: 'Populasi Penduduk' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Tahun rujukan terkini: 2024')).toBeVisible();
     await expect(page.getByText('Jumlah penduduk · 2024').locator('..').getByText('1,174,900')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Profil sejarah kawasan MBDK' }).getByText('543,331')).toBeVisible();
+    await expect(page.getByText('Lelaki · 2020').locator('..').getByText('543,331')).toBeVisible();
     await expect(page.getByText('API belum tersedia.').first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Key-in tahun baharu' })).toHaveCount(0);
 });

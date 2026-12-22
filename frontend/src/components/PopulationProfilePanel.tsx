@@ -3,6 +3,7 @@ import { FileInput } from 'lucide-react';
 import { isDemoAuth } from '../auth';
 import { readStaffSession } from '../services/session';
 import { MetricCard, Panel } from './ui';
+import type { DistrictYear } from './DistrictPopulationPanel';
 
 interface PopulationProfile {
     year: number;
@@ -46,7 +47,7 @@ const emptyProfile: PopulationProfile = {
     mukim_one: '', mukim_two: '', settlements: '', source: '', source_url: '',
 };
 
-export function PopulationProfilePanel() {
+export function PopulationProfilePanel({ districtYears = [] }: { districtYears?: DistrictYear[] }) {
     const [records, setRecords] = useState<PopulationProfile[]>([]);
     const [year, setYear] = useState<number | null>(null);
     const [form, setForm] = useState<PopulationProfile | null>(null);
@@ -90,6 +91,8 @@ export function PopulationProfilePanel() {
     }, []);
 
     const record = records.find((item) => item.year === year);
+    const hasNewerDistrictValue = (field: 'residents' | 'women' | 'men' | 'density'): boolean =>
+        !!record && districtYears.some((item) => item.year >= record.year && item[field] != null);
 
     async function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -153,15 +156,15 @@ export function PopulationProfilePanel() {
             <p className="text-sm text-slate-400 light:text-slate-600">Data tahun {record.year} · <a className="underline" href={record.source_url} rel="noopener noreferrer" target="_blank">{record.source}</a></p>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {([
-                    ['Jumlah penduduk', record.residents, 'Orang'],
-                    ['Perempuan', record.women, `${record.residents ? (record.women / record.residents * 100).toFixed(1) : 0}% penduduk`],
-                    ['Lelaki', record.men, `${record.residents ? (record.men / record.residents * 100).toFixed(1) : 0}% penduduk`],
+                    ...(!hasNewerDistrictValue('residents') ? [['Jumlah penduduk', record.residents, 'Orang']] as const : []),
+                    ...(!hasNewerDistrictValue('women') ? [['Perempuan', record.women, `${record.residents ? (record.women / record.residents * 100).toFixed(1) : 0}% penduduk`]] as const : []),
+                    ...(!hasNewerDistrictValue('men') ? [['Lelaki', record.men, `${record.residents ? (record.men / record.residents * 100).toFixed(1) : 0}% penduduk`]] as const : []),
                     ['Kadar penyertaan tenaga buruh', `${numberFormat.format(record.labour_participation)}%`, 'Penduduk'],
                     ['Penduduk bekerja', record.employed, 'Orang'],
                     ['Tidak bekerja', record.unemployed, 'Orang'],
                     ['Luas kawasan', `${numberFormat.format(record.area_km2)} km²`, 'Kawasan pentadbiran'],
-                    ['Kepadatan penduduk', record.density, 'Penduduk / km²'],
-                ] as const).map(([label, value, detail]) => <MetricCard key={label} metric={{ label, value: typeof value === 'number' ? numberFormat.format(value) : value, detail }} />)}
+                    ...(!hasNewerDistrictValue('density') ? [['Kepadatan penduduk', record.density, 'Penduduk / km²']] as const : []),
+                ] as const).map(([label, value, detail]) => <MetricCard key={label} metric={{ label: `${label} · ${record.year}`, value: typeof value === 'number' ? numberFormat.format(value) : value, detail: detail === 'Kawasan pentadbiran' ? 'Kawasan pentadbiran MBDK' : `Kawasan pentadbiran MBDK · ${detail}` }} />)}
             </div>
             <Panel title="Mukim utama"><p className="p-4 text-sm">{record.mukim_one} · {record.mukim_two}</p></Panel>
             {record.settlements && <Panel title="Penempatan utama"><p className="p-4 text-sm">{record.settlements.split('|').map((item) => item.trim()).join(' · ')}</p></Panel>}
