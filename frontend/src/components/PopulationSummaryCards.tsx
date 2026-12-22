@@ -91,13 +91,13 @@ export function PopulationSummaryCards({ districtYears }: { districtYears: Distr
     addShared('density', 'Kepadatan penduduk', ' · penduduk / km²');
     const districtChart = (record: DistrictYear, values: PopulationChartData['values']): PopulationChartData => ({ year: record.year, scope: 'Daerah Klang', sourceUrl: record.source_url, values });
 
-    return <div className="flex flex-col gap-6">
+    return <div className="flex flex-col gap-3">
         {error && <p className="text-sm text-amber-300 light:text-amber-800" role="alert">{error}</p>}
         {cards.length === 0 && <p className="text-sm text-slate-400 light:text-slate-600">Belum ada rekod populasi. Tambah rekod melalui butang Key in data tahun baharu.</p>}
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {cards.map((metric) => <MetricCard key={metric.label} metric={metric} wrapText />)}
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {cards.map((metric) => <MetricCard key={metric.label} metric={metric} wrapText compact />)}
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-3 lg:grid-cols-2">
             <PopulationChart title="Populasi mengikut umur" summary={workingAgeShare ? `${workingAgeShare}% daripada pecahan umur direkodkan berada dalam lingkungan umur bekerja (15–64 tahun).` : undefined} data={age ? districtChart(age, [
                 { name: 'Umur 0–14', value: age.age_0_14!, fill: '#2563eb' },
                 { name: 'Umur 15–64', value: age.age_15_64!, fill: '#0891b2' },
@@ -120,7 +120,7 @@ export function PopulationSummaryCards({ districtYears }: { districtYears: Distr
                 ],
             } : undefined} />
         </div>
-        {(area || participation) && <dl className="flex flex-wrap gap-x-8 gap-y-3 border-t border-slate-700 pt-4 text-xs text-slate-400 light:border-slate-300 light:text-slate-600">
+        {(area || participation) && <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-400 light:text-slate-600">
             {area && <div><dt>Luas kawasan · {area.year}</dt><dd className="mt-1 font-medium text-slate-200 light:text-slate-800">{numberFormat.format(area.area_km2)} km² · Kawasan pentadbiran MBDK</dd></div>}
             {participation && <div><dt>Kadar penyertaan tenaga buruh · {participation.year}</dt><dd className="mt-1 font-medium text-slate-200 light:text-slate-800">{numberFormat.format(participation.labour_participation)}% · Kawasan pentadbiran MBDK</dd></div>}
         </dl>}

@@ -115,9 +115,9 @@ export function DistrictPopulationPanel() {
 
     if (loading) { return <p role="status">Memuatkan siri tahunan daerah…</p>; }
 
-    return <div className="flex flex-col gap-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-1"><h2 className="text-xl font-semibold">Populasi daerah Klang</h2><p className="text-sm text-slate-400 light:text-slate-600">{records[0] ? `Tahun rujukan terkini: ${records[0].year}` : 'Belum ada rekod populasi.'}</p></div>
+    return <div className="flex flex-col gap-3">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><h2 className="text-lg font-semibold">Populasi daerah Klang</h2><p className="text-xs text-slate-400 light:text-slate-600">{records[0] ? `Tahun rujukan terkini: ${records[0].year}` : 'Belum ada rekod populasi.'}</p></div>
             {(!usingFallback || isDemoAuth) && <button className="shrink-0 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500" onClick={() => { setMessage(''); setForm({ ...blank, year: new Date().getFullYear() }); }} type="button">Key in data tahun baharu</button>}
         </header>
         {usingFallback && !isDemoAuth && <p className="text-sm text-amber-300 light:text-amber-800" role="status">API belum tersedia. Data rujukan dipaparkan; key-in akan tersedia selepas backend dikemas kini.</p>}
@@ -129,11 +129,10 @@ export function DistrictPopulationPanel() {
             </label>)}
             <div className="flex items-end gap-2 sm:col-span-2 xl:col-span-4"><button className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={saving} type="submit">Simpan rekod</button><button className="panel px-4 py-2 text-sm" onClick={() => setForm(null)} type="button">Batal</button></div>
         </form></Panel></div>}
-        <section aria-label="Ringkasan populasi penduduk" className="flex flex-col gap-4">
-            <p className="text-sm leading-6 text-slate-400 light:text-slate-600">Ringkasan demografi, pendapatan dan pekerjaan. Setiap metrik menggunakan tahun terkini yang tersedia.</p>
+        <section aria-label="Ringkasan populasi penduduk" className="flex flex-col gap-3">
             <PopulationSummaryCards districtYears={records} />
         </section>
-        <details className="border-t border-slate-700 pt-4 light:border-slate-300">
+        <details className="border-t border-slate-700 pt-2 light:border-slate-300">
         <summary className="cursor-pointer rounded py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500">Lihat rekod tahunan & kemas kini data</summary>
         <div className="flex flex-col gap-4 pt-4">
         <Panel title="Penduduk, kepadatan dan pendapatan isi rumah">

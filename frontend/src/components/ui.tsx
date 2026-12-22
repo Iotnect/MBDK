@@ -34,23 +34,23 @@ export function DemoDataNotice({ pendingMessage }: { pendingMessage?: string }) 
     );
 }
 
-export function MetricCard({ metric, wrapText = false, hardcoded = false }: { metric: StatMetric; wrapText?: boolean; hardcoded?: boolean }) {
+export function MetricCard({ metric, wrapText = false, hardcoded = false, compact = false }: { metric: StatMetric; wrapText?: boolean; hardcoded?: boolean; compact?: boolean }) {
     const positive = metric.change?.startsWith('+');
     const textFit = wrapText ? 'break-words' : 'truncate';
 
     return (
-        <article className="panel min-w-0 p-4">
+        <article className={`panel min-w-0 ${compact ? 'p-3' : 'p-4'}`}>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className={`text-xs font-medium text-slate-400 light:text-slate-600 ${textFit}`}>{metric.label}</p>
-                    <p className={`mt-2 text-2xl font-semibold tracking-tight text-white light:text-slate-900 ${textFit}`}>{metric.value}</p>
+                    <p className={`${compact ? 'mt-1' : 'mt-2'} text-2xl font-semibold tracking-tight text-white light:text-slate-900 ${textFit}`}>{metric.value}</p>
                 </div>
                 {(hardcoded || metric.tone) && <div className="flex shrink-0 items-center gap-1">
                     {hardcoded && <HardcodedIndicator />}
                     {metric.tone && <StatusBadge tone={metric.tone}>{metric.tone}</StatusBadge>}
                 </div>}
             </div>
-            <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-slate-500 light:text-slate-600">
+            <div className={`${compact ? 'mt-1' : 'mt-3'} flex items-center justify-between gap-2 text-[11px] text-slate-500 light:text-slate-600`}>
                 <span className={textFit}>{metric.detail}</span>
                 {metric.change && (
                     <span className={positive ? 'flex items-center text-emerald-400 light:text-emerald-700' : 'flex items-center text-red-400 light:text-red-700'}>

@@ -1,5 +1,43 @@
 import { expect, test } from '@playwright/test';
 
+test('executive population metrics and all charts fit in one desktop viewport', async ({ page }, testInfo) => {
+    test.skip(process.env.E2E_SESSION_MODE !== 'true' || testInfo.project.name !== 'desktop-chrome', 'Requires desktop session frontend.');
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'test-token', permissions: [],
+        user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'management' },
+    } } }));
+    await page.route('**/api/v1/district-population-years', (route) => route.fulfill({ path: 'public/district-population-years.json', contentType: 'application/json' }));
+    await page.route('**/api/v1/population-profiles', (route) => route.fulfill({ path: 'public/population-profile.json', contentType: 'application/json' }));
+
+    await page.goto('/executive');
+
+    const summary = page.getByRole('region', { name: 'Ringkasan populasi penduduk' });
+    await expect(summary.locator('article')).toHaveCount(4);
+    for (const viewport of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
+        await page.setViewportSize(viewport);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        for (const title of ['Populasi mengikut umur', 'Pendapatan isi rumah', 'Komposisi jantina', 'Rekod pekerjaan']) {
+            const chart = summary.getByRole('region', { name: title, exact: true });
+            await expect(chart).toBeVisible();
+            await expect.poll(async () => {
+                const bounds = await chart.boundingBox();
+                return bounds !== null && bounds.y >= 0 && bounds.y + bounds.height <= viewport.height && bounds.x >= 0 && bounds.x + bounds.width <= viewport.width;
+            }).toBe(true);
+        }
+        for (const card of await summary.locator('article').all()) {
+            await expect(card).toBeInViewport({ ratio: 1 });
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        await page.screenshot({ path: testInfo.outputPath(`population-${viewport.width}x${viewport.height}.png`) });
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByRole('button', { name: 'Aktifkan light mode' }).click();
+    for (const title of ['Populasi mengikut umur', 'Pendapatan isi rumah', 'Komposisi jantina', 'Rekod pekerjaan']) {
+        await expect(summary.getByRole('region', { name: title, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    await page.screenshot({ path: testInfo.outputPath('population-1280x720-light.png') });
+});
+
 test('population report uses sourced records and saves demo key-in across reloads', async ({ page }, testInfo) => {
     test.skip(process.env.E2E_SESSION_MODE === 'true', 'Requires demo frontend.');
     await page.route('**/api/v1/district-population-years', (route) => route.abort());
@@ -54,7 +92,7 @@ test('population report uses sourced records and saves demo key-in across reload
     await page.getByRole('spinbutton', { name: 'Perempuan' }).fill('500000');
     await page.getByRole('spinbutton', { name: 'Lelaki' }).fill('674901');
     await page.getByRole('button', { name: 'Simpan rekod' }).click();
-    await expect(page.getByRole('status')).toContainText('Rekod daerah disimpan dalam pelayar ini.');
+    await expect(page.getByRole('status').filter({ hasText: 'Rekod daerah disimpan dalam pelayar ini.' })).toBeVisible();
 
     await page.reload();
     await page.getByText('Lihat rekod tahunan & kemas kini data', { exact: true }).click();
