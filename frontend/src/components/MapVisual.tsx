@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { Layers3, LocateFixed, Search, X } from 'lucide-react';
@@ -54,8 +54,9 @@ function textNode(text: string) {
     return node;
 }
 
-export function MapVisual({ compact = false, focusRoad, focusRequest = 0, publicView = false, fullScreen = false, onMapReady }: { compact?: boolean; focusRoad?: string; focusRequest?: number; publicView?: boolean; fullScreen?: boolean; onMapReady?: (map: L.Map) => void }) {
+export function MapVisual({ compact = false, focusRoad, focusRequest = 0, publicView = false, fullScreen = false, onMapReady, layerControls }: { compact?: boolean; focusRoad?: string; focusRequest?: number; publicView?: boolean; fullScreen?: boolean; onMapReady?: (map: L.Map) => void; layerControls?: ReactNode }) {
     const container = useRef<HTMLDivElement>(null);
+    const scrollableLayers = useRef<HTMLDivElement>(null);
     const mapRef = useRef<L.Map | null>(null);
     const layersRef = useRef<Partial<Record<Kind, L.GeoJSON>>>({});
     const selectionRef = useRef<L.GeoJSON | L.CircleMarker | null>(null);
@@ -80,7 +81,7 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
         const mapElement = container.current;
         const mapWrapper = mapElement.parentElement!;
         const zoomFromOverlay = (event: WheelEvent) => {
-            if (event.target instanceof Node && mapElement.contains(event.target)) { return; }
+            if (event.target instanceof Node && (mapElement.contains(event.target) || scrollableLayers.current?.contains(event.target))) { return; }
             event.preventDefault();
             mapElement.dispatchEvent(new WheelEvent('wheel', {
                 bubbles: true, cancelable: true,
@@ -248,6 +249,11 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
         setVisible((previous) => ({ ...previous, [kind]: map.hasLayer(layer) }));
     }
 
+    const basemapNotice = basemapError && data && <div className={layerControls ? 'py-2 text-xs' : 'map-surface absolute inset-x-3 top-28 z-[480] max-w-sm rounded-lg p-3 text-xs'} role="note" aria-live="polite">
+        <p>Peta asas OSM tidak dapat dimuatkan. Peta tempatan masih boleh digunakan.</p>
+        <button className="mt-2 rounded border px-3 py-2" onClick={() => { setBasemapError(false); setBasemapEnabled(true); }} type="button">Muat semula peta asas</button>
+    </div>;
+
     return (
         <div className={`klang-map ${publicView ? 'klang-map--public' : 'klang-map--operations'} ${basemapLoaded ? 'has-osm-tiles' : ''} relative isolate min-w-0 ${fullScreen ? 'h-full min-h-80' : compact ? 'h-72' : 'h-[420px] sm:h-[480px]'}`}>
             <div aria-label={publicView ? 'Peta interaktif awam daerah Klang' : 'Peta interaktif daerah Klang'} className="absolute inset-0" ref={container} />
@@ -262,9 +268,17 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
                 {query.trim().length >= 2 && results.length > 0 && <ul className="map-surface mt-1 overflow-hidden rounded-lg">{results.map((result) => <li key={result.name}><button className="w-full px-3 py-2 text-left text-xs hover:bg-cyan-500/15" onClick={() => selectFeatures(result.features)} type="button">{result.name}</button></li>)}</ul>}
             </div>
             <div className="absolute bottom-12 left-3 z-[500] flex items-end gap-2">
-                <button aria-label="Pilih lapisan peta" aria-expanded={layerMenu} className="map-surface rounded-lg p-2.5" onClick={() => setLayerMenu(!layerMenu)} type="button"><Layers3 size={16} /></button>
+                <button aria-label="Pilih lapisan peta" aria-expanded={layerMenu} className="map-surface flex items-center gap-2 rounded-lg p-2.5 text-xs font-medium" onClick={() => setLayerMenu((open) => !open)} type="button"><Layers3 size={16} />{layerControls && 'Legenda'}</button>
                 <button aria-label="Papar seluruh daerah Klang" className="map-surface rounded-lg p-2.5" onClick={() => { if (boundaryRef.current) { mapRef.current?.fitBounds(boundaryRef.current, { padding: [20, 30] }); } if (selectionRef.current) { mapRef.current?.removeLayer(selectionRef.current); selectionRef.current = null; } setMessage(''); setQuery(''); }} type="button"><LocateFixed size={16} /></button>
-                {layerMenu && <fieldset className="map-surface absolute bottom-12 left-0 w-56 rounded-lg p-3" onKeyDown={(event) => { if (event.key === 'Escape') { setLayerMenu(false); } }}><legend className="sr-only">Lapisan peta</legend><label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs"><input checked={basemapEnabled && !basemapError} disabled={!data} onChange={(event) => { setBasemapEnabled(event.target.checked); setBasemapError(false); }} type="checkbox" />Peta asas OSM berwarna</label>{([['boundary', 'Sempadan daerah'], ['road', 'Rangkaian jalan'], ['water', 'Sungai / terusan'], ['place', 'Nama tempat']] as const).map(([kind, label]) => <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs" key={kind}><input checked={visible[kind]} disabled={!data} onChange={() => toggleLayer(kind)} type="checkbox" />{label}</label>)}</fieldset>}
+                {layerMenu && <div className={`map-surface absolute bottom-12 left-0 rounded-lg p-3 ${layerControls ? 'max-h-[min(28rem,65vh)] w-[min(18rem,calc(100vw-64px))] overflow-y-auto overscroll-contain' : 'w-56'}`} onKeyDown={(event) => { if (event.key === 'Escape') { setLayerMenu(false); } }} ref={layerControls ? scrollableLayers : undefined}>
+                    {layerControls}
+                    {layerControls && basemapNotice}
+                    {!layerControls && <fieldset>
+                        <legend className="sr-only">Lapisan peta asas</legend>
+                        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs"><input checked={basemapEnabled && !basemapError} disabled={!data} onChange={(event) => { setBasemapEnabled(event.target.checked); setBasemapError(false); }} type="checkbox" />Peta asas OSM berwarna</label>
+                        {([['boundary', 'Sempadan daerah'], ['road', 'Rangkaian jalan'], ['water', 'Sungai / terusan'], ['place', 'Nama tempat']] as const).map(([kind, label]) => <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs" key={kind}><input checked={visible[kind]} disabled={!data} onChange={() => toggleLayer(kind)} type="checkbox" />{label}</label>)}
+                    </fieldset>}
+                </div>}
             </div>
             <div className={`map-surface absolute bottom-12 right-3 z-[400] items-center gap-2 rounded-lg p-1.5 text-[10px] sm:px-3 sm:py-2 ${data ? 'flex' : 'hidden sm:flex'}`}>
                 {data && <HardcodedIndicator label="Lapisan geografi OSM daripada snapshot statik" />}
@@ -274,7 +288,7 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
                     <p className="mt-1">{data ? `Data geografi ${data.snapshot.slice(0, 10)}` : 'Memuatkan data…'}</p>
                 </div>
             </div>
-            {basemapError && data && !layerMenu && <div className="map-surface absolute inset-x-3 top-28 z-[480] max-w-sm rounded-lg p-3 text-xs" role="note" aria-live="polite"><p>Peta asas OSM tidak dapat dimuatkan. Peta tempatan masih boleh digunakan.</p><button className="mt-2 rounded border px-3 py-2" onClick={() => { setBasemapError(false); setBasemapEnabled(true); }} type="button">Muat semula peta asas</button></div>}
+            {!layerControls && !layerMenu && basemapNotice}
             {message && <p className="map-surface absolute left-3 top-16 z-[490] max-w-[calc(100%-24px)] rounded-lg px-3 py-2 text-xs" role="status">{message}</p>}
             {!data && <div className="map-surface absolute inset-x-6 top-1/2 z-[600] mx-auto max-w-sm rounded-xl p-4 text-center text-xs" role={error ? 'alert' : 'status'}>{error ? <><p>Data peta tidak dapat dimuatkan.</p><button className="mt-3 rounded border border-cyan-500 px-3 py-2" onClick={() => { setError(false); setAttempt(attempt + 1); }} type="button">Cuba semula</button></> : 'Memuatkan peta daerah Klang…'}</div>}
         </div>

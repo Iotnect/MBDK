@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import L from 'leaflet';
-import { CloudSun, MapPinned, TrafficCone, Waves, Wind } from 'lucide-react';
+import { CloudSun, TrafficCone, Waves, Wind } from 'lucide-react';
 import { MapVisual } from './MapVisual';
 import { isDemoAuth } from '../auth';
 import type { ApiEnvelope } from '../services/api';
@@ -8,7 +8,6 @@ import { Panel, SourceFooter, StatusBadge } from './ui';
 
 const sources = {
     weather: { name: 'MET Malaysia / data.gov.my', title: 'Ramalan cuaca Klang', url: 'https://developer.data.gov.my/realtime-api/weather', link: 'Rujukan MET Malaysia', icon: CloudSun, iconColor: 'text-amber-400 light:text-amber-700' },
-    gis: { name: 'ArcGIS MBDK', title: 'Katalog lapisan GIS', url: 'https://gesweb.mpklang.gov.my/portal/apps/webappviewer/index.html?id=ea886e0dd157448c953128f6b7cb3196', link: 'Buka peta GIS MBDK', icon: MapPinned, iconColor: 'text-cyan-400 light:text-cyan-700' },
     traffic: { name: 'PPK Technology', title: 'Status persimpangan', url: 'https://mbdk.ppktechnology.org/', link: 'Buka portal PPK', icon: TrafficCone, iconColor: 'text-emerald-400 light:text-emerald-700' },
     'flood-cameras': { name: 'Info Banjir JPS Selangor', title: 'Kamera banjir daerah Klang', url: 'https://infobanjirjps.selangor.gov.my/camera-district.html?districtId=6&lang=en', link: 'Lihat imej kamera di portal JPS', icon: Waves, iconColor: 'text-blue-400 light:text-blue-700' },
     'air-quality': { name: 'APIMS · Jabatan Alam Sekitar', title: 'Indeks Pencemar Udara Klang', url: 'https://eqms.doe.gov.my/APIMS/main', link: 'Buka portal APIMS', icon: Wind, iconColor: 'text-violet-400 light:text-violet-700' },
@@ -110,12 +109,6 @@ export function KlangWeatherPanel() {
             <span>{day.summary}</span>
             {day.minTemp !== null && day.maxTemp !== null && <span className="tabular-nums">{day.minTemp}–{day.maxTemp} °C</span>}
         </li>)}</ul>}
-    </SourcePanel>;
-}
-
-export function GisCatalogPanel() {
-    return <SourcePanel<string> resource="gis" empty="Tiada lapisan terpilih dalam katalog GIS.">
-        {(rows) => <ul className={listClass}>{rows.map((title) => <li className="py-2" key={title}>{title}</li>)}</ul>}
     </SourcePanel>;
 }
 

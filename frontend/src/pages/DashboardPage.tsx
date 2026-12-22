@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { isDemoAuth } from '../auth';
 import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { AppShell } from '../components/AppShell';
-import { AirQualityPanel, FloodCamerasPanel, GisCatalogPanel, KlangWeatherPanel, TrafficStatusPanel } from '../components/DashboardSources';
+import { AirQualityPanel, FloodCamerasPanel, KlangWeatherPanel, TrafficStatusPanel } from '../components/DashboardSources';
 import { MapVisual } from '../components/MapVisual';
 import { GisMap } from '../components/GisMap';
 import { EisPanel } from '../components/EisPanel';
@@ -24,13 +24,14 @@ export function DashboardPage() {
                 </div>
 
                 <div className="grid items-start gap-4 xl:grid-cols-[1.6fr_.8fr]">
-                    <KlangWeatherPanel />
+                    <div className="grid gap-4">
+                        <KlangWeatherPanel />
+                        <TrafficStatusPanel />
+                    </div>
                     <div className="grid gap-4">
                         <AirQualityPanel />
                         <FloodCamerasPanel />
                     </div>
-                    <GisCatalogPanel />
-                    <TrafficStatusPanel />
                 </div>
 
                 <div className="grid gap-4">

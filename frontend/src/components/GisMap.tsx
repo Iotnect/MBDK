@@ -14,8 +14,9 @@ const layers: { id: LayerId; label: string; color: string; description: string }
     { id: 'signals', label: 'Lampu isyarat', color: '#eab308', description: 'Lokasi aset dalam GIS MBDK' },
     { id: 'flood-hotspots', label: 'Hotspot banjir', color: '#ef4444', description: 'Kawasan hotspot direkodkan dalam GIS MBDK' },
 ];
+const mapLayers = [...layers.filter(({ id }) => id !== 'signals'), ...layers.filter(({ id }) => id === 'signals')];
 
-export function GisMap() {
+export function GisMap({ controlsInMap = false }: { controlsInMap?: boolean }) {
     const [map, setMap] = useState<L.Map | null>(null);
     const [states, setStates] = useState<Partial<Record<LayerId, LayerState>>>({});
     const [visible, setVisible] = useState<Record<LayerId, boolean>>({ district: true, council: true, signals: true, 'flood-hotspots': true });
@@ -58,11 +59,15 @@ export function GisMap() {
     useEffect(() => {
         if (!map) { return; }
         const overlays: L.GeoJSON[] = [];
-        layers.forEach(({ id, color, label, description }) => {
+        mapLayers.forEach(({ id, color, label, description }) => {
             const features = states[id]?.data?.features;
             if (!visible[id] || !features) { return; }
             const overlay = L.geoJSON(features, {
-                style: { color, weight: id === 'flood-hotspots' ? 2 : 3, fillOpacity: id === 'flood-hotspots' ? 0.25 : 0.02, dashArray: id === 'district' ? '7 6' : undefined },
+                style: (feature) => {
+                    const geometry = feature?.geometry.type;
+                    if (geometry === 'Point' || geometry === 'MultiPoint') { return {}; }
+                    return { color, weight: id === 'flood-hotspots' ? 2 : 3, fillOpacity: id === 'flood-hotspots' ? 0.25 : 0.02, dashArray: id === 'district' ? '7 6' : undefined };
+                },
                 pointToLayer: (_feature, latlng) => L.circleMarker(latlng, { radius: 7, color: '#1e293b', weight: 2, fillColor: color, fillOpacity: 1 }),
                 onEachFeature: (feature, element) => {
                     const popup = document.createElement('div');
@@ -80,25 +85,29 @@ export function GisMap() {
         return () => { overlays.forEach((layer) => layer.remove()); };
     }, [map, states, visible]);
 
+    const controls = <fieldset className={controlsInMap ? 'grid gap-2' : 'grid gap-2 sm:grid-cols-2'}>
+        <legend className={controlsInMap ? 'mb-2 text-xs font-semibold' : 'sr-only'}>Lapisan GIS MBDK</legend>
+        {layers.map(({ id, label, color }) => {
+            const state = states[id];
+            return <div className="rounded-lg border border-slate-500/40 px-3 pb-2 text-xs" key={id}>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
+                    <input type="checkbox" checked={visible[id]} onChange={({ currentTarget: { checked } }) => setVisible((current) => ({ ...current, [id]: checked }))} />
+                    <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                    {label}
+                </label>
+                <p className="opacity-80" role={state?.error ? 'status' : undefined}>
+                    {state?.data ? `${state.data.features.length} rekod · diterima ${new Date(state.data.receivedAt).toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' })}` : state?.loading || !state?.error ? 'Memuatkan…' : ''}
+                    {state?.error && ` ${state.error}${state.data && visible[id] ? ' Data terakhir dipaparkan.' : ''}`}
+                </p>
+            </div>;
+        })}
+        {layers.some(({ id }) => states[id]?.error) && <button className="min-h-11 w-fit rounded border border-current px-3 py-2 text-xs disabled:opacity-60" disabled={layers.some(({ id }) => states[id]?.error && states[id]?.loading)} type="button" onClick={() => setAttempt((value) => value + 1)}>Cuba semula lapisan GIS</button>}
+        {controlsInMap && <p className="border-t border-slate-500/40 pt-2 text-xs">Sumber GIS MBDK · Hotspot menunjukkan rekod kawasan, status banjir semasa perlu disahkan dengan JPS.</p>}
+    </fieldset>;
+
     return <div className="grid gap-3">
-        <MapVisual onMapReady={onMapReady} />
-        <div className="grid gap-2 px-4 pb-3 sm:grid-cols-2">
-            {layers.map(({ id, label, color }) => {
-                const state = states[id];
-                return <div className="rounded-lg border border-slate-700 px-3 py-2 text-sm light:border-slate-300" key={id}>
-                    <label className="flex min-h-11 cursor-pointer items-center gap-2">
-                        <input type="checkbox" checked={visible[id]} onChange={(event) => setVisible((current) => ({ ...current, [id]: event.target.checked }))} />
-                        <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                        <span className="font-medium">{label}</span>
-                    </label>
-                    <p className="text-xs text-slate-400 light:text-slate-600" role={state?.error ? 'status' : undefined}>
-                        {state?.data ? `${state.data.features.length} rekod · diterima ${new Date(state.data.receivedAt).toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' })}` : state?.loading ? 'Memuatkan…' : ''}
-                        {state?.error && ` ${state.error}${state.data ? ' Data terakhir dipaparkan.' : ''}`}
-                    </p>
-                </div>;
-            })}
-        </div>
-        {layers.some(({ id }) => states[id]?.error) && <button className="mx-4 mb-3 w-fit rounded border border-cyan-600 px-3 py-2 text-sm text-cyan-300 light:text-cyan-800" type="button" onClick={() => setAttempt((value) => value + 1)}>Cuba semula lapisan GIS</button>}
-        <p className="px-4 pb-3 text-xs text-slate-400 light:text-slate-600">Sumber GIS MBDK · Hotspot menunjukkan rekod kawasan, status banjir semasa perlu disahkan dengan JPS.</p>
+        <MapVisual onMapReady={onMapReady} layerControls={controlsInMap ? controls : undefined} />
+        {!controlsInMap && <div className="px-4 pb-3">{controls}</div>}
+        {!controlsInMap && <p className="px-4 pb-3 text-xs text-slate-400 light:text-slate-600">Sumber GIS MBDK · Hotspot menunjukkan rekod kawasan, status banjir semasa perlu disahkan dengan JPS.</p>}
     </div>;
 }

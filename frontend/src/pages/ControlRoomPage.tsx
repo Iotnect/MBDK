@@ -1,5 +1,5 @@
 import { GisMap } from '../components/GisMap';
-import { FloodCamerasPanel, GisCatalogPanel, TrafficStatusPanel } from '../components/DashboardSources';
+import { FloodCamerasPanel, TrafficStatusPanel } from '../components/DashboardSources';
 import { EnvironmentOverviewPanel } from '../components/EnvironmentOverviewPanel';
 import { EisPanel } from '../components/EisPanel';
 import type { LucideIcon } from 'lucide-react';
@@ -132,7 +132,7 @@ export function CommandCentrePage() {
         return <AppShell title="Command Centre" subtitle="Paparan operasi bersepadu untuk pusat kawalan bandar pintar">
             <div className="command-centre-content flex flex-col gap-3">
                 <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] 2xl:grid-cols-12">
-                    <WallPanel className="2xl:col-span-7" icon={MapPinned} title="Peta GIS Bandar Klang"><GisMap /></WallPanel>
+                    <WallPanel className="2xl:col-span-7" icon={MapPinned} title="Peta GIS Bandar Klang"><GisMap controlsInMap /></WallPanel>
                     <WallPanel action={<Link className="inline-flex min-h-11 items-center" to="/cctv">Lihat semua</Link>} className="flex min-h-[32rem] flex-col 2xl:col-span-3 [&>header]:h-11" icon={Camera} title="Paparan CCTV Langsung">
                         <LocalCctvPanel compact gridClassName={cctvGridClassName} limit={6} />
                     </WallPanel>
@@ -154,10 +154,7 @@ export function CommandCentrePage() {
 
                 <div className={`grid gap-3 ${canViewFinance ? 'xl:grid-cols-12' : ''}`}>
                     <div className={`grid min-w-0 gap-3 ${canViewFinance ? 'xl:col-span-8' : ''}`}>
-                        <div className="grid gap-3 lg:grid-cols-2">
-                            <GisCatalogPanel />
-                            <EisPanel />
-                        </div>
+                        <EisPanel />
                         <QuickLinks />
                     </div>
                     {canViewFinance && <div className="min-w-0 xl:col-span-4"><SkbPanel compact /></div>}

@@ -18,9 +18,6 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
             ? route.fulfill({ status: 502, json: { message: 'Provider unavailable' } })
             : route.fulfill({ json: { data: [{ date: '2026-11-30', summary: 'Hujan', minTemp: 24, maxTemp: 31 }], meta: { receivedAt } } });
     });
-    await page.route('**/api/v1/dashboard/gis', (route) => route.fulfill({
-        json: { data: ['SEMPADAN MBDK', 'HOTSPOT BANJIR'], meta: { receivedAt } },
-    }));
     await page.route('**/api/v1/dashboard/traffic', (route) => route.fulfill({
         json: { data: [{ id: '104000', name: 'Jalan Batu Nilam', status: 'inactive', latitude: 3.01, longitude: 101.43, alarmStatus: 'No Recent Alarm', alarmDate: null }], meta: { receivedAt } },
     }));
@@ -51,10 +48,9 @@ test('staff dashboard renders verified sources and retries a temporary forecast 
     await expect(page.getByText('Sederhana', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Buka portal APIMS' })).toHaveAttribute('href', 'https://eqms.doe.gov.my/APIMS/main');
 
-    await expect(page.getByText('SEMPADAN MBDK', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Katalog lapisan GIS' })).toHaveCount(0);
     await expect(page.getByText('Jalan Batu Nilam', { exact: true })).toBeVisible();
     await expect(page.getByText('Tidak aktif', { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Buka peta GIS MBDK' })).toHaveAttribute('href', /ea886e0dd157448c953128f6b7cb3196/);
     await expect(page.getByRole('link', { name: 'Buka portal PPK' })).toHaveAttribute('href', 'https://mbdk.ppktechnology.org/');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(testInfo.project.use.viewport!.width);
 
@@ -159,9 +155,21 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await expect(page.getByRole('heading', { name: 'Pemantauan CCTV & Amaran AI' })).toBeVisible();
     if (testInfo.project.name === 'desktop-chrome') { await page.setViewportSize({ width: 1920, height: 1080 }); }
     await page.goto('/command-centre');
-    for (const name of ['Paparan CCTV Langsung', 'Cuaca, IPU & METS', 'Kamera banjir daerah Klang', 'Status persimpangan', 'Katalog lapisan GIS', 'Hasil & Belanja', 'Kompaun dan bayaran']) {
+    for (const name of ['Paparan CCTV Langsung', 'Cuaca, IPU & METS', 'Kamera banjir daerah Klang', 'Status persimpangan', 'Hasil & Belanja', 'Kompaun dan bayaran']) {
         await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     }
+    await expect(page.getByRole('heading', { name: 'Katalog lapisan GIS' })).toHaveCount(0);
+    const layerMenu = page.getByRole('button', { name: 'Pilih lapisan peta' });
+    await expect(layerMenu).toContainText('Legenda');
+    await expect(page.getByRole('group', { name: 'Lapisan GIS MBDK' })).toHaveCount(0);
+    await layerMenu.click();
+    const officialLayers = page.getByRole('group', { name: 'Lapisan GIS MBDK' });
+    await expect(officialLayers.getByRole('checkbox')).toHaveCount(4);
+    for (const name of ['Sempadan Daerah Klang', 'Sempadan MBDK', 'Lampu isyarat', 'Hotspot banjir']) {
+        await expect(officialLayers.getByRole('checkbox', { name, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole('checkbox', { name: 'Peta asas OSM berwarna' })).toHaveCount(0);
+    await layerMenu.click();
     for (const name of ['Peta GIS Bandar Klang', 'Paparan CCTV Langsung', 'Status Sistem Penting', 'Notifikasi Terkini', 'Status persimpangan', 'Kamera banjir daerah Klang']) {
         await expect(page.getByRole('heading', { name, exact: true }).locator('xpath=ancestor::section[1]').locator('header svg')).toHaveCount(1);
     }
