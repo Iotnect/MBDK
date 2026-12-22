@@ -11,6 +11,17 @@ const control = 'min-h-11 cursor-pointer rounded-md border border-slate-500 bg-i
 const demoKey = 'mbdk-demo-finance-entries-v1';
 class FinanceAccessError extends Error {}
 const todayInKlang = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
+const earlierDate = (date: string, days: number) => {
+    const value = new Date(`${date}T00:00:00Z`);
+    value.setUTCDate(value.getUTCDate() - days);
+    return value.toISOString().slice(0, 10);
+};
+function isEmptySkbSummary(data: unknown): boolean {
+    if (!Array.isArray(data) || data.length !== 1 || !data[0] || typeof data[0] !== 'object') { return false; }
+    const row = data[0] as Record<string, unknown>;
+    return Array.isArray(row.anggaranJumlahHasil) && row.anggaranJumlahHasil.length === 0
+        && Array.isArray(row.anggaranJumlahBelanja) && row.anggaranJumlahBelanja.length === 0;
+}
 const cardMoney = (value: number | null) => value !== null && Math.abs(value) >= 1_000_000 ? `RM ${(value / 1_000_000).toLocaleString('ms-MY', { maximumFractionDigits: 2 })} Juta` : money(value);
 function demoEntries(): FinancialEntry[] {
     try { const value = JSON.parse(localStorage.getItem(demoKey) ?? '[]'); return Array.isArray(value) ? value : []; }
@@ -112,9 +123,27 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
                     const results = await Promise.allSettled(['summary', 'receipts', 'compound'].map((key) => request(`/api/v1/skb/${key}?${query}`)));
                     for (const result of results) { if (result.status === 'rejected' && result.reason instanceof FinanceAccessError) { throw result.reason; } }
                     if (results[0].status === 'rejected') { throw results[0].reason; }
-                    next = skbReport(results[0].value.data, results[1].status === 'fulfilled' ? results[1].value.data : [], results[2].status === 'fulfilled' ? results[2].value.data : [], date);
-                    if (results[1].status === 'rejected') { next.notices.push('Pecahan hasil tidak tersedia; graf menunjukkan jumlah hasil.'); }
-                    if (results[2].status === 'rejected') { next.notices.push('Kutipan kompaun SKB tidak tersedia.'); }
+                    let selectedDate = date;
+                    let selectedResults = results;
+                    if (date === todayInKlang() && isEmptySkbSummary(results[0].value.data)) {
+                        for (let days = 1; days <= 7; days++) {
+                            const candidate = earlierDate(date, days);
+                            if (candidate.slice(0, 4) !== date.slice(0, 4)) { break; }
+                            const candidateQuery = new URLSearchParams({ datefiscal: `${candidate.slice(0, 4)}-12-31`, dateto: candidate });
+                            const summary = await request(`/api/v1/skb/summary?${candidateQuery}`);
+                            if (isEmptySkbSummary(summary.data)) { continue; }
+                            selectedDate = candidate;
+                            const details = await Promise.allSettled(['receipts', 'compound'].map((key) => request(`/api/v1/skb/${key}?${candidateQuery}`)));
+                            selectedResults = [{ status: 'fulfilled', value: summary }, ...details];
+                            break;
+                        }
+                    }
+                    for (const result of selectedResults) { if (result.status === 'rejected' && result.reason instanceof FinanceAccessError) { throw result.reason; } }
+                    if (selectedResults[0].status === 'rejected') { throw selectedResults[0].reason; }
+                    next = skbReport(selectedResults[0].value.data, selectedResults[1].status === 'fulfilled' ? selectedResults[1].value.data : [], selectedResults[2].status === 'fulfilled' ? selectedResults[2].value.data : [], selectedDate);
+                    if (selectedDate !== date) { next.notices.unshift(`Ringkasan SKB bagi ${date} belum tersedia. Data dipaparkan berdasarkan permintaan sehingga ${selectedDate}; tarikh kemas kini transaksi perlu disahkan dengan SKB.`); }
+                    if (selectedResults[1].status === 'rejected') { next.notices.push('Pecahan hasil tidak tersedia; graf menunjukkan jumlah hasil.'); }
+                    if (selectedResults[2].status === 'rejected') { next.notices.push('Kutipan kompaun SKB tidak tersedia.'); }
                 } catch (cause) {
                     if (signal.aborted) { return; }
                     if (cause instanceof FinanceAccessError) { throw cause; }
@@ -152,6 +181,7 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
                 {busy && !report && <p role="status" className="text-sm">Memuatkan laporan kewangan…</p>}
                 {report && <>
                     <p className="text-xs leading-5 text-slate-400 light:text-slate-600">{report.source} · Data sehingga {report.cutoff}</p>
+                    {report.cutoff !== date && report.source === 'SKB EIS' && <p className="text-xs leading-5 text-amber-300 light:text-amber-800" role="status">Ringkasan bagi {date} belum tersedia. Tarikh kemas kini transaksi perlu disahkan dengan SKB.</p>}
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
                         {metrics.map(([label, value]) => <div className="min-w-0" key={label}>
                             <dt className="text-xs leading-5 text-slate-400 light:text-slate-600">{label}</dt>
@@ -192,6 +222,6 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
             {!compact && <div className="grid min-w-0 gap-4 xl:grid-cols-2"><ComparisonPanel title="Hasil: Anggaran vs Sebenar" rows={report.revenue} /><ComparisonPanel title="Belanja: Anggaran vs Sebenar" rows={report.expenditure} /></div>}
             {report.notices.map((notice) => <p className="text-xs leading-5" key={notice}>{notice}</p>)}
         </>}
-        {!compact && <EisPanel year={Number(date.slice(0, 4))} cutoff={date} skbAmount={report?.source === 'SKB EIS' ? report.compound : undefined} />}
+        {!compact && <EisPanel year={Number(date.slice(0, 4))} cutoff={report?.source === 'SKB EIS' ? report.cutoff : date} skbAmount={report?.source === 'SKB EIS' ? report.compound : undefined} />}
     </div><SourceFooter source={report?.source ?? 'Belum tersedia'} updated={report ? `Diterima ${new Date(report.receivedAt).toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' })}` : 'Tiada laporan dipaparkan'} /></Panel>;
 }
