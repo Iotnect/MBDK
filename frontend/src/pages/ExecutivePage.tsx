@@ -6,21 +6,23 @@ import { AppShell } from '../components/AppShell';
 import { EisPanel } from '../components/EisPanel';
 import { ExecutiveIndicatorPanel } from '../components/ExecutiveIndicatorPanel';
 import { DistrictPopulationPanel, type DistrictYear } from '../components/DistrictPopulationPanel';
-import { PopulationProfilePanel } from '../components/PopulationProfilePanel';
+import { PopulationProfilePanel, type PopulationProfile } from '../components/PopulationProfilePanel';
+import { PopulationSummaryCards } from '../components/PopulationSummaryCards';
 import { executiveTabs } from '../data/mock';
 import type { IndicatorProgram } from '../services/executiveIndicators';
 
 const indicatorPrograms: Partial<Record<string, IndicatorProgram>> = {
-    'Smart City': 'smart-city',
-    'Safe City': 'safe-city',
-    'Low Carbon City': 'low-carbon-city',
+    'Bandar Pintar': 'smart-city',
+    'Bandar Selamat': 'safe-city',
+    'Bandar Rendah Karbon': 'low-carbon-city',
 };
 
 export function ExecutivePage() {
     const { permissions } = useAuth();
     const [params] = useSearchParams();
     const [tab, setTab] = useState(params.get('tab') === 'finance' ? 'Hasil & Belanja' : executiveTabs[0]);
-    const [districtYears, setDistrictYears] = useState<DistrictYear[]>([]);
+    const [districtYears, setDistrictYears] = useState<DistrictYear[] | null>(null);
+    const [populationProfiles, setPopulationProfiles] = useState<PopulationProfile[] | null>(null);
     const indicatorProgram = indicatorPrograms[tab];
 
     const tabs = !isDemoAuth && permissions.includes('view-eis') ? [...executiveTabs, 'eKompaun'] : executiveTabs;
@@ -41,11 +43,15 @@ export function ExecutivePage() {
                 {tab === 'Hasil & Belanja' && <SkbPanel />}
                 {tab === 'eKompaun' && <EisPanel />}
                 {tab === 'Populasi Penduduk' && <>
+                    <section aria-label="Ringkasan populasi penduduk" className="flex flex-col gap-3">
+                        <div><h2 className="text-lg font-semibold">Ringkasan populasi penduduk</h2><p className="text-xs text-slate-400 light:text-slate-600">Setiap metrik menggunakan tahun terkini yang tersedia. Tahun dan skop kawasan ditunjukkan pada kad.</p></div>
+                        {districtYears && populationProfiles ? <PopulationSummaryCards districtYears={districtYears} profiles={populationProfiles} /> : <p role="status">Memuatkan ringkasan populasi…</p>}
+                    </section>
                     <DistrictPopulationPanel onRecordsChange={setDistrictYears} />
                     <section aria-label="Profil sejarah kawasan MBDK">
                         <h2 className="mb-2 text-lg font-semibold">Profil sejarah kawasan MBDK</h2>
-                        <p className="mb-4 text-xs text-slate-400 light:text-slate-600">Metrik yang belum tersedia dalam rekod daerah Klang terkini dilengkapkan dengan profil kawasan pentadbiran MBDK. Tahun dan skop ditunjukkan pada setiap kad.</p>
-                        <PopulationProfilePanel districtYears={districtYears} />
+                        <p className="mb-4 text-xs text-slate-400 light:text-slate-600">Rekod kawasan pentadbiran MBDK mempunyai tahun rujukan dan skop tersendiri.</p>
+                        <PopulationProfilePanel onRecordsChange={setPopulationProfiles} />
                     </section>
                 </>}
                 {indicatorProgram && <ExecutiveIndicatorPanel key={indicatorProgram} program={indicatorProgram} />}

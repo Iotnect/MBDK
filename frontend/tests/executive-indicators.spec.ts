@@ -53,7 +53,7 @@ test('staff key in the three annual reports and their graphs update from zero', 
     const save = () => page.getByRole('button', { name: 'Simpan rekod' }).click();
     const panel = (name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) });
 
-    await openTab('Smart City');
+    await openTab('Bandar Pintar');
     await expect(metric('Inisiatif siap').getByText('0', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Pelaksanaan mengikut domain Bandar Pintar' })).toBeVisible();
     await expect(panel('Inisiatif mengikut status').getByText('0 inisiatif', { exact: true }).first()).toBeVisible();
@@ -70,7 +70,7 @@ test('staff key in the three annual reports and their graphs update from zero', 
     await expect(panel('Inisiatif mengikut status').getByRole('listitem').filter({ hasText: 'Selesai' })).toContainText('1 inisiatif');
     await expect(page.getByText('SG6 · Tempahan atas talian')).toBeVisible();
 
-    await openTab('Safe City');
+    await openTab('Bandar Selamat');
     await expect(metric('Jenayah indeks').getByText('0', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Jenis jenayah mengikut daerah' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Kes mengikut kawasan' })).toBeVisible();
@@ -88,7 +88,7 @@ test('staff key in the three annual reports and their graphs update from zero', 
     await page.getByLabel('Tahun laporan').selectOption('2000');
     await expect(metric('Jenayah indeks').getByText('0', { exact: true })).toBeVisible();
 
-    await openTab('Low Carbon City');
+    await openTab('Bandar Rendah Karbon');
     await expect(metric('Pelepasan karbon direkodkan').getByText('0', { exact: true })).toBeVisible();
     await expect(panel('Trend pelepasan karbon tahunan').getByText('0 tCO₂e', { exact: true }).first()).toBeVisible();
     await openForm();
@@ -103,7 +103,7 @@ test('staff key in the three annual reports and their graphs update from zero', 
     await expect(page.getByRole('combobox', { name: 'Zon LCC / PBT' })).toHaveValue('bandar klang');
 
     await page.reload();
-    await openTab('Low Carbon City');
+    await openTab('Bandar Rendah Karbon');
     await expect(metric('Pelepasan karbon direkodkan').getByText('12.5', { exact: true })).toBeVisible();
 });
 
@@ -111,7 +111,7 @@ test('a view-only staff session sees zero totals and no Key-in button', async ({
     test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Requires session-auth frontend.');
     await routeReports(page, false);
     await page.goto('/executive');
-    await page.getByRole('button', { name: 'Safe City', exact: true }).click();
+    await page.getByRole('button', { name: 'Bandar Selamat', exact: true }).click();
     await expect(page.getByText('Belum ada rekod bagi tahun ini.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Key-in', exact: true })).toHaveCount(0);
 });

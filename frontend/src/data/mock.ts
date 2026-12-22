@@ -66,9 +66,9 @@ export const trendData = [
 
 export const executiveTabs = [
     'Populasi Penduduk',
-    'Low Carbon City',
-    'Smart City',
-    'Safe City',
+    'Bandar Rendah Karbon',
+    'Bandar Pintar',
+    'Bandar Selamat',
     'Hasil & Belanja',
 ];
 

@@ -2,10 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { FileInput } from 'lucide-react';
 import { isDemoAuth } from '../auth';
 import { readStaffSession } from '../services/session';
-import { MetricCard, Panel } from './ui';
-import type { DistrictYear } from './DistrictPopulationPanel';
+import { Panel } from './ui';
 
-interface PopulationProfile {
+export interface PopulationProfile {
     year: number;
     residents: number;
     women: number;
@@ -39,7 +38,6 @@ const fields: { key: keyof PopulationProfile; label: string; type: 'number' | 't
     { key: 'source_url', label: 'Pautan sumber', type: 'url' },
 ];
 
-const numberFormat = new Intl.NumberFormat('ms-MY', { maximumFractionDigits: 2 });
 const inputClass = 'w-full rounded-lg border border-slate-700 bg-ink-950 px-3 py-2 text-sm text-slate-100 light:border-slate-300 light:text-slate-900';
 const emptyProfile: PopulationProfile = {
     year: new Date().getFullYear(), residents: 0, women: 0, men: 0, labour_participation: 0,
@@ -47,7 +45,7 @@ const emptyProfile: PopulationProfile = {
     mukim_one: '', mukim_two: '', settlements: '', source: '', source_url: '',
 };
 
-export function PopulationProfilePanel({ districtYears = [] }: { districtYears?: DistrictYear[] }) {
+export function PopulationProfilePanel({ onRecordsChange }: { onRecordsChange?: (records: PopulationProfile[]) => void }) {
     const [records, setRecords] = useState<PopulationProfile[]>([]);
     const [year, setYear] = useState<number | null>(null);
     const [form, setForm] = useState<PopulationProfile | null>(null);
@@ -56,6 +54,10 @@ export function PopulationProfilePanel({ districtYears = [] }: { districtYears?:
     const [error, setError] = useState('');
     const [status, setStatus] = useState('');
     const [usingFallback, setUsingFallback] = useState(false);
+
+    useEffect(() => {
+        if (!loading) { onRecordsChange?.(records); }
+    }, [loading, onRecordsChange, records]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -91,8 +93,6 @@ export function PopulationProfilePanel({ districtYears = [] }: { districtYears?:
     }, []);
 
     const record = records.find((item) => item.year === year);
-    const hasNewerDistrictValue = (field: 'residents' | 'women' | 'men' | 'density'): boolean =>
-        !!record && districtYears.some((item) => item.year >= record.year && item[field] != null);
 
     async function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -154,18 +154,6 @@ export function PopulationProfilePanel({ districtYears = [] }: { districtYears?:
         </Panel>}
         {record ? <>
             <p className="text-sm text-slate-400 light:text-slate-600">Data tahun {record.year} · <a className="underline" href={record.source_url} rel="noopener noreferrer" target="_blank">{record.source}</a></p>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {([
-                    ...(!hasNewerDistrictValue('residents') ? [['Jumlah penduduk', record.residents, 'Orang']] as const : []),
-                    ...(!hasNewerDistrictValue('women') ? [['Perempuan', record.women, `${record.residents ? (record.women / record.residents * 100).toFixed(1) : 0}% penduduk`]] as const : []),
-                    ...(!hasNewerDistrictValue('men') ? [['Lelaki', record.men, `${record.residents ? (record.men / record.residents * 100).toFixed(1) : 0}% penduduk`]] as const : []),
-                    ['Kadar penyertaan tenaga buruh', `${numberFormat.format(record.labour_participation)}%`, 'Penduduk'],
-                    ['Penduduk bekerja', record.employed, 'Orang'],
-                    ['Tidak bekerja', record.unemployed, 'Orang'],
-                    ['Luas kawasan', `${numberFormat.format(record.area_km2)} km²`, 'Kawasan pentadbiran'],
-                    ...(!hasNewerDistrictValue('density') ? [['Kepadatan penduduk', record.density, 'Penduduk / km²']] as const : []),
-                ] as const).map(([label, value, detail]) => <MetricCard key={label} metric={{ label: `${label} · ${record.year}`, value: typeof value === 'number' ? numberFormat.format(value) : value, detail: detail === 'Kawasan pentadbiran' ? 'Kawasan pentadbiran MBDK' : `Kawasan pentadbiran MBDK · ${detail}` }} />)}
-            </div>
             <Panel title="Mukim utama"><p className="p-4 text-sm">{record.mukim_one} · {record.mukim_two}</p></Panel>
             {record.settlements && <Panel title="Penempatan utama"><p className="p-4 text-sm">{record.settlements.split('|').map((item) => item.trim()).join(' · ')}</p></Panel>}
         </> : <Panel title="Populasi Penduduk"><p className="p-4 text-sm">Belum ada rekod populasi. Pilih Key-in tahun baharu untuk bermula.</p></Panel>}
