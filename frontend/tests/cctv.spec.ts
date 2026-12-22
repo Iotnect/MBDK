@@ -20,6 +20,7 @@ test('Dashboard Utama shows one CCTV stream and navigates between cameras', asyn
     await staffSession(page);
     if (testInfo.project.name === 'desktop-chrome') {
         await page.setViewportSize({ width: 1600, height: 900 });
+        await page.addInitScript(() => localStorage.setItem('mbdk-theme', 'light'));
     }
     const connectedIds: string[] = [];
     await page.route('**/api/v1/staff/cctv**', (route) => {
@@ -31,6 +32,17 @@ test('Dashboard Utama shows one CCTV stream and navigates between cameras', asyn
         }
         if (path.endsWith('/media')) { return route.fulfill({ status: 502, json: { message: 'Video belum tersedia.' } }); }
         return route.fulfill({ json: { automatic: true, data: [...cameras, { id: 'cam3', name: 'Kamera DSS 3', channel: 'fixture-3', source: null }] } });
+    });
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    await page.route('**/api/v1/dashboard/**', (route) => {
+        const resource = new URL(route.request().url()).pathname.split('/dashboard/')[1];
+        const records: Record<string, unknown[]> = {
+            'flood-cameras': Array.from({ length: 18 }, (_, index) => ({ id: `${index + 1}`, name: `Kamera ${index + 1}`, online: index < 12 })),
+            traffic: [{ id: '1', name: 'S4 Jalan Batu Nilam 1 KS10', status: 'active' }],
+            weather: [{ date: today, summary: 'Ribut petir di beberapa tempat', minTemp: 24, maxTemp: 33 }],
+            'air-quality': [{ station: 'Klang', index: 56, category: 'Sederhana', observedAt: new Date().toISOString() }],
+        };
+        return route.fulfill({ json: { data: records[resource] ?? [], meta: { receivedAt: new Date().toISOString() } } });
     });
 
     await page.goto('/dashboard');
@@ -44,7 +56,10 @@ test('Dashboard Utama shows one CCTV stream and navigates between cameras', asyn
     expect(connectedIds).not.toContain('cam2');
     const cardBounds = (await panel.boundingBox())!;
     const cameraBounds = (await activeCamera.boundingBox())!;
-    const floodBounds = (await page.getByRole('heading', { name: 'Kamera banjir daerah Klang' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+    const flood = page.getByRole('heading', { name: 'Kamera banjir daerah Klang' }).locator('xpath=ancestor::section[1]');
+    await expect(flood.getByText('18 kamera, 12 dalam talian')).toBeVisible();
+    await expect(page.getByText('Ribut petir di beberapa tempat')).toBeVisible();
+    const floodBounds = (await flood.boundingBox())!;
     expect(cardBounds.height).toBeLessThan(350);
     expect(cameraBounds.width / cameraBounds.height).toBeCloseTo(16 / 9, 1);
     expect(floodBounds.y).toBeGreaterThanOrEqual(cardBounds.y + cardBounds.height);
@@ -53,8 +68,10 @@ test('Dashboard Utama shows one CCTV stream and navigates between cameras', asyn
         const trafficBounds = (await page.getByRole('heading', { name: 'Status persimpangan' }).locator('xpath=ancestor::section[1]').boundingBox())!;
         const environmentBounds = (await page.getByRole('heading', { name: 'Cuaca, IPU & METS' }).locator('xpath=ancestor::section[1]').boundingBox())!;
         expect(Math.abs(mapBounds.y - cardBounds.y)).toBeLessThan(2);
-        expect(Math.abs(mapBounds.y + mapBounds.height - trafficBounds.y - trafficBounds.height)).toBeLessThan(2);
+        expect(Math.abs(mapBounds.y + mapBounds.height - floodBounds.y - floodBounds.height)).toBeLessThan(2);
         expect(environmentBounds.y).toBeGreaterThan(mapBounds.y + mapBounds.height);
+        expect(Math.abs(environmentBounds.y - trafficBounds.y)).toBeLessThan(2);
+        expect(Math.abs(environmentBounds.y + environmentBounds.height - trafficBounds.y - trafficBounds.height)).toBeLessThan(2);
         expect(Math.abs(environmentBounds.x - mapBounds.x)).toBeLessThan(2);
     }
     await panel.screenshot({ path: testInfo.outputPath('dashboard-cctv-carousel.png') });
