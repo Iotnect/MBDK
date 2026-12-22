@@ -208,3 +208,70 @@ test('management sees three parking summary cards without a link to the restrict
     await page.getByRole('button', { name: 'Aktifkan light mode' }).click();
     await panel.screenshot({ path: test.info().outputPath('parking-summary-light.png') });
 });
+
+test('legacy parking summaries are rebuilt from the register and keep category details available', async ({ page }) => {
+    test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Requires session-auth frontend.');
+
+    const north = { region: 'Klang Utara', zone: 1, areaCode: 17, area: 'Pekan Kapar', gazetteDates: ['2014-04-10'] };
+    const rows = [
+        { ...north, id: 1, location: 'Jalan Kapar 1' },
+        { ...north, id: 2, location: 'Jalan Kapar 2' },
+        { ...north, id: 3, zone: 2, areaCode: 18, area: 'Pusat Bandar', location: 'Jalan Utara' },
+        { ...north, id: 4, zone: 2, areaCode: 6, area: 'Pusat Bandar', region: 'Klang Selatan', location: 'Jalan Selatan' },
+    ];
+    const legacySummary = { total: 4, sourceUpdatedOn: '2025-12-31' };
+    let registerRequests = 0;
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'fixture-csrf', user: { id: 1, name: 'Pengurusan Ujian', email: 'fixture@example.test', role: 'management' }, permissions: [],
+    } } }));
+    await page.route('**/api/v1/dashboard/**', (route) => route.fulfill({ json: { data: [] } }));
+    await page.route('**/api/v1/dashboard/parking-warta/summary', (route) => route.fulfill({ json: { data: legacySummary } }));
+    await page.route('**/api/v1/dashboard/parking-warta', (route) => {
+        registerRequests += 1;
+        return route.fulfill({ json: { data: rows, meta: legacySummary } });
+    });
+    await page.goto('/dashboard');
+
+    const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Lokasi Parkir Berbayar' }) });
+    await expect(panel.getByText('4 rekod lokasi diwartakan')).toBeVisible();
+    await expect(panel.getByRole('article', { name: 'Bahagian' }).locator('p')).toHaveText('2');
+    await expect(panel.getByRole('article', { name: 'Bahagian' }).locator('dd')).toHaveText(['1 lokasi', '3 lokasi']);
+    await expect(panel.getByRole('article', { name: 'Zon' }).locator('p')).toHaveText('2');
+    await expect(panel.getByRole('article', { name: 'Zon' }).locator('dd')).toHaveText(['2 lokasi', '2 lokasi']);
+    await expect(panel.getByRole('article', { name: 'Kawasan' }).locator('p')).toHaveText('3');
+    await expect(panel.getByRole('article', { name: 'Kawasan' }).locator('dd')).toHaveText(['1 kawasan', '2 kawasan']);
+    await expect(panel.getByText('Dikemas kini 31/12/2025')).toBeVisible();
+    const loadedRequests = registerRequests;
+    expect(loadedRequests).toBeGreaterThan(0);
+    await panel.getByRole('button', { name: 'Lihat senarai Zon' }).click();
+    await panel.getByLabel('Pilih zon').selectOption('2');
+    await expect(panel.getByRole('table').getByRole('rowheader')).toHaveText(['Jalan Utara', 'Jalan Selatan']);
+    await panel.getByRole('button', { name: 'Lihat senarai Kawasan' }).click();
+    await panel.getByLabel('Pilih kawasan').selectOption('6/Pusat Bandar');
+    await expect(panel.getByRole('table').getByRole('rowheader')).toHaveText(['Jalan Selatan']);
+    expect(registerRequests).toBe(loadedRequests);
+    await expect(panel.getByText('Format ringkasan warta parkir tidak dapat dibaca.')).toHaveCount(0);
+});
+
+test('legacy parking register failures can be retried and empty data produces zero counts', async ({ page }) => {
+    test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Requires session-auth frontend.');
+
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'fixture-csrf', user: { id: 1, name: 'Pengurusan Ujian', email: 'fixture@example.test', role: 'management' }, permissions: [],
+    } } }));
+    await page.route('**/api/v1/dashboard/**', (route) => route.fulfill({ json: { data: [] } }));
+    const summary = { total: 0, sourceUpdatedOn: null };
+    await page.route('**/api/v1/dashboard/parking-warta/summary', (route) => route.fulfill({ json: { data: summary } }));
+    let failRegister = true;
+    await page.route('**/api/v1/dashboard/parking-warta', (route) => failRegister
+        ? route.fulfill({ status: 503 })
+        : route.fulfill({ json: { data: [], meta: summary } }));
+    await page.goto('/dashboard');
+
+    const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Lokasi Parkir Berbayar' }) });
+    await expect(panel.getByRole('status')).toHaveText('Rekod warta parkir belum dapat dimuatkan.', { timeout: 10_000 });
+    failRegister = false;
+    await panel.getByRole('button', { name: 'Cuba semula' }).click();
+    await expect(panel.getByRole('article')).toHaveCount(3);
+    await expect(panel.getByRole('article').locator('p')).toHaveText(['0', '0', '0']);
+});

@@ -30,7 +30,29 @@ const buttonClass = 'inline-flex min-h-11 items-center rounded-lg border border-
 
 const areaKey = (row: ParkingLocation) => `${row.areaCode}/${row.area}`;
 
-function ParkingWartaSummary({ summary }: { summary: ParkingBreakdown }) {
+function summarizeParkingRegister(register: ParkingRegister): ParkingBreakdown {
+    const regions = new Map<string, { total: number; areas: Set<string> }>();
+    const zones = new Map<number, number>();
+    const areas = new Set<string>();
+    for (const location of register.data) {
+        const region = regions.get(location.region) ?? { total: 0, areas: new Set<string>() };
+        region.total += 1;
+        region.areas.add(areaKey(location));
+        regions.set(location.region, region);
+        zones.set(location.zone, (zones.get(location.zone) ?? 0) + 1);
+        areas.add(areaKey(location));
+    }
+    return {
+        total: register.data.length,
+        sourceUpdatedOn: register.meta.sourceUpdatedOn,
+        regions: [...regions].map(([name, region]) => ({ name, total: region.total, areaCount: region.areas.size }))
+            .sort((first, second) => first.name.localeCompare(second.name, 'ms-MY')),
+        zones: [...zones].map(([number, total]) => ({ number, total })).sort((first, second) => first.number - second.number),
+        areaCount: areas.size,
+    };
+}
+
+function ParkingWartaSummary({ summary, locations }: { summary: ParkingBreakdown; locations?: ParkingLocation[] }) {
     const [category, setCategory] = useState<ParkingCategory | null>(null);
     const detailsId = useId();
     const details = useRef<HTMLDivElement>(null);
@@ -65,18 +87,19 @@ function ParkingWartaSummary({ summary }: { summary: ParkingBreakdown }) {
                     <h3 className="text-sm font-semibold">Senarai mengikut {category}</h3>
                     <button className={buttonClass} onClick={() => setCategory(null)} type="button">Tutup butiran</button>
                 </div>
-                <ParkingCategoryDetails category={category} />
+                <ParkingCategoryDetails category={category} initialLocations={locations} />
             </div>}
         </div>
     </div>;
 }
 
-function ParkingCategoryDetails({ category }: { category: ParkingCategory }) {
-    const [locations, setLocations] = useState<ParkingLocation[] | null>(null);
+function ParkingCategoryDetails({ category, initialLocations }: { category: ParkingCategory; initialLocations?: ParkingLocation[] }) {
+    const [locations, setLocations] = useState<ParkingLocation[] | null>(initialLocations ?? null);
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
+        if (initialLocations) { return; }
         const controller = new AbortController();
         async function load() {
             try {
@@ -94,7 +117,7 @@ function ParkingCategoryDetails({ category }: { category: ParkingCategory }) {
         }
         void load();
         return () => controller.abort();
-    }, [attempt]);
+    }, [attempt, initialLocations]);
 
     if (error) {
         return <div className="space-y-2 p-4 text-sm">
@@ -234,16 +257,31 @@ export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
                 if (!response.ok) { throw new Error('Rekod warta parkir belum dapat dimuatkan.'); }
 
                 const payload = await response.json();
-                const register: ParkingRegister = compact ? { data: [], meta: payload.data } : payload;
+                let register: ParkingRegister = compact ? { data: [], meta: payload.data } : payload;
                 if (!Array.isArray(register?.data) || !Number.isSafeInteger(register.meta?.total)) {
                     throw new Error('Format rekod warta parkir tidak dapat dibaca.');
                 }
-                if (compact && (!Array.isArray(payload.data?.regions) || !Array.isArray(payload.data?.zones) || !Number.isSafeInteger(payload.data?.areaCount))) {
-                    throw new Error('Format ringkasan warta parkir tidak dapat dibaca.');
+                let breakdown: ParkingBreakdown | null = null;
+                if (compact) {
+                    if (Array.isArray(payload.data.regions) && Array.isArray(payload.data.zones) && Number.isSafeInteger(payload.data.areaCount)) {
+                        breakdown = payload.data;
+                    } else {
+                        const detailsResponse = await fetch('/api/v1/dashboard/parking-warta', {
+                            cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal,
+                        });
+                        retryable = detailsResponse.status >= 500;
+                        if (detailsResponse.status === 401) { throw new Error('Sesi telah tamat. Sila log masuk semula.'); }
+                        if (!detailsResponse.ok) { throw new Error('Rekod warta parkir belum dapat dimuatkan.'); }
+                        register = await detailsResponse.json();
+                        if (!Array.isArray(register?.data) || !Number.isSafeInteger(register.meta?.total) || register.meta.total !== register.data.length) {
+                            throw new Error('Format rekod warta parkir tidak dapat dibaca.');
+                        }
+                        breakdown = summarizeParkingRegister(register);
+                    }
                 }
                 if (!controller.signal.aborted) {
                     setResult(register);
-                    setSummary(compact ? payload.data : null);
+                    setSummary(breakdown);
                 }
             } catch (cause) {
                 if (controller.signal.aborted) { return; }
@@ -273,7 +311,7 @@ export function ParkingWartaPanel({ compact = false }: { compact?: boolean }) {
                 <p role="status">{error}</p>
                 <button className={buttonClass} onClick={() => { setError(''); setAttempt((previous) => previous + 1); }} type="button">Cuba semula</button>
             </div> : !result ? <p className="p-4 text-sm" role="status">Memuatkan rekod warta parkir…</p> : <>
-                {compact && summary ? <ParkingWartaSummary summary={summary} />
+                {compact && summary ? <ParkingWartaSummary locations={result.data.length ? result.data : undefined} summary={summary} />
                     : result.data.length ? <ParkingWartaTable locations={result.data} /> : <p className="p-4 text-sm" role="status">Tiada rekod warta parkir tersedia.</p>}
                 {updatedOn && <SourceFooter source="Jabatan Penguatkuasa MBDK" updated={`Dikemas kini ${dateFormat.format(new Date(updatedOn))}`} />}
             </>}
