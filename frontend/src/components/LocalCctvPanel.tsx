@@ -244,10 +244,10 @@ export function LocalCctvPanel({ staff = !isDemoAuth && import.meta.env.VITE_DSS
     const currentCameraIndex = cameraCount ? activeCameraIndex % cameraCount : 0;
     const compactLayout = compact || carousel;
 
-    return <section aria-label="CCTV DSS langsung" className={compactLayout ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col gap-4'}>
+    return <section aria-label="CCTV DSS langsung" className={carousel ? 'flex flex-col' : compactLayout ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col gap-4'}>
         {!compactLayout && <p className="max-w-3xl text-sm leading-6 text-slate-300 light:text-slate-700">Suapan langsung {selectedCameras?.length ? `${selectedCameras.length} kamera berbeza ` : ''}daripada DSS Pro. Video dimainkan secara automatik tanpa audio.</p>}
         {error ? <div className="panel flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p><button className={buttonClass} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula</button></div>
-            : selectedCameras?.length ? carousel ? <div className="relative min-h-80 flex-1 overflow-hidden bg-black [&>article]:h-full">
+            : selectedCameras?.length ? carousel ? <div className="relative aspect-video min-h-44 overflow-hidden bg-black [&>article]:h-full">
                 <CameraCard automatic={automatic} camera={selectedCameras[currentCameraIndex]} compact index={0} key={selectedCameras[currentCameraIndex].id} staff={staff} />
                 <span aria-live="polite" className="absolute right-3 top-3 rounded bg-slate-950/80 px-2 py-1 text-xs font-semibold text-white">{currentCameraIndex + 1} / {cameraCount}</span>
                 <button aria-label="Kamera sebelumnya" className="absolute left-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-slate-950/80 text-white shadow-lg hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 disabled:opacity-50" disabled={cameraCount < 2} onClick={() => setActiveCameraIndex((index) => (index - 1 + cameraCount) % cameraCount)} type="button"><ChevronLeft aria-hidden="true" size={24} /></button>
