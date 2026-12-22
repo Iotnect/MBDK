@@ -153,7 +153,7 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await page.route('**/api/v1/eis/dashboard**', (route) => route.fulfill({ status: 503, json: {} }));
     await page.goto('/cctv');
     await expect(page.getByRole('heading', { name: 'Pemantauan CCTV & Amaran AI' })).toBeVisible();
-    if (testInfo.project.name === 'desktop-chrome') { await page.setViewportSize({ width: 1920, height: 1080 }); }
+    if (testInfo.project.name === 'desktop-chrome') { await page.setViewportSize({ width: 1600, height: 900 }); }
     await page.goto('/command-centre');
     for (const name of ['Paparan CCTV Langsung', 'Cuaca, IPU & METS', 'Kamera banjir daerah Klang', 'Status persimpangan', 'Hasil & Belanja', 'Kompaun dan bayaran']) {
         await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -177,10 +177,21 @@ test('staff see operational cards and pending feeds on their respective pages', 
     const map = (await page.getByRole('heading', { name: 'Peta GIS Bandar Klang' }).locator('xpath=ancestor::section[1]').boundingBox())!;
     const cameras = (await page.getByRole('heading', { name: 'Paparan CCTV Langsung' }).locator('xpath=ancestor::section[1]').boundingBox())!;
     const status = (await page.getByRole('heading', { name: 'Status Sistem Penting' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+    const notifications = (await page.getByRole('heading', { name: 'Notifikasi Terkini' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+    const traffic = (await page.getByRole('heading', { name: 'Status persimpangan' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+    const environment = (await page.getByRole('heading', { name: 'Cuaca, IPU & METS' }).locator('xpath=ancestor::section[1]').boundingBox())!;
+    const flood = (await page.getByRole('heading', { name: 'Kamera banjir daerah Klang' }).locator('xpath=ancestor::section[1]').boundingBox())!;
     if (page.viewportSize()!.width >= 1536) {
         expect(map.x).toBeLessThan(cameras.x);
         expect(cameras.x).toBeLessThan(status.x);
         expect(map.y).toBeCloseTo(cameras.y, 0);
+        const bottom = (box: typeof map) => box.y + box.height;
+        expect(Math.abs(bottom(map) - bottom(cameras))).toBeLessThanOrEqual(1);
+        expect(Math.abs(bottom(map) - bottom(notifications))).toBeLessThanOrEqual(1);
+        expect(Math.abs(traffic.y - environment.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(traffic.y - flood.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(bottom(traffic) - bottom(environment))).toBeLessThanOrEqual(1);
+        expect(Math.abs(bottom(traffic) - bottom(flood))).toBeLessThanOrEqual(1);
     }
     await page.screenshot({ fullPage: true, path: testInfo.outputPath('command-centre-session.png') });
     await page.goto('/executive?tab=finance');

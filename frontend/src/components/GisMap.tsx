@@ -16,7 +16,7 @@ const layers: { id: LayerId; label: string; color: string; description: string }
 ];
 const mapLayers = [...layers.filter(({ id }) => id !== 'signals'), ...layers.filter(({ id }) => id === 'signals')];
 
-export function GisMap({ controlsInMap = false }: { controlsInMap?: boolean }) {
+export function GisMap({ controlsInMap = false, fillHeight = false }: { controlsInMap?: boolean; fillHeight?: boolean }) {
     const [map, setMap] = useState<L.Map | null>(null);
     const [states, setStates] = useState<Partial<Record<LayerId, LayerState>>>({});
     const [visible, setVisible] = useState<Record<LayerId, boolean>>({ district: true, council: true, signals: true, 'flood-hotspots': true });
@@ -105,8 +105,8 @@ export function GisMap({ controlsInMap = false }: { controlsInMap?: boolean }) {
         {controlsInMap && <p className="border-t border-slate-500/40 pt-2 text-xs">Sumber GIS MBDK · Hotspot menunjukkan rekod kawasan, status banjir semasa perlu disahkan dengan JPS.</p>}
     </fieldset>;
 
-    return <div className="grid gap-3">
-        <MapVisual onMapReady={onMapReady} layerControls={controlsInMap ? controls : undefined} />
+    return <div className={fillHeight ? 'flex min-h-0 flex-1 flex-col' : 'grid gap-3'}>
+        <MapVisual fullScreen={fillHeight} onMapReady={onMapReady} layerControls={controlsInMap ? controls : undefined} />
         {!controlsInMap && <div className="px-4 pb-3">{controls}</div>}
         {!controlsInMap && <p className="px-4 pb-3 text-xs text-slate-400 light:text-slate-600">Sumber GIS MBDK · Hotspot menunjukkan rekod kawasan, status banjir semasa perlu disahkan dengan JPS.</p>}
     </div>;

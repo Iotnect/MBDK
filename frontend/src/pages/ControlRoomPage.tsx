@@ -131,12 +131,12 @@ export function CommandCentrePage() {
     if (!isDemoAuth) {
         return <AppShell title="Command Centre" subtitle="Paparan operasi bersepadu untuk pusat kawalan bandar pintar">
             <div className="command-centre-content flex flex-col gap-3">
-                <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] 2xl:grid-cols-12">
-                    <WallPanel className="2xl:col-span-7" icon={MapPinned} title="Peta GIS Bandar Klang"><GisMap controlsInMap /></WallPanel>
-                    <WallPanel action={<Link className="inline-flex min-h-11 items-center" to="/cctv">Lihat semua</Link>} className="flex min-h-[32rem] flex-col 2xl:col-span-3 [&>header]:h-11" icon={Camera} title="Paparan CCTV Langsung">
+                <div className="grid gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] 2xl:grid-cols-12">
+                    <WallPanel className="flex flex-col 2xl:col-span-7 [&>header]:h-11 [&>header]:shrink-0" icon={MapPinned} title="Peta GIS Bandar Klang"><GisMap controlsInMap fillHeight /></WallPanel>
+                    <WallPanel action={<Link className="inline-flex min-h-11 items-center" to="/cctv">Lihat semua</Link>} className="flex min-h-[32rem] flex-col 2xl:col-span-3 [&>header]:h-11 [&>header]:shrink-0" icon={Camera} title="Paparan CCTV Langsung">
                         <LocalCctvPanel compact gridClassName={cctvGridClassName} limit={6} />
                     </WallPanel>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:col-span-2 2xl:min-h-[32rem] 2xl:grid-cols-1 2xl:grid-rows-2">
+                    <div className="grid gap-3 sm:grid-cols-2 xl:col-span-2 2xl:grid-cols-1 2xl:grid-rows-2">
                         <WallPanel icon={Wifi} title="Status Sistem Penting">
                             <p className="p-4 text-xs leading-5 text-slate-400 light:text-slate-600">Status setiap sumber dipaparkan pada panel operasi yang berkaitan.</p>
                         </WallPanel>
@@ -146,10 +146,10 @@ export function CommandCentrePage() {
                     </div>
                 </div>
 
-                <div className="grid items-start gap-3 xl:grid-cols-4">
-                    <TrafficStatusPanel />
-                    <div className="min-w-0 xl:col-span-2"><EnvironmentOverviewPanel /></div>
-                    <FloodCamerasPanel />
+                <div className="grid gap-3 xl:grid-cols-4">
+                    <div className="flex min-w-0 [&>section]:flex [&>section]:flex-1 [&>section]:flex-col [&>section>div:last-child]:mt-auto"><TrafficStatusPanel /></div>
+                    <div className="min-w-0 xl:col-span-2 [&>section]:h-full"><EnvironmentOverviewPanel /></div>
+                    <div className="flex min-w-0 [&>section]:flex [&>section]:flex-1 [&>section]:flex-col [&>section>div:last-child]:mt-auto"><FloodCamerasPanel /></div>
                 </div>
 
                 <div className={`grid gap-3 ${canViewFinance ? 'xl:grid-cols-12' : ''}`}>
