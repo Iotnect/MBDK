@@ -19,6 +19,43 @@ async function mockCatalog(page: Page, staff = false) {
     return report;
 }
 
+async function openAllIndicators(page: Page) {
+    const catalog = page.getByRole('region', { name: 'Domain Bandar Pintar', exact: true });
+    await catalog.getByRole('button', { name: 'Pilih domain Smart Governance', exact: true }).click();
+    await catalog.getByRole('button', { name: 'Semua domain', exact: true }).click();
+}
+
+test('public domain details stay collapsed until clicked and show a dropdown indicator', async ({ page }, info) => {
+    await mockCatalog(page);
+    await page.goto('/#bandar-pintar');
+    const catalog = page.getByRole('region', { name: 'Domain Bandar Pintar', exact: true });
+    const governance = catalog.getByRole('button', { name: 'Pilih domain Smart Governance', exact: true });
+    const living = catalog.getByRole('button', { name: 'Pilih domain Smart Living', exact: true });
+    await expect(governance).toHaveAttribute('aria-expanded', 'false');
+    await expect(catalog.getByRole('searchbox')).toHaveCount(0);
+    await expect(catalog.getByRole('button', { name: 'Senarai inisiatif', exact: true })).toHaveCount(0);
+    await expect(governance.locator('svg')).toBeVisible();
+    await catalog.screenshot({ path: info.outputPath('domains-collapsed.png') });
+    await governance.click();
+    await expect(governance).toHaveAttribute('aria-expanded', 'true');
+    await expect(governance.locator('svg')).toHaveClass(/rotate-180/);
+    await expect(catalog.getByText('1–9 daripada 9 indikator', { exact: true })).toBeVisible();
+    await living.click();
+    await expect(governance).toHaveAttribute('aria-expanded', 'false');
+    await expect(living).toHaveAttribute('aria-expanded', 'true');
+    await expect(catalog.getByText('1–10 daripada 13 indikator', { exact: true })).toBeVisible();
+    await catalog.screenshot({ path: info.outputPath('domain-expanded.png') });
+    await living.click();
+    await expect(living).toHaveAttribute('aria-expanded', 'false');
+    await expect(living.locator('svg')).not.toHaveClass(/rotate-180/);
+    await expect(catalog.getByRole('searchbox')).toHaveCount(0);
+    await governance.focus();
+    await governance.press('Enter');
+    await expect(governance).toHaveAttribute('aria-expanded', 'true');
+    await governance.press('Space');
+    await expect(governance).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('public homepage exposes seven domains, workbook relationships and clickable references', async ({ page }, info) => {
     await mockCatalog(page);
     await page.goto('/');
@@ -26,6 +63,7 @@ test('public homepage exposes seven domains, workbook relationships and clickabl
     const catalog = page.getByRole('region', { name: 'Domain Bandar Pintar', exact: true });
     await expect(catalog.getByRole('button', { name: /^Pilih domain / })).toHaveCount(7);
     await expect(catalog.getByText('85 pemetaan domain belum disahkan JPB.', { exact: true })).toBeVisible();
+    await openAllIndicators(page);
     await expect(catalog.getByRole('button', { name: 'Belum dipetakan (0)' })).toBeVisible();
     await catalog.getByRole('button', { name: /City Services Requested Online/ }).click();
     const details = catalog.locator('article').first();
@@ -95,6 +133,7 @@ test('search and pagination expose the last indicator and unresolved source refe
     await mockCatalog(page);
     await page.goto('/#bandar-pintar');
     const catalog = page.getByRole('region', { name: 'Domain Bandar Pintar', exact: true });
+    await openAllIndicators(page);
     await catalog.getByRole('button', { name: 'Seterusnya', exact: true }).click();
     await expect(catalog.getByText('11–20 daripada 85 indikator', { exact: true })).toBeVisible();
     await catalog.getByRole('searchbox').fill('Water Distribution Network');
@@ -110,6 +149,7 @@ test('API failure displays a labelled source snapshot and complete failure can b
     await page.route('**/api/v1/smart-city/catalog?*', (route) => route.fulfill({ status: 503 }));
     await page.goto('/#bandar-pintar');
     await expect(page.getByText(/^Salinan rujukan Excel\./)).toBeVisible();
+    await openAllIndicators(page);
     await expect(page.getByRole('button', { name: 'Belum dipetakan (0)' })).toBeVisible();
     await page.route('**/smart-city-catalog.json', (route) => route.fulfill({ status: 503 }));
     await page.reload();
@@ -117,6 +157,7 @@ test('API failure displays a labelled source snapshot and complete failure can b
     const report = structuredClone(source); report.meta.live = true;
     await page.route('**/api/v1/smart-city/catalog?*', (route) => route.fulfill({ json: report }));
     await page.getByRole('button', { name: 'Cuba semula katalog' }).click();
+    await openAllIndicators(page);
     await expect(page.getByRole('button', { name: 'Belum dipetakan (0)' })).toBeVisible();
 });
 
@@ -191,6 +232,7 @@ test('staff status key-in retains the annual reference and becomes visible on th
     await form.getByRole('button', { name: 'Simpan rekod', exact: true }).click();
     await expect(page.getByText('Status pelaksanaan berjaya disimpan.')).toBeVisible();
     await page.goto('/#bandar-pintar');
+    await openAllIndicators(page);
     await page.getByRole('button', { name: /City Services Requested Online/ }).click();
     const firstInitiative = page.getByRole('region', { name: 'Domain Bandar Pintar' }).locator('article').first().getByRole('listitem').first();
     await expect(firstInitiative).toContainText('Selesai');

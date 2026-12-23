@@ -44,6 +44,7 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
     const [canWrite, setCanWrite] = useState(false);
     const [annualRecords, setAnnualRecords] = useState<SmartCityInitiative[]>([]);
     const [domain, setDomain] = useState('all');
+    const [listOpen, setListOpen] = useState(manage);
     const [view, setView] = useState<'indicators' | 'initiatives'>('indicators');
     const [query, setQuery] = useState('');
     const [page, setPage] = useState(1);
@@ -73,7 +74,15 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
         return () => controller.abort();
     }, [year, attempt, manage]);
 
-    function chooseDomain(value: string) { setDomain(value); setPage(1); setExpanded(null); setEditing(null); setRecording(null); setMessage(''); }
+    function chooseDomain(value: string) { setDomain(value); setListOpen(true); setPage(1); setExpanded(null); setEditing(null); setRecording(null); setMessage(''); }
+
+    function toggleDomain(value: string) {
+        if (listOpen && domain === value) {
+            setListOpen(false); setExpanded(null); setEditing(null); setRecording(null); setMessage('');
+            return;
+        }
+        chooseDomain(value);
+    }
 
     function savedIndicator(indicator: CatalogIndicator) {
         setReport((current) => current && ({ ...current, data: { ...current.data,
@@ -129,8 +138,9 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
             {Object.entries(catalog.domains).map(([code, label]) => {
                 const indicatorCount = catalog.indicators.filter((indicator) => indicator.domain === code).length;
                 const initiativeCount = catalog.initiatives.filter((initiative) => initiative.domain === code).length;
-                return <button aria-label={`Pilih domain ${label}`} aria-pressed={domain === code} className={`${frame} grid min-h-28 gap-3 p-4 text-left transition-colors hover:border-cyan-500 light:hover:border-civic-700 ${domain === code ? 'ring-2 ring-cyan-500 light:ring-civic-700' : ''}`} key={code} onClick={() => chooseDomain(code)} type="button">
-                    <span className="text-sm font-bold">{label}</span><span className={`text-xs ${muted}`}>{indicatorCount} indikator · {initiativeCount} inisiatif</span>
+                const open = listOpen && domain === code;
+                return <button aria-label={`Pilih domain ${label}`} aria-expanded={open} aria-controls={`${id}-domain-content`} className={`${frame} grid min-h-28 gap-3 p-4 text-left transition-colors hover:border-cyan-500 light:hover:border-civic-700 ${open ? 'ring-2 ring-cyan-500 light:ring-civic-700' : ''}`} key={code} onClick={() => toggleDomain(code)} type="button">
+                    <span className="flex items-start justify-between gap-3"><span className="text-sm font-bold">{label}</span><ChevronDown aria-hidden className={`mt-0.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''} ${muted}`} size={18} /></span><span className={`text-xs ${muted}`}>{indicatorCount} indikator · {initiativeCount} inisiatif</span>
                 </button>;
             })}
         </div>
@@ -138,7 +148,7 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
         {message && <p className="rounded-lg border border-emerald-500/40 p-3 text-sm text-emerald-300 light:text-emerald-800" role="status">{message}</p>}
         {editing && canWrite && <SmartCityIndicatorEditor catalog={catalog} indicator={editing} key={editing.code} onClose={() => setEditing(null)} onSaved={savedIndicator} />}
         {recording && canWrite && <ExecutiveIndicatorForm catalog={formCatalog} record={recording} year={year} program="smart-city" zone="" onClose={() => setRecording(null)} onSaved={(_record: IndicatorRecord) => { setRecording(null); setMessage('Status pelaksanaan berjaya disimpan.'); setAttempt((value) => value + 1); }} />}
-        <div className={`${frame} overflow-hidden`}>
+        <div className={`${frame} overflow-hidden`} id={`${id}-domain-content`} hidden={!listOpen}>
             <div className="grid gap-4 border-b border-slate-700 p-4 light:border-slate-200 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="text-base font-bold">{domain === 'all' ? 'Semua domain' : domain === 'unmapped' ? 'Indikator belum dipetakan' : catalog.domains[domain]}</h3>
