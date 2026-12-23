@@ -1,0 +1,2667 @@
+{
+  "source": "BANDAR PINTAR.xlsx",
+  "initiatives": [
+    {
+      "code": "1",
+      "name": "Menaiktaraf sistem perkhidmatan digital kepada E2E",
+      "domain": "governance",
+      "source_row": 2,
+      "source_code": "1"
+    },
+    {
+      "code": "2",
+      "name": "Membangunkan perkhidmatan digital PBT(SG2)",
+      "domain": "governance",
+      "source_row": 3,
+      "source_code": "2"
+    },
+    {
+      "code": "3",
+      "name": "Menyediakan 10 unit Mesin |-Kiosk bayaran(SG5)",
+      "domain": "governance",
+      "source_row": 4,
+      "source_code": "3"
+    },
+    {
+      "code": "4",
+      "name": "Penggunaan Sistem OSC3.0Plus Online sepenuhnya(SG4)",
+      "domain": "governance",
+      "source_row": 5,
+      "source_code": "4"
+    },
+    {
+      "code": "5",
+      "name": "Identiti Digital Nasional (NDI)",
+      "domain": "governance",
+      "source_row": 6,
+      "source_code": "5"
+    },
+    {
+      "code": "6",
+      "name": "Penilaian tahap keupayaan infrastruktur dan kemudahan ICT (Digital Assessment)",
+      "domain": "governance",
+      "source_row": 7,
+      "source_code": "6"
+    },
+    {
+      "code": "7",
+      "name": "Menaiktaraf infrastruktur ICT dan keselamatan siber",
+      "domain": "governance",
+      "source_row": 8,
+      "source_code": "7"
+    },
+    {
+      "code": "8",
+      "name": "Menaiktaraf Pusat Pemulihan Bencana(DRQ dan Pengkomputeran Awam",
+      "domain": "governance",
+      "source_row": 9,
+      "source_code": "8"
+    },
+    {
+      "code": "9",
+      "name": "Program latihan dan kemahiran kakitangan berkaitan ICT dan teknologi digital",
+      "domain": "governance",
+      "source_row": 10,
+      "source_code": "9"
+    },
+    {
+      "code": "10",
+      "name": "Penubuhan bahagian pengurusan maklumat dan analatik",
+      "domain": "governance",
+      "source_row": 11,
+      "source_code": "10"
+    },
+    {
+      "code": "11",
+      "name": "Meningkatkan integrasi dan perkongsian data antara Jabatan dan agensi(SG3)",
+      "domain": "governance",
+      "source_row": 12,
+      "source_code": "11"
+    },
+    {
+      "code": "12",
+      "name": "Menyediakan Pelan Tindakan Data Terbuka",
+      "domain": "governance",
+      "source_row": 13,
+      "source_code": "12"
+    },
+    {
+      "code": "13",
+      "name": "Menerbitkan set data terbuka MBDK (Portal Data Terbuka)",
+      "domain": "governance",
+      "source_row": 14,
+      "source_code": "13"
+    },
+    {
+      "code": "14",
+      "name": "Membangunkan Dashboard Data Analitik (Klang Urban Observatory  KUO)",
+      "domain": "governance",
+      "source_row": 15,
+      "source_code": "14"
+    },
+    {
+      "code": "15",
+      "name": "Membangunkan Smart Klang Command Center (SKCC)",
+      "domain": "governance",
+      "source_row": 16,
+      "source_code": "15"
+    },
+    {
+      "code": "16",
+      "name": "Menjalankan kerjasama dengan agensi dan pihak berkepentingan bagi meningkatkan peryertaan IKS, PKS, dan PMKS dalam program latihan kemahiran dan teknologi baru",
+      "domain": "economy",
+      "source_row": 17,
+      "source_code": "16"
+    },
+    {
+      "code": "17",
+      "name": "Membangunkan Pusat inkubator sebagai platform R&D",
+      "domain": "economy",
+      "source_row": 18,
+      "source_code": "17"
+    },
+    {
+      "code": "18",
+      "name": "Memudahcara urusan permit pembinaan melalui OSC Online 3.0 Plus(SG4)",
+      "domain": "economy",
+      "source_row": 19,
+      "source_code": "18"
+    },
+    {
+      "code": "19",
+      "name": "Menyediakan prosedur fast track (permohonan Kebenaran Merancang)",
+      "domain": "economy",
+      "source_row": 20,
+      "source_code": "19"
+    },
+    {
+      "code": "20",
+      "name": "Membangunkan Klang Invest Centre (KIC)",
+      "domain": "economy",
+      "source_row": 21,
+      "source_code": "20"
+    },
+    {
+      "code": "21",
+      "name": "Menggunakan Digital Billboard / Signage sebagai medium Promosi dan penyampaian maklumat interaktif(SE3)",
+      "domain": "economy",
+      "source_row": 22,
+      "source_code": "21"
+    },
+    {
+      "code": "22",
+      "name": "Menjalankan kerjasama bersama penyedia platform e-Dagang dan agensi bagi memberi latihan kemahiran penggunaan teknologidigital dan e-dagang",
+      "domain": "economy",
+      "source_row": 23,
+      "source_code": "22"
+    },
+    {
+      "code": "23",
+      "name": "Mensyaratkan perniagaan / industri menerapkan penggunaan cashless payment(SG5)",
+      "domain": "economy",
+      "source_row": 24,
+      "source_code": "23"
+    },
+    {
+      "code": "24",
+      "name": "Mensyaratkan perniagaan / industri baharu menerima guna lesen perniagaan digital",
+      "domain": "economy",
+      "source_row": 25,
+      "source_code": "24"
+    },
+    {
+      "code": "25",
+      "name": "Smart Mobile License Apps",
+      "domain": "economy",
+      "source_row": 26,
+      "source_code": "25"
+    },
+    {
+      "code": "26",
+      "name": "Menyediakan maklumat / pendigitalan kawasan tarikan dan warisan",
+      "domain": "economy",
+      "source_row": 27,
+      "source_code": "26"
+    },
+    {
+      "code": "27",
+      "name": "Meningkatkan pendigitalan rekod warisan dan Sejarah Klang (SL17)",
+      "domain": "economy",
+      "source_row": 28,
+      "source_code": "27"
+    },
+    {
+      "code": "28",
+      "name": "Menjalankan kerjasama dengan SkillSelangor dan pihak berkepentingan bagi meningkatkan kemahiran tenaga kerja berdasarkan keperluan industri",
+      "domain": "community",
+      "source_row": 29,
+      "source_code": "28"
+    },
+    {
+      "code": "29",
+      "name": "Menjalankan kerjasama penganjuran program berkaitan perkembangan kemahiran teknikal dan digital dalam bidang STEM dan TVET",
+      "domain": "community",
+      "source_row": 30,
+      "source_code": "29"
+    },
+    {
+      "code": "30",
+      "name": "Menjalankan kerjasama dengan KPM bagi memperluaskan pembelajaran digital melalui pelaksanaan DELIMA",
+      "domain": "community",
+      "source_row": 31,
+      "source_code": "30"
+    },
+    {
+      "code": "31",
+      "name": "Menyediakan kemudahan Digital Library bagi meningkatkan akses pembelajaran digital",
+      "domain": "community",
+      "source_row": 32,
+      "source_code": "31"
+    },
+    {
+      "code": "32",
+      "name": "Meningkatkan program MyDevice (perantidigital) dan kemudahan jalur lebar",
+      "domain": "community",
+      "source_row": 33,
+      "source_code": "32"
+    },
+    {
+      "code": "33",
+      "name": "Menyediakan IOT Centre bagi menyediakan latihan kemahiran ICT, teknologi digital dan inovasi",
+      "domain": "community",
+      "source_row": 34,
+      "source_code": "33"
+    },
+    {
+      "code": "34",
+      "name": "Menyediakan kemudahan kiosk internet untuk capaian perkhidmatan",
+      "domain": "community",
+      "source_row": 35,
+      "source_code": "34"
+    },
+    {
+      "code": "35",
+      "name": "Menyediakan zon wifi percuma di kawasan luar bandar",
+      "domain": "community",
+      "source_row": 36,
+      "source_code": "35"
+    },
+    {
+      "code": "36",
+      "name": "Membangunkan platform pembelajaran digital dalam talian",
+      "domain": "community",
+      "source_row": 37,
+      "source_code": "36"
+    },
+    {
+      "code": "37",
+      "name": "Memperluaskan penggunaan platform interaksi digital (iBantu, FB, Chatbot)",
+      "domain": "community",
+      "source_row": 38,
+      "source_code": "37"
+    },
+    {
+      "code": "38",
+      "name": "Pelaksanaan projek perintis bagi pemasangan lampu isyarat pintar",
+      "domain": "mobility",
+      "source_row": 39,
+      "source_code": "38"
+    },
+    {
+      "code": "39",
+      "name": "Menyediakan cadangan penggunaan Smart Traffic Light",
+      "domain": "mobility",
+      "source_row": 40,
+      "source_code": "39"
+    },
+    {
+      "code": "40",
+      "name": "Memasang Smart Traffic Light bagi lokasi lampu isyarat yang sesuai untuk green wave",
+      "domain": "mobility",
+      "source_row": 41,
+      "source_code": "40"
+    },
+    {
+      "code": "41",
+      "name": "Cadangan Smart BRT",
+      "domain": "mobility",
+      "source_row": 42,
+      "source_code": "41"
+    },
+    {
+      "code": "42",
+      "name": "Melaksanakan Multi Lane Free Flow",
+      "domain": "mobility",
+      "source_row": 43,
+      "source_code": "42"
+    },
+    {
+      "code": "43",
+      "name": "Menaiktaraf aplikasi Smart Selangor dan Smart Parking Klang kepada masa sebenar (SM1)",
+      "domain": "mobility",
+      "source_row": 44,
+      "source_code": "43"
+    },
+    {
+      "code": "44",
+      "name": "Memasang AI CCTV Beranalisis bagi pengesanan kenderaan diletak tanpa kebenaran",
+      "domain": "mobility",
+      "source_row": 45,
+      "source_code": "44"
+    },
+    {
+      "code": "45",
+      "name": "Memasang AI CCTV Beranalisis dengan pengesanan kelajuan kenderaan dan kemalangan",
+      "domain": "mobility",
+      "source_row": 46,
+      "source_code": "45"
+    },
+    {
+      "code": "46",
+      "name": "Cadangan penyediaan Smart Pedestrian Crosswalk",
+      "domain": "mobility",
+      "source_row": 47,
+      "source_code": "46"
+    },
+    {
+      "code": "47",
+      "name": "Menaiktaraf aplikasi Smart Selangor Bus",
+      "domain": "mobility",
+      "source_row": 48,
+      "source_code": "47"
+    },
+    {
+      "code": "48",
+      "name": "Memperluaskan liputan rangkaian laluan BasSmart Selangor",
+      "domain": "mobility",
+      "source_row": 49,
+      "source_code": "48"
+    },
+    {
+      "code": "49",
+      "name": "Menggalakkan operator untuk menyediakan kemudahan stesen pengecasan EV di kawasan tumpuan",
+      "domain": "mobility",
+      "source_row": 50,
+      "source_code": "49"
+    },
+    {
+      "code": "50",
+      "name": "Mensyaratkan penyediaan stesen pengecasan EV di peringkat pemajuan",
+      "domain": "mobility",
+      "source_row": 51,
+      "source_code": "50"
+    },
+    {
+      "code": "51",
+      "name": "Penggunaan kenderaan elektrik oleh MBDK dan EV berdaftar",
+      "domain": "mobility",
+      "source_row": 52,
+      "source_code": "51"
+    },
+    {
+      "code": "52",
+      "name": "Penggunaan Bas Elektrik",
+      "domain": "mobility",
+      "source_row": 53,
+      "source_code": "52"
+    },
+    {
+      "code": "53",
+      "name": "Meningkatkan dan mensyaratkan penyediaan laluan, kemudahan basikal dan e-scooter",
+      "domain": "mobility",
+      "source_row": 54,
+      "source_code": "53"
+    },
+    {
+      "code": "54",
+      "name": "Meningkatkan penyediaan kemudahan ehailing service dan kemudahan mikromobiliti",
+      "domain": "mobility",
+      "source_row": 55,
+      "source_code": "54"
+    },
+    {
+      "code": "55",
+      "name": "Mensyaratkan pembinaan rumah mampu milik serentak dengan perumahan lain",
+      "domain": "living",
+      "source_row": 56,
+      "source_code": "55"
+    },
+    {
+      "code": "56",
+      "name": "Memberi insentif galakan kepada pemaju bagi membina rumah mampu milik",
+      "domain": "living",
+      "source_row": 57,
+      "source_code": "56"
+    },
+    {
+      "code": "57",
+      "name": "Menaiktaraf Sistem e-Hartanah",
+      "domain": "living",
+      "source_row": 58,
+      "source_code": "57"
+    },
+    {
+      "code": "58",
+      "name": "Mensyaratkan pembangunan perumahan menerapkan konsep kecekapan tenaga, SPAH dan Bandar selamat",
+      "domain": "living",
+      "source_row": 59,
+      "source_code": "58"
+    },
+    {
+      "code": "59",
+      "name": "Mensyaratkan setiap pembangunan baharu menyediakan pemasangan AI CCTV",
+      "domain": "living",
+      "source_row": 60,
+      "source_code": "59"
+    },
+    {
+      "code": "60",
+      "name": "Memperluaskan lokasi pemantauan Hotspot Bandar Selamat melalui pemasangan AI CCTV",
+      "domain": "living",
+      "source_row": 61,
+      "source_code": "60"
+    },
+    {
+      "code": "61",
+      "name": "Menyediakan Panic Button / Smart Pole di kawasan pelancongan dan tumpuan orang ramai (point of interest)",
+      "domain": "living",
+      "source_row": 62,
+      "source_code": "61"
+    },
+    {
+      "code": "62",
+      "name": "Membuat pengintegrasian dan perkongsian CCTV (PDRM, JBPM dan Jabatan Kesihatan) bagi meningkatkan tindakbalas awal insiden",
+      "domain": "living",
+      "source_row": 63,
+      "source_code": "62"
+    },
+    {
+      "code": "63",
+      "name": "Mensyaratkan setiap pembangunan baharu menerapkan elemen Smart Safe City",
+      "domain": "living",
+      "source_row": 64,
+      "source_code": "63"
+    },
+    {
+      "code": "64",
+      "name": "Melaksanakan Tele Consultation bagi Klinik Kesihatan terpilih",
+      "domain": "living",
+      "source_row": 65,
+      "source_code": "64"
+    },
+    {
+      "code": "65",
+      "name": "Melebarluaskan penggunaan aplikasi Qmed Asia temujanji kesihatan dalam talian kepada semua Klinik Kesihatan di Daerah Klang (SL15)",
+      "domain": "living",
+      "source_row": 66,
+      "source_code": "65"
+    },
+    {
+      "code": "66",
+      "name": "Melebarluaskan penggunaan EMR Teleprimary Care and Oral Health Clinical Information System (TPC-OHCIS)(SL13)",
+      "domain": "living",
+      "source_row": 67,
+      "source_code": "66"
+    },
+    {
+      "code": "67",
+      "name": "Menyediakan kemudahan logistik dan tenaga kerja untuk memberi rawatan kepada warga emas di tempat tinggal",
+      "domain": "living",
+      "source_row": 68,
+      "source_code": "67"
+    },
+    {
+      "code": "68",
+      "name": "Mensyaratkan setiap pembangunan baru menerapkan rekabentuk sejagat",
+      "domain": "living",
+      "source_row": 69,
+      "source_code": "68"
+    },
+    {
+      "code": "69",
+      "name": "Mewujudkan perumahan khas untuk warga emas yang dilengkapi dengan klinik, konsep smart house, universal design dan penduduk digalakkan untuk memakai smart device.",
+      "domain": "living",
+      "source_row": 70,
+      "source_code": "69"
+    },
+    {
+      "code": "70",
+      "name": "Memperluaskan pelaksanaan Kebun Komuniti",
+      "domain": "living",
+      "source_row": 71,
+      "source_code": "70"
+    },
+    {
+      "code": "71",
+      "name": "Sistem Pemantauan Kualiti Air Sungai Masa Sebenar (Real Time Water Monitoring System) (SEV11)",
+      "domain": "environment",
+      "source_row": 72,
+      "source_code": "71"
+    },
+    {
+      "code": "72",
+      "name": "Pemasangan CCTV di kawasan strategik dan  hotspot punca pencemaran dan integrasi dengan stesen kualti air(SL3)",
+      "domain": "environment",
+      "source_row": 73,
+      "source_code": "72"
+    },
+    {
+      "code": "73",
+      "name": "Membangunkan stesen pemantauan kualiti air sungai pintar dan menaiktaraf bacaan sensor sedia ada secara real-time(SEV12)",
+      "domain": "environment",
+      "source_row": 74,
+      "source_code": "73"
+    },
+    {
+      "code": "74",
+      "name": "Menyediakan inventori pemasangan sensor bagi bacaan kualiti air sungai",
+      "domain": "environment",
+      "source_row": 75,
+      "source_code": "74"
+    },
+    {
+      "code": "75",
+      "name": "Memasang Smart Gross Pollutant Trap (GPT) pada sistem pengairan",
+      "domain": "environment",
+      "source_row": 76,
+      "source_code": "75"
+    },
+    {
+      "code": "76",
+      "name": "Membangunkan Sistem Pemetaan dan Simulasi Ramalan Pencemaran Air Sungai",
+      "domain": "environment",
+      "source_row": 77,
+      "source_code": "76"
+    },
+    {
+      "code": "77",
+      "name": "Menggalakkan Penggunaan Bio Pepejal Sebagai Baja di tapak semaian MBDK",
+      "domain": "environment",
+      "source_row": 78,
+      "source_code": "77"
+    },
+    {
+      "code": "78",
+      "name": "Program CSR majlis melalui EPR (Extended Producer Responsibility) untuk kawasan terpilih",
+      "domain": "environment",
+      "source_row": 79,
+      "source_code": "78"
+    },
+    {
+      "code": "79",
+      "name": "Menyediakan Pusat Kitar Semula Pintar dan tong kitar semula (pembangunan baharu)",
+      "domain": "environment",
+      "source_row": 80,
+      "source_code": "79"
+    },
+    {
+      "code": "80",
+      "name": "Menyediakan Kiosk Kitar Semula 3R",
+      "domain": "environment",
+      "source_row": 81,
+      "source_code": "80"
+    },
+    {
+      "code": "81",
+      "name": "Menaiktaraf pasar awam dan gerai makan majlis untuk mewujudkan pusat kitar semula.",
+      "domain": "environment",
+      "source_row": 82,
+      "source_code": "81"
+    },
+    {
+      "code": "82",
+      "name": "Menaiktaraf kebuk sampah di perumahan/ bangunan strata  untuk dijadikan kebuk pusat kitar semula yang berkonsepkan drop off waste",
+      "domain": "environment",
+      "source_row": 83,
+      "source_code": "82"
+    },
+    {
+      "code": "83",
+      "name": "Melaksanakan projek perintis mini Waste to Energy (WTE)danSmart Bin(SEV16)(SEV17)",
+      "domain": "environment",
+      "source_row": 84,
+      "source_code": "83"
+    },
+    {
+      "code": "84",
+      "name": "Menyediakan Pusat Pengkomposan Sisa Pepejal bagi penghasilan baja kompos(SEV15)",
+      "domain": "environment",
+      "source_row": 85,
+      "source_code": "84"
+    },
+    {
+      "code": "85",
+      "name": "Memasang CCTV (fixed atau mobile) di kawasan hotspot pembuangan sampah(SL2)",
+      "domain": "environment",
+      "source_row": 86,
+      "source_code": "85"
+    },
+    {
+      "code": "86",
+      "name": "Memproses semula sebahagian sisa-sisa cantasan pokok untuk dijadikan sebagai baja kompos",
+      "domain": "environment",
+      "source_row": 87,
+      "source_code": "86"
+    },
+    {
+      "code": "87",
+      "name": "Membangunkan One Stop Center untuk pengumpulan dan penjualan sisa cantasan kepada industry berteraskan bio",
+      "domain": "environment",
+      "source_row": 88,
+      "source_code": "87"
+    },
+    {
+      "code": "88",
+      "name": "Mensyaratkan pembangunan baharu menerapkan inisiatif rendah karbon dan cekap tenaga",
+      "domain": "environment",
+      "source_row": 89,
+      "source_code": "88"
+    },
+    {
+      "code": "89",
+      "name": "Retrofitting Kemudahan PBT, Kediaman Strata, Bangunan Kerajaan dan Institusi sediada dengan elemen cekap tenaga",
+      "domain": "environment",
+      "source_row": 90,
+      "source_code": "89"
+    },
+    {
+      "code": "90",
+      "name": "Menaiktaraf Sistem TRIS (Sistem Pokok) kepada masa sebenar",
+      "domain": "environment",
+      "source_row": 91,
+      "source_code": "90"
+    },
+    {
+      "code": "91",
+      "name": "Mensyaratkan pembangunan baharu sediakan RFID / GPS pokok",
+      "domain": "environment",
+      "source_row": 92,
+      "source_code": "91"
+    },
+    {
+      "code": "92",
+      "name": "Meningkatkan penanaman pokok antara 89,983 –187,072 setahun",
+      "domain": "environment",
+      "source_row": 93,
+      "source_code": "92"
+    },
+    {
+      "code": "93",
+      "name": "Mengenalpasti kawasan terbiar (berpotensi) untuk dibangunkan sebagai pocket recreation dan diterapkan elemen pintar (contoh Lampu LED, CCTV, Charging Port, Wi-Fi)",
+      "domain": "environment",
+      "source_row": 94,
+      "source_code": "93"
+    },
+    {
+      "code": "94",
+      "name": "Melaksanakan Smart LED Lighting (Lampu Jalan, Taman dll) (SEV1)",
+      "domain": "environment",
+      "source_row": 95,
+      "source_code": "94"
+    },
+    {
+      "code": "95",
+      "name": "Mensyaratkan pembangunan baharu menyediakan Smart LED Lighting",
+      "domain": "environment",
+      "source_row": 96,
+      "source_code": "95"
+    },
+    {
+      "code": "96",
+      "name": "Penggantian meter digital kepada Smart Electric Meter bagi pembangunan sedia",
+      "domain": "environment",
+      "source_row": 97,
+      "source_code": "96"
+    },
+    {
+      "code": "97",
+      "name": "Semakan semasa pengesahan Borang F (CCC) untuk penggunaan Smart Electric Meter",
+      "domain": "environment",
+      "source_row": 98,
+      "source_code": "97"
+    },
+    {
+      "code": "98",
+      "name": "Pelaksanaan Projek Perintis Program Meter Air Pintar (AMI)(SEV10)",
+      "domain": "environment",
+      "source_row": 99,
+      "source_code": "98"
+    },
+    {
+      "code": "99",
+      "name": "Memperluaskan pelaksanaan program meter air pintar (Sedia Ada dan Baharu)",
+      "domain": "digital-infrastructure",
+      "source_row": 100,
+      "source_code": "99"
+    },
+    {
+      "code": "100",
+      "name": "Meningkatkan Pemasangan Alat Pengesan Kebocoran Kekal",
+      "domain": "digital-infrastructure",
+      "source_row": 101,
+      "source_code": "100"
+    },
+    {
+      "code": "101",
+      "name": "Membangunkan Smart Flood Alert System",
+      "domain": "digital-infrastructure",
+      "source_row": 102,
+      "source_code": "101"
+    },
+    {
+      "code": "102",
+      "name": "Membangunkan Sistem Pengurusan Kebakaran",
+      "domain": "digital-infrastructure",
+      "source_row": 103,
+      "source_code": "102"
+    },
+    {
+      "code": "103",
+      "name": "Memperluaskan penggunaan Sensor Kualiti Udara Sebenar di kawasan pembangunan",
+      "domain": "digital-infrastructure",
+      "source_row": 104,
+      "source_code": "103"
+    },
+    {
+      "code": "104",
+      "name": "Mengenalpasti jenis pembangunan yang sesuai bagi pemasangan sensor kualiti udara outdoor dan Indoor",
+      "domain": "digital-infrastructure",
+      "source_row": 105,
+      "source_code": "104"
+    },
+    {
+      "code": "105",
+      "name": "Menyediakan cadangan infrastruktur MCI",
+      "domain": "digital-infrastructure",
+      "source_row": 106,
+      "source_code": "105"
+    },
+    {
+      "code": "106",
+      "name": "Menambah pembinaan menara baharu",
+      "domain": "digital-infrastructure",
+      "source_row": 107,
+      "source_code": "106"
+    },
+    {
+      "code": "107",
+      "name": "Menyediakan cadangan naik taraf menara sediaada(SDI2)",
+      "domain": "digital-infrastructure",
+      "source_row": 108,
+      "source_code": "107"
+    },
+    {
+      "code": "108",
+      "name": "Mewujudkan Jawatankuasa Khas Infrastruktur Digital",
+      "domain": "digital-infrastructure",
+      "source_row": 109,
+      "source_code": "108"
+    },
+    {
+      "code": "109",
+      "name": "Membuat inventori lokasi yang sesuai untuk 5G hotspot(SDI3)",
+      "domain": "digital-infrastructure",
+      "source_row": 110,
+      "source_code": "109"
+    },
+    {
+      "code": "110",
+      "name": "Menerimapakai GPP-I + GPP MCI oleh SKMM sebagai panduanpemasangan Infrastruktur BerskalaKecil untuk5G + 4G(SDI4)",
+      "domain": "digital-infrastructure",
+      "source_row": 111,
+      "source_code": "110"
+    },
+    {
+      "code": "111",
+      "name": "Mewujudkan garispanduan untuk memudah cara pelaksanaan 5G",
+      "domain": "digital-infrastructure",
+      "source_row": 112,
+      "source_code": "111"
+    },
+    {
+      "code": "112",
+      "name": "Projek Perintisuse case 5G",
+      "domain": "digital-infrastructure",
+      "source_row": 113,
+      "source_code": "112"
+    },
+    {
+      "code": "113",
+      "name": "Mensyaratkan penyediaan infrastruktur IBC bagibangunan pangsapuri perkhidmatan, SOHO, SOVO, SOFO serta bangunan pusat komersial berdasarkan GarisPanduan Perancangan Infrastruktur Komunikasi (GPPI)",
+      "domain": "digital-infrastructure",
+      "source_row": 114,
+      "source_code": "113"
+    },
+    {
+      "code": "114",
+      "name": "Mempercepatkan kelulusan permohonan infrastruktur komunikasi",
+      "domain": "digital-infrastructure",
+      "source_row": 115,
+      "source_code": "114"
+    },
+    {
+      "code": "115",
+      "name": "Menyediakan kemudahan Wi-Fi di kawasan tumpuan utama dan kemudahan awam secara usahasama (contoh taman awam, hentian bas, kawasan pelancongan)",
+      "domain": "digital-infrastructure",
+      "source_row": 116,
+      "source_code": "115"
+    },
+    {
+      "code": "116",
+      "name": "Membangunkan inventori kawasan Wi-Fi yang menyeluruh",
+      "domain": "digital-infrastructure",
+      "source_row": 117,
+      "source_code": "116"
+    },
+    {
+      "code": "117",
+      "name": "Menjalankan kajian berkaitan ‘sensoringas-a service’ berdasarkan kepada keperluan analitik di Klang",
+      "domain": "digital-infrastructure",
+      "source_row": 118,
+      "source_code": "117"
+    },
+    {
+      "code": "118",
+      "name": "Menggubal polisi Smart Sensor bagi MBDK",
+      "domain": "digital-infrastructure",
+      "source_row": 119,
+      "source_code": "118"
+    },
+    {
+      "code": "SG6",
+      "name": "Membangunkan sistem pengurusan tempahan Smart Booking",
+      "domain": "governance",
+      "source_row": 120,
+      "source_code": "SG6"
+    },
+    {
+      "code": "SL19",
+      "name": "Menggunakan aplikasi Sukarelawan Patrol Telefon Pintar (VSP) bagi pencegahan jenayah.",
+      "domain": "living",
+      "source_row": 121,
+      "source_code": "SL19"
+    },
+    {
+      "code": "SL12",
+      "name": "Menyediakan Dashboard data penduduk dan diintegrasikan dengan dashboard MBDK",
+      "domain": "living",
+      "source_row": 122,
+      "source_code": "SL12"
+    },
+    {
+      "code": "SM9",
+      "name": "Menyediakan petak letak kereta dilengkapi dengan sensor / geo fencing dan bayaran tanpa tunai melalui aplikasi smart Selangor parking dan smart parking MBDK",
+      "domain": "mobility",
+      "source_row": 123,
+      "source_code": "SM 9"
+    },
+    {
+      "code": "SM10",
+      "name": "Menyediakan kemudahan internet bagi pengangkutan awam",
+      "domain": "mobility",
+      "source_row": 124,
+      "source_code": "SM10"
+    },
+    {
+      "code": "SEV2",
+      "name": "Memasang atau menukar lampu jalan LED secara berperingkat di kawasan perumahan/ perniagaan / industri",
+      "domain": "environment",
+      "source_row": 125,
+      "source_code": "SEV2"
+    },
+    {
+      "code": "SC1",
+      "name": "Menyediakan pusat e-Komuniti di kawasan Klang (Pusat Sebaran Maklumat Nasional (NADI)",
+      "domain": "community",
+      "source_row": 126,
+      "source_code": "SC1"
+    },
+    {
+      "code": "SEV6",
+      "name": "Menggalakkan bangunan industri untuk memasang sensor kualiti udara masa sebenar di kawasan pembangunan",
+      "domain": "environment",
+      "source_row": 127,
+      "source_code": "SEV6"
+    },
+    {
+      "code": "SG8",
+      "name": "Meningkatkan tindakbalas dan penyelesaian aduan melalui sistem SISPA dan iRESPONZ",
+      "domain": "governance",
+      "source_row": 128,
+      "source_code": "SG8"
+    },
+    {
+      "code": "SL8",
+      "name": "Memperuntukkan belanjawan bagi pembangunan yang melibatkan golongan bekeperluan khas",
+      "domain": "living",
+      "source_row": 129,
+      "source_code": "SL8"
+    },
+    {
+      "code": "SL10",
+      "name": "Memperuntukkan belanjawan bagi pembangunan dan program pembudayaan ICT",
+      "domain": "living",
+      "source_row": 130,
+      "source_code": "SL10"
+    },
+    {
+      "code": "SL13",
+      "name": "Memastikan semua bangunan berisiko mempunyai sijil perakuan Bomba",
+      "domain": "living",
+      "source_row": 131,
+      "source_code": "SL13"
+    },
+    {
+      "code": "SEV9",
+      "name": "Pelaksanaan pemantauan kenderaan (waste vehicle) secara atas talian",
+      "domain": "environment",
+      "source_row": 132,
+      "source_code": "SEV9"
+    },
+    {
+      "code": "SM3",
+      "name": "Menggalakkan operator untuk menyediakan kemudahan e-scooter di beberapa lokasi tumpuan",
+      "domain": "mobility",
+      "source_row": 133,
+      "source_code": "SM3"
+    },
+    {
+      "code": "SG9",
+      "name": "Penyertaan awam atas talian didalam proses perancangan pengurusan dan pembangunan bandar",
+      "domain": "governance",
+      "source_row": 134,
+      "source_code": "SG9"
+    },
+    {
+      "code": "SM5",
+      "name": "Menyediakan dashboard senarai perkhidmatan ehailing kawasan Klang",
+      "domain": "mobility",
+      "source_row": 135,
+      "source_code": "SM5"
+    },
+    {
+      "code": "SM6",
+      "name": "Membangunkan aplikasi mudah alih perkhidmatan pengangkutan (PULSE,SITS,KTMB)",
+      "domain": "mobility",
+      "source_row": 136,
+      "source_code": "SM6"
+    },
+    {
+      "code": "SEV10",
+      "name": "Membangunkan dashboard pemantauan kualiti air dan udara kawasan Klang",
+      "domain": "environment",
+      "source_row": 137,
+      "source_code": "SEV10"
+    },
+    {
+      "code": "SL14",
+      "name": "Membangunkan dashboard senarai perkhidmatan pembekal makanan (p-hailing)",
+      "domain": "living",
+      "source_row": 138,
+      "source_code": "SL14"
+    },
+    {
+      "code": "SL15",
+      "name": "Pembangunan modul sistem Heritage & Conservation didalam sistem GESMBDKlang",
+      "domain": "living",
+      "source_row": 139,
+      "source_code": "SL15"
+    },
+    {
+      "code": "SC2",
+      "name": "Pengeluaran Statistik Purata Perkhidmatan Bomba",
+      "domain": "community",
+      "source_row": 140,
+      "source_code": "SC2"
+    },
+    {
+      "code": "SC3",
+      "name": "Mengadakan program karnival kerjaya untuk meningkatkan peluang pekerjaan dan kebolehpasaran penduduk",
+      "domain": "community",
+      "source_row": 141,
+      "source_code": "SC3"
+    },
+    {
+      "code": "SL16",
+      "name": "Pelaksanaan Program Bahasa Kedua dan Ketiga di Peringkat Pendidikan Tinggi dan Sekolah (UA,IPTS, SMK, SK)",
+      "domain": "living",
+      "source_row": 142,
+      "source_code": "SL16"
+    },
+    {
+      "code": "SC4",
+      "name": "Membangunkan dashboard statistik pengeluaran graduan (Diploma, Ijazah Sarjana Muda, Ijazah,Doktor Falsafah)",
+      "domain": "community",
+      "source_row": 143,
+      "source_code": "SC4"
+    },
+    {
+      "code": "SM7",
+      "name": "Penggunaan Sistem Kenderaan Tanpa Pemandu (Autonomous)",
+      "domain": "mobility",
+      "source_row": 144,
+      "source_code": "SM7"
+    },
+    {
+      "code": "SL17",
+      "name": "Memperluas penggunaan aplikasi Air Selangor",
+      "domain": "living",
+      "source_row": 145,
+      "source_code": "SL17"
+    }
+  ],
+  "indicators": [
+    {
+      "code": 1,
+      "name": "City Services Requested Online",
+      "description": "NUMERATOR:\nSila nyatakan bilangan perkhidmatan PBT secara dalam talian bagi tahun penilaian.\n\nDENOMINATOR:\nSila senaraikan jumlah keseluruhan perkhidmatan (online dan manual) yang disediakan oleh PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "1",
+        "2",
+        "5",
+        "11",
+        "37"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 2
+    },
+    {
+      "code": 2,
+      "name": "E-Submission",
+      "description": "NUMERATOR:\nSila nyatakan bilangan permohonan permit pemajuan secara online bagi tahun penilaian.\n\nDENOMINATOR:\nSila senaraikan jumlah keseluruhan permohonan permit pemajuan (manual dan online) di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "4",
+        "18"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "osc3plus.kpkt.gov.my",
+          "url": "https://osc3plus.kpkt.gov.my/staff/login",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://osc3plus.kpkt.gov.my/staff/login",
+      "source_row": 3
+    },
+    {
+      "code": 3,
+      "name": "E-Payment to the City",
+      "description": "NUMERATOR:\nSila nyatakan bilangan transaksi pembayaran online bagi tahun penilaian.\n\nDENOMINATOR:\nSila senaraikan jumlah keseluruhan transaksi pembayaran (online dan manual) bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "3",
+        "23"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "ipay.mbdk.gov.my",
+          "url": "https://ipay.mbdk.gov.my/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://ipay.mbdk.gov.my/",
+      "source_row": 4
+    },
+    {
+      "code": 4,
+      "name": "Online Booking (Public Recreation & Sports Facilities)",
+      "description": "NUMERATOR:\nSila nyatakan perkhidmatan sukan dan rekreasi yang boleh ditempah secara dalam talian (E2E) bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keseluruhan perkhidmatan sukan dan rekreasi oleh PBT tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SG6"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 5
+    },
+    {
+      "code": 5,
+      "name": "Digital Surveillance Camera",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keluasan kawasan PBT yang diliputi oleh CCTV tahun penilaian..\n\nDENOMINATOR:\nDenominator : Sila senaraikan jumlah keluasan PBT dan lampirkan warta negeri.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "15",
+        "44",
+        "45",
+        "46",
+        "59",
+        "60",
+        "62",
+        "72",
+        "85"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 6
+    },
+    {
+      "code": 6,
+      "name": "Smart Streetlight (Performance System)",
+      "description": "NUMERATOR:\nSila nyatakan bilangan berserta lokasi lampu jalan yang dikawal oleh sistem sehingga tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah dan lokasi lampu jalan dalam kawasan PBT sehingga tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "94",
+        "95"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "sblighting.com.my",
+          "url": "https://sblighting.com.my:83/MB-Diraja-Klang#/login",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://sblighting.com.my:83/MB-Diraja-Klang#/login",
+      "source_row": 7
+    },
+    {
+      "code": 7,
+      "name": "Refurbished / Newly Installed Street Lighting",
+      "description": "NUMERATOR:\nSila nyatakan bilangan beserta lokasi lampu jalan yang dibaik pulih dan baharu dipasang sehingga tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah dan lokasi lampu jalan dalam kawasan PBT sehingga tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "94",
+        "95",
+        "SEV2"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "sblighting.com.my",
+          "url": "https://sblighting.com.my:83/MB-Diraja-Klang#/login",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://sblighting.com.my:83/MB-Diraja-Klang#/login",
+      "source_row": 8
+    },
+    {
+      "code": 8,
+      "name": "Parking e-Payment",
+      "description": "NUMERATOR:\nSila nyatakan bilangan beserta lokasi TLK awam yang menggunakan e-payment sehingga tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah dan lokasi tempat letak kereta awam di kawasan PBT sehingga tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "43",
+        "44",
+        "SM9"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": "Smart parking MBDK",
+      "source_links": "1. Smart parking MBDK",
+      "source_row": 9
+    },
+    {
+      "code": 9,
+      "name": "Smart Traffic Light",
+      "description": "NUMERATOR:\nSila nyatakan bilangan beserta lokasi lampu isyarat dilengkapi dengan sistem pintar sehingga tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah beserta dan lokasi lampu isyarat di kawasan PBT sehingga tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "38",
+        "39",
+        "40",
+        "42",
+        "46"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "mbdk.pintas.com.my",
+          "url": "https://mbdk.pintas.com.my/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://mbdk.pintas.com.my/",
+      "source_row": 10
+    },
+    {
+      "code": 10,
+      "name": "Fast Broadband",
+      "description": "NUMERATOR:\nSila kemukakan Capaian Kemudahan Infrastruktur Digital ATAU data sekunder daripada Suruhanjaya Komunikasi dan Multimedia (SKMM) dan lain-lain agensi yang berkaitan ATAU data MURNInets bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "32",
+        "109",
+        "110",
+        "113",
+        "114",
+        "115",
+        "116"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "jendela.my",
+          "url": "https://jendela.my/map/?network-coverage=show",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://jendela.my/map/?network-coverage=show",
+      "source_row": 11
+    },
+    {
+      "code": 11,
+      "name": "11. Open Data City Service",
+      "description": "NUMERATOR:\nBilangan kontrak perkhidmatan PBT yang mempunyai dasar data terbuka bagi tahun semasa.\n\nDENOMINATOR:\nJumlah keseluruhan kontrak perkhidmatan di PBT bagi tahun semasa.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "11",
+        "13"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.mbdk.gov.my",
+          "url": "https://www.mbdk.gov.my/ms/sumber/data-terbuka",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.mbdk.gov.my/ms/sumber/data-terbuka",
+      "source_row": 12
+    },
+    {
+      "code": 12,
+      "name": "Digital Learning Devices",
+      "description": "NUMERATOR:\nSila nyatakan bilangan komputer, komputer riba, tablet atau peranti pembelajaran digital lain yang dilengkapi dengan kesediaan akses internet untuk pelajar sekolah rendah dan menengah bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah pelajar sekolah rendah dan menengah di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "30",
+        "32",
+        "SC1"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "jendela.my",
+          "url": "https://jendela.my/map/?internet-centre=show",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://jendela.my/map/?internet-centre=show",
+      "source_row": 13
+    },
+    {
+      "code": 13,
+      "name": "Refurbished / Renovated Public Building",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keluasan bangunan awam yang memerlukan pengubahsuaian/ pembaharuan bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah meter persegi bangunan awam di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "89"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "gallery.greenbuildingindex.org",
+          "url": "https://gallery.greenbuildingindex.org/en?utm_source=chatgpt.com",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://gallery.greenbuildingindex.org/en?utm_source=chatgpt.com",
+      "source_row": 14
+    },
+    {
+      "code": 14,
+      "name": "Smart Energy Meter",
+      "description": "NUMERATOR:\nSila nyatakan bilangan akaun yang mempunyai meter pintar (bangunan awam, komersial dan industri) bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan akaun di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "96",
+        "97"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.mytnb.com.my",
+          "url": "https://www.mytnb.com.my/smart-meter",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.mytnb.com.my/smart-meter",
+      "source_row": 15
+    },
+    {
+      "code": 15,
+      "name": "Green Building",
+      "description": "NUMERATOR:\nSila nyatakan bilangan bangunan yang dibina atau diubahsuai dalam tempoh 5 tahun yang lepas yang memenuhi prinsip bangunan hijau.\n\nDENOMINATOR:\nSila senaraikan jumlah bilangan bangunan yang dibina atau diubah suai dalam tempoh 5 tahun yang lepas. (muatnaik dokumen senarai bangunan,",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "58",
+        "88",
+        "89"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "gallery.greenbuildingindex.org",
+          "url": "https://gallery.greenbuildingindex.org/en?utm_source=chatgpt.com",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://gallery.greenbuildingindex.org/en?utm_source=chatgpt.com",
+      "source_row": 16
+    },
+    {
+      "code": 16,
+      "name": "Real Time Air Quality Monitoring Station",
+      "description": "NUMERATOR:\nSila nyatakan bilangan stesen pemantauan kualiti udara masa nyata bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keluasan kawasan PBT bagi tahun penilaian",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "104",
+        "SEV6"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "eqms.doe.gov.my",
+          "url": "https://eqms.doe.gov.my/APIMS/main",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://eqms.doe.gov.my/APIMS/main",
+      "source_row": 17
+    },
+    {
+      "code": 17,
+      "name": "Online Visit to Municipal Open Data",
+      "description": "NUMERATOR:\nSila nyatakan bilangan pelawat ke portal data terbuka PBT bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "1",
+        "11",
+        "13"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.mbdk.gov.my",
+          "url": "https://www.mbdk.gov.my/ms/sumber/data-terbuka",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.mbdk.gov.my/ms/sumber/data-terbuka",
+      "source_row": 18
+    },
+    {
+      "code": 18,
+      "name": "Response Time to Complaints",
+      "description": "NUMERATOR:\nSila nyatakan jumlah jam yang diambil untuk menyelesaikan aduan yang dibuat melalui sistem bukan kecemasan bandar daripada panggilan awal / penyerahan borang bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah aduan yang diterima melalui sistem bukan kecemasan bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "6",
+        "7"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "mbdk.spab.gov.my",
+          "url": "https://mbdk.spab.gov.my/eApps/system/index.do",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://mbdk.spab.gov.my/eApps/system/index.do",
+      "source_row": 19
+    },
+    {
+      "code": 19,
+      "name": "IT Infra Downtime",
+      "description": "NUMERATOR:\nSila nyatakan tempoh masa (jam) infrastruktur IT bandar tidak tersedia disebabkan insiden (gangguan bekalan elektrik, penyelenggaraan berjadual)bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan insiden yang menyebabkan gangguan infrastruktur IT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "101",
+        "SG8"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "infobanjirjps.selangor.gov.my",
+          "url": "https://infobanjirjps.selangor.gov.my/water-level.html",
+          "initiative_code": null
+        },
+        {
+          "label": "mbdk.spab.gov.my",
+          "url": "https://mbdk.spab.gov.my/eApps/system/index.do",
+          "initiative_code": null
+        },
+        {
+          "label": "jpsselgis.selangor.gov.my",
+          "url": "https://jpsselgis.selangor.gov.my/portal/apps/ImpactSummary/index.html?appid=3d4823039b87421f9865c424f1555a89",
+          "initiative_code": null
+        },
+        {
+          "label": "water.selangor.gov.my",
+          "url": "https://water.selangor.gov.my/images/dashboardprojek/dashboardjps.html",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://infobanjirjps.selangor.gov.my/water-level.html\n\n2. https://mbdk.spab.gov.my/eApps/system/index.do\n\n3. https://jpsselgis.selangor.gov.my/portal/apps/ImpactSummary/index.html?appid=3d4823039b87421f9865c424f1555a89\n\n4. https://water.selangor.gov.my/images/dashboardprojek/dashboardjps.html",
+      "source_row": 20
+    },
+    {
+      "code": 20,
+      "name": "EV Charging Station",
+      "description": "NUMERATOR:\nSila nyatakan bilangan stesen pengecas kenderaan elektrik bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan kenderaan elektrik berdaftar di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "49",
+        "50",
+        "51",
+        "52"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.planmalaysia.gov.my",
+          "url": "https://www.planmalaysia.gov.my/mevnet/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.planmalaysia.gov.my/mevnet/",
+      "source_row": 21
+    },
+    {
+      "code": 21,
+      "name": "Smart Energy Meter",
+      "description": "NUMERATOR:\nSila nyatakan bilangan rumah yang mempunyai meter pintar bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan rumah di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "58",
+        "96",
+        "97"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "gesweb.mpklang.gov.my",
+          "url": "https://gesweb.mpklang.gov.my/portal/apps/webappviewer/index.html?id=8523e51e006a45c9bad7b37baa304949",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://gesweb.mpklang.gov.my/portal/apps/webappviewer/index.html?id=8523e51e006a45c9bad7b37baa304949",
+      "source_row": 22
+    },
+    {
+      "code": 22,
+      "name": "Building Accessible Special Needs",
+      "description": "NUMERATOR:\nSila nyatakan bangunan awam dalam bandar yang boleh diakses oleh orang berkeperluan khas bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bangunan awam di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "68",
+        "69"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "gesweb.mpklang.gov.my",
+          "url": "https://gesweb.mpklang.gov.my/portal/apps/webappviewer/index.html?id=8523e51e006a45c9bad7b37baa304949",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://gesweb.mpklang.gov.my/portal/apps/webappviewer/index.html?id=8523e51e006a45c9bad7b37baa304949",
+      "source_row": 23
+    },
+    {
+      "code": 23,
+      "name": "Budget for Special Need",
+      "description": "NUMERATOR:\nSila nyatakan jumlah kos penyediaan bantuan mobiliti, peranti dan teknologi oleh PBT bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah belanjawan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "68",
+        "SL8"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": "sistem skb",
+      "source_links": "sistem skb",
+      "source_row": 24
+    },
+    {
+      "code": 24,
+      "name": "Pedestrian Crossing with Signals",
+      "description": "NUMERATOR:\nSila nyatakan bilangan lintasan pejalan kaki bertanda yang dilengkapi dengan isyarat pejalan kaki yang boleh diakses (bukan visual) bagi tahun penilaian.\n\nDENOMINATOR:\nSila senaraikan jumlah lintasan pejalan kaki yang bertanda di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "46"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 25
+    },
+    {
+      "code": 25,
+      "name": "Budget for Bridging Digital Divide",
+      "description": "NUMERATOR:\nSila nyatakan jumlah perbelanjaan tahunan PBT untuk merapatkan jurang digital bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah belanjawan tahunan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "32",
+        "34",
+        "SL10"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "jendela.my",
+          "url": "https://jendela.my/map/?internet-centre=show",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://jendela.my/map/?internet-centre=show",
+      "source_row": 26
+    },
+    {
+      "code": 26,
+      "name": "High Risk Building-fire Certificate",
+      "description": "NUMERATOR:\nSila senaraikan bilangan bangunan berisiko tinggi yang mempunyai sijil perakuan bomba (fire certificate) bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan bangunan berisiko tinggi di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "102",
+        "SL13"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 27
+    },
+    {
+      "code": 27,
+      "name": "Crime Index Threshold Value",
+      "description": "NUMERATOR:\nSila nyatakan Nisbah Ambang Indeks Jenayah kali (x) jumlah penduduk di kawasan PBT bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "15",
+        "58",
+        "59",
+        "60",
+        "62",
+        "63"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 28
+    },
+    {
+      "code": 28,
+      "name": "Plastic Waste Recycled",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keseluruhan sisa plastik yang dikeluarkan daripada pusat pengasingan dan dikitar semula bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah sisa plastik di kawasan PBT yang dijana oleh penduduk bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "82"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 29
+    },
+    {
+      "code": 29,
+      "name": "Waste Vehicles with System",
+      "description": "NUMERATOR:\nSila senaraikan bilangan kenderaan pengurusan sisa yang dilengkapi dengan sistem pengurusan sisa pintar / peranti bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan kenderaan pengurusan sisa bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SEV9"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 30
+    },
+    {
+      "code": 30,
+      "name": "White/Dead Zone on Telecommunication Connectivity",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keluasan PBT berpenduduk yang diklasifikasikan sebagai white zone/dead spot yang tiada liputan jalur lebar bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keluasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "109",
+        "115",
+        "116"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "jendela.my",
+          "url": "https://jendela.my/map/?network-coverage=show",
+          "initiative_code": null
+        },
+        {
+          "label": "cipm.mcmc.gov.my",
+          "url": "https://cipm.mcmc.gov.my/Account/Login/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://jendela.my/map/?network-coverage=show\n\n2. https://cipm.mcmc.gov.my/Account/Login/",
+      "source_row": 31
+    },
+    {
+      "code": 31,
+      "name": "Internet Connectivity Coverage",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keluasan PBT berpenduduk yang mempunyai ketersambungan Internet bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keluasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "32",
+        "109",
+        "110",
+        "113",
+        "114",
+        "115",
+        "116"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "jendela.my",
+          "url": "https://jendela.my/map/?network-coverage=show",
+          "initiative_code": null
+        },
+        {
+          "label": "cipm.mcmc.gov.my",
+          "url": "https://cipm.mcmc.gov.my/Account/Login/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://jendela.my/map/?network-coverage=show\n\n2. https://cipm.mcmc.gov.my/Account/Login/",
+      "source_row": 32
+    },
+    {
+      "code": 32,
+      "name": "Micro Mobility- Sharing Services",
+      "description": "NUMERATOR:\nSila nyatakan jumlah bilangan kenderaan mikromobiliti yang disediakan oleh perkhidmatan perkongsian mikromobiliti bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "54",
+        "SM3"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 33
+    },
+    {
+      "code": 33,
+      "name": "Real-Time Street Map",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keluasan PBT yang mempunyai peta jalan interaktif bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keluasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "43"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": "aplikasi smart parking klang",
+      "source_links": "1. aplikasi smart parking klang",
+      "source_row": 34
+    },
+    {
+      "code": 34,
+      "name": "Citizens Engaged in Planning Process",
+      "description": "NUMERATOR:\nSila nyatakan jumlah penglibatan komuniti dalam proses perancangan setiap tahun bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SG9"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "go.mbdk.gov.my",
+          "url": "https://go.mbdk.gov.my/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://go.mbdk.gov.my/",
+      "source_row": 35
+    },
+    {
+      "code": 35,
+      "name": "Permit Approval",
+      "description": "NUMERATOR:\nSila nyatakan jumlah tempoh (hari) bagi kelulusan permit pembinaan bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan permit pembinaan bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "18",
+        "19"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "osc3plus.kpkt.gov.my",
+          "url": "https://osc3plus.kpkt.gov.my/staff/login",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://osc3plus.kpkt.gov.my/staff/login",
+      "source_row": 36
+    },
+    {
+      "code": 36,
+      "name": "Sharing Economy Transportation",
+      "description": "NUMERATOR:\nSila nyatakan jumlah pengguna yang aktif menggunakan pengangkutan ekonomi perkongsian bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "54",
+        "SM5"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 37
+    },
+    {
+      "code": 37,
+      "name": "Low-Emission Vehicle",
+      "description": "NUMERATOR:\nSila nyatakan jumlah kenderaan rendah karbon yang berdaftar dan diluluskan di bandar bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah kenderaan berdaftar di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "51",
+        "52"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 38
+    },
+    {
+      "code": 38,
+      "name": "Real-time Online Traffic Alert and Information",
+      "description": "NUMERATOR:\nSila nyatakan jarak jalan raya (kilometer) di dalam bandar diliputi oleh amaran dan maklumat trafik dalam talian masa nyata bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah Jumlah keseluruhan jarak jalan di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "15",
+        "44",
+        "45"
+      ],
+      "unresolved_codes": [
+        "433"
+      ],
+      "links": [
+        {
+          "label": "maps.google.com",
+          "url": "https://maps.google.com/maps",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. maps.google.com/maps",
+      "source_row": 39
+    },
+    {
+      "code": 39,
+      "name": "Transport Lines with Real-Time System",
+      "description": "NUMERATOR:\nSila nyatakan laluan pengangkutan awam dilengkapi dengan sistem masa nyata yang boleh diakses oleh orang awam bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan laluan pengangkutan awam bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "48",
+        "SM6"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "myrapid.com.my",
+          "url": "https://myrapid.com.my/pulse/mobile-app/",
+          "initiative_code": null
+        },
+        {
+          "label": "www.smartselangor.com.my",
+          "url": "https://www.smartselangor.com.my/index.html@p=1091.html",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://myrapid.com.my/pulse/mobile-app/\n\n2. https://www.smartselangor.com.my/index.html@p=1091.html",
+      "source_row": 40
+    },
+    {
+      "code": 40,
+      "name": "Public Transport Unified Payment System",
+      "description": "NUMERATOR:\nSila nyatakan jumlah perkhidmatan pengangkutan awam bandar yang dihubungkan dengan sistem pembayaran bersepadu bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah perkhidmatan pengangkutan awam di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SM6"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "myrapid.com.my",
+          "url": "https://myrapid.com.my/pulse/mobile-app/",
+          "initiative_code": null
+        },
+        {
+          "label": "www.smartselangor.com.my",
+          "url": "https://www.smartselangor.com.my/index.html@p=1091.html",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://myrapid.com.my/pulse/mobile-app/\n\n2. https://www.smartselangor.com.my/index.html@p=1091.html",
+      "source_row": 41
+    },
+    {
+      "code": 41,
+      "name": "Real-Time Parking",
+      "description": "NUMERATOR:\nSila nyatakan jumlah tempat letak kereta awam yang dilengkapi dengan sistem ketersediaan masa nyata bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan tempat letak kereta awam di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "43",
+        "SM9"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 42
+    },
+    {
+      "code": 42,
+      "name": "Public Transport With Internet Connectivity",
+      "description": "NUMERATOR:\nBilangan laluan pengangkutan awam di bandar mempunyai sambungan internet yang disediakan dan/atau diuruskan oleh PBT untuk penumpang bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan bilangan kilometer laluan pengangkutan awam di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "48",
+        "SM10"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 43
+    },
+    {
+      "code": 43,
+      "name": "Survival rate of new businesses",
+      "description": "NUMERATOR:\nSila nyatakan jumlah perniagaan baharu di bandar yang berdaftar dalam tempoh dua (2 tahun) dan jumlah yang masih beroperasi pada tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan 1/100 000 daripada jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "16",
+        "21",
+        "24"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "platselangor.com.my",
+          "url": "https://platselangor.com.my/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://platselangor.com.my/",
+      "source_row": 44
+    },
+    {
+      "code": 44,
+      "name": "Buildings with Smart Water Meter",
+      "description": "NUMERATOR:\nSila nyatakan bilangan bangunan di bandar dengan meter air pintar (bangunan awam dan komersial dan perindustrian) bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bangunan di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "98",
+        "99"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.airselangor.com",
+          "url": "https://www.airselangor.com/?lang=ms",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.airselangor.com/?lang=ms",
+      "source_row": 45
+    },
+    {
+      "code": 45,
+      "name": "Indoor Air Quality Monitoring",
+      "description": "NUMERATOR:\nSila nyatakan bilangan bangunan awam dan swasta di dalam bandar yang dilengkapi dengan sensor kualiti udara bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan bangunan di bandar bagi tahun penilaian",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "104",
+        "118",
+        "SEV6"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "eqms.doe.gov.my",
+          "url": "https://eqms.doe.gov.my/APIMS/main",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://eqms.doe.gov.my/APIMS/main",
+      "source_row": 46
+    },
+    {
+      "code": 46,
+      "name": "Online Unified Health File",
+      "description": "NUMERATOR:\nSila nyatakan jumlah penduduk dengan fail kesihatan bersepadu dalam talian yang boleh diakses oleh mana-mana penyedia perkhidmatan kesihatan bagi tahun penilaian.\n\nDENOMINATOR:\n: Sila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "66"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 47
+    },
+    {
+      "code": 47,
+      "name": "Medical Appointment Remotely",
+      "description": "NUMERATOR:\nSila nyatakan jumlah janji temu perubatan yang dijalankan dari jarak jauh, seperti melalui perkhidmatan video dalam talian atau telesidang bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "64",
+        "65"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 48
+    },
+    {
+      "code": 48,
+      "name": "Access to alert systems (air & water)",
+      "description": "NUMERATOR:\nSila nyatakan jumlah penduduk bandar yang mempunyai akses kepada sistem maklumat awam masa nyata untuk nasihat kualiti udara dan air bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "71",
+        "72",
+        "73",
+        "104",
+        "SEV10"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "gesweb.mpklang.gov.my",
+          "url": "https://gesweb.mpklang.gov.my/portal/apps/MapJournal/index.html?appid=d5a22d76b0164db288c541a4194c35f1",
+          "initiative_code": null
+        },
+        {
+          "label": "smg.twenviro.com.my",
+          "url": "https://smg.twenviro.com.my/PublicSignage",
+          "initiative_code": null
+        },
+        {
+          "label": "infobanjirjps.selangor.gov.my",
+          "url": "https://infobanjirjps.selangor.gov.my/camera-district.html?districtId=6&lang=en",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://gesweb.mpklang.gov.my/portal/apps/MapJournal/index.html?appid=d5a22d76b0164db288c541a4194c35f1\n\n2. https://smg.twenviro.com.my/PublicSignage\n\n3. https://infobanjirjps.selangor.gov.my/camera-district.html?districtId=6&lang=en",
+      "source_row": 49
+    },
+    {
+      "code": 49,
+      "name": "Smart Water Meter",
+      "description": "NUMERATOR:\nSila nyatakan jumlah rumah yang mempunyai meter air pintar bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan rumah di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "58",
+        "98",
+        "99"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.airselangor.com",
+          "url": "https://www.airselangor.com/?lang=ms",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.airselangor.com/?lang=ms",
+      "source_row": 50
+    },
+    {
+      "code": 50,
+      "name": "Urban Agriculture",
+      "description": "NUMERATOR:\nSila nyatakan jumlah belanjawan bandar yang dibelanjakan untuk inisiatif pertanian bandar bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah belanjawan tahunan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "70"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 51
+    },
+    {
+      "code": 51,
+      "name": "Municipal Food Waste Composed",
+      "description": "NUMERATOR:\nSila nyatakan jumlah sisa makanan (isi rumah dan komersial) yang dikutip dalam tan bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "86"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 52
+    },
+    {
+      "code": 52,
+      "name": "Online Food Supplier",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keluasan tanah yang diliputi oleh sistem pemetaan pembekal makanan dalam talian bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keluasan kawasan PBT bagi tahun penilaian dan lampirkan warta negeri.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SL14"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 53
+    },
+    {
+      "code": 53,
+      "name": "Online Booking for Cultural Facilities",
+      "description": "NUMERATOR:\nSila nyatakan bilangan tempahan dalam talian untuk kemudahan kebudayaan bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SG6"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 54
+    },
+    {
+      "code": 54,
+      "name": "Digitised Cultural Record",
+      "description": "NUMERATOR:\nSila nyatakan bilangan rekod budaya bandar yang telah didigitalkan bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan rekod budaya bandar yang telah disahkan bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "26",
+        "27",
+        "SL15"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.mbdk.gov.my",
+          "url": "https://www.mbdk.gov.my/ms/pelancongan/destinasi-menarik",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.mbdk.gov.my/ms/pelancongan/destinasi-menarik",
+      "source_row": 55
+    },
+    {
+      "code": 55,
+      "name": "E-Books",
+      "description": "NUMERATOR:\nSila nyatakan bilangan keseluruhan buku di perpustakaan dan bilangan keseluruhan e-buku di perpustakaan bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "31"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.ppas.gov.my",
+          "url": "https://www.ppas.gov.my/en/elib-ppas-digital-library/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.ppas.gov.my/en/elib-ppas-digital-library/",
+      "source_row": 56
+    },
+    {
+      "code": 56,
+      "name": "Active Library User",
+      "description": "NUMERATOR:\nSila nyatakan bilangan penduduk bandar yang merupakan pengguna aktif perpustakaan sebagai ahli berdaftar perpustakaan awam atau menggunakan perkhidmatan perpustakaan secara berkala bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "31"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.ppas.gov.my",
+          "url": "https://www.ppas.gov.my/en/elib-ppas-digital-library/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.ppas.gov.my/en/elib-ppas-digital-library/",
+      "source_row": 57
+    },
+    {
+      "code": 57,
+      "name": "E-Waste",
+      "description": "NUMERATOR:\nSila nyatakan jumlah sisa elektrik dan elektronik bandar yang dikitar semula dalam tan metric bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keseluruhan sisa elektrik dan elektronik yang dikumpul di bandar dalam tan metrik bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "80"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 58
+    },
+    {
+      "code": 58,
+      "name": "Sensor-Enabled Public Bins",
+      "description": "NUMERATOR:\nSila nyatakan jumlah bilangan tong sampah awam yang dilengkapi dengan sensor bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan tong sampah awam di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "83"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 59
+    },
+    {
+      "code": 59,
+      "name": "Volunteer Smartphone Patrol",
+      "description": "NUMERATOR:\nSila nyatakan jumlah pengguna yang mendaftar dalam SIstem Sukarelawan Patrol Telefon Pintar (VSP) bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "60",
+        "63",
+        "SL19"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.rmp.gov.my",
+          "url": "https://www.rmp.gov.my/content/pdrminfo-kenali-vsp",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.rmp.gov.my/content/pdrminfo-kenali-vsp",
+      "source_row": 60
+    },
+    {
+      "code": 60,
+      "name": "Response Time - Fire & Rescue",
+      "description": "NUMERATOR:\nJumlah bilangan masa tindak balas dalam masa 10 minit dari panggilan awal bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan keseluruhan kes dalam satu tahun bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SC2"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 61
+    },
+    {
+      "code": 61,
+      "name": "Population Density",
+      "description": "NUMERATOR:\nSila nyatakan bilangan penduduk yang tinggal di kawasan kepadatan penduduk sederhana hingga tinggi bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk di kawasan PBT bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "15",
+        "SL12"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 62
+    },
+    {
+      "code": 62,
+      "name": "Treated Water Reused",
+      "description": "NUMERATOR:\nSila nyatakan jumlah isipadu air sisa yang dirawat yang digunakan semula bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah isipadu tahunan air sisa yang dirawat bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "61"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": "integrate smart pole mbdk",
+      "source_links": "1. integrate smart pole mbdk",
+      "source_row": 63
+    },
+    {
+      "code": 63,
+      "name": "Bio-Solids Reused",
+      "description": "NUMERATOR:\nSila nyatakan jumlah tahunan bahan biosolid yang digunakan semula dalam jisim bahan kering bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bahan biosolid yang dihasilkan bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "77"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 64
+    },
+    {
+      "code": 64,
+      "name": "ICT Labour Force",
+      "description": "NUMERATOR:\nSila nyatakan jumlah bilangan pekerjaan di bandar dalam tenaga buruh yang bekerja dalam sektor ICT bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah tenaga buruh dalam bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "9",
+        "29",
+        "SC3"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.shrdc.org.my",
+          "url": "https://www.shrdc.org.my/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.shrdc.org.my/",
+      "source_row": 65
+    },
+    {
+      "code": 65,
+      "name": "R&D Labour Force",
+      "description": "NUMERATOR:\nSila nyatakan jumlah bilangan pekerjaan di bandar dalam tenaga buruh yang bekerja dalam sektor pendidikan dan R&D bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah tenaga buruh dalam bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SC3"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.shrdc.org.my",
+          "url": "https://www.shrdc.org.my/",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.shrdc.org.my/",
+      "source_row": 66
+    },
+    {
+      "code": 66,
+      "name": "Proficiency in > 1 Language",
+      "description": "NUMERATOR:\nSila nyatakan jumlah bilangan orang yang boleh berkomunikasi dalam lebih daripada satu bahasa asing dengan kecekapan professional bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk dalam bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SL16"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 67
+    },
+    {
+      "code": 67,
+      "name": "Higher Education Degrees",
+      "description": "NUMERATOR:\nSila nyatakan bilangan orang yang memegang ijazah pendidikan tinggi bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk memegang ijazah pendidikan tinggi setiap 100,000 penduduk bagi tahun penilaian",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SC4"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 68
+    },
+    {
+      "code": 68,
+      "name": "Mix Energy from WW,LW,SW treatment",
+      "description": "NUMERATOR:\nSila nyatakan jumlah tenaga elektrik yang dihasilkan dari rawatan air sisa, sisa pepejal, rawatan sisa cecair dan sumber haba sisa lain bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah permintaan tenaga pengguna akhir keseluruhan bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "83"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 69
+    },
+    {
+      "code": 69,
+      "name": "Electrical & thermal energy (GJ) produced from wastewater",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keseluruhan tenaga elektrik dan terma yang dihasilkan daripada rawatan air sisa di bandar bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk dalam bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 70
+    },
+    {
+      "code": 70,
+      "name": "Energy (Solid / Liquid Waste",
+      "description": "NUMERATOR:\nSila nyatakan tenaga elektrik dan tenaga haba yang dinyatakan dalam GJ yang dihasilkan daripada rawatan sisa pepejal dan rawatan sisa cecair lain di bandar bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk dalam bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "83"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 71
+    },
+    {
+      "code": 71,
+      "name": "Electricity Distributed Generation System",
+      "description": "NUMERATOR:\nSila nyatakan jumlah tenaga elektrik yang dihasilkan (GJ) oleh sistem/kemudahan pengeluaran penjanaan teragih bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah Jumlah tenaga elektrik yang digunakan di bandar dalam unit GJ.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "87"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 72
+    },
+    {
+      "code": 72,
+      "name": "Storage (Energy Grid)",
+      "description": "NUMERATOR:\nSila nyatakan jumlah tenaga yang disimpan setiap tahun dalam grid elektrik dan grid terma bandar dalam gigajoule (GJ) bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penggunaan tenaga di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 73
+    },
+    {
+      "code": 73,
+      "name": "Revenues from Sharing Economy",
+      "description": "NUMERATOR:\nSila nyatakan jumlah dana yang dikumpul setiap tahun daripada yuran permit, yuran pengguna, yuran pelesenan dan cukai daripada perkongsian transaksi ekonomi bagi tahun penilaian.\n\nDENOMINATOR:\nSila senaraikan jumlah pendapatan sumber sendiri bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "22",
+        "23"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 74
+    },
+    {
+      "code": 74,
+      "name": "Waste Drop-off (Telemetering)",
+      "description": "NUMERATOR:\nSila nyatakan jumlah pusat pembuangan sisa (bekas) untuk pelupusan sampah yang dilengkapi dengan peranti telemeter bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah pusat pembuangan sisa (bekas) dalam bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "82"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 75
+    },
+    {
+      "code": 75,
+      "name": "Household Garbage Monitoring Device",
+      "description": "NUMERATOR:\nSila nyatakan jumlah penduduk yang tinggal di bandar di mana terdapat pengumpulan sampah rumah ke rumah yang dilengkapi dengan peranti pemantauan bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah penduduk dalam bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "82"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 76
+    },
+    {
+      "code": 76,
+      "name": "Waste to Energy",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keseluruhan sisa pepejal yang digunakan untuk menghasilkan tenaga bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keseluruhan sisa pepejal yang dihasilkan di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "82"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 77
+    },
+    {
+      "code": 77,
+      "name": "Autonomous Vehicles",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keseluruhan kenderaan autonomi yang didaftarkan di bandar bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keseluruhan kenderaan yang didaftarkan di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SM7"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 78
+    },
+    {
+      "code": 78,
+      "name": "Autonomous Driving Systems",
+      "description": "NUMERATOR:\nSila nyatakan jumlah kilometer jalan yang mematuhi sistem pemanduan autonomi bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keseluruhan kilometer jalan bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "SM7"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 79
+    },
+    {
+      "code": 79,
+      "name": "Motor Driven Bus Fleet",
+      "description": "NUMERATOR:\nSila nyatakan jumlah bilangan bas di bandar yang dikhaskan untuk bergerak menggunakan motor bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keseluruhan bas dalam kumpulan bas di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "48",
+        "52"
+      ],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 80
+    },
+    {
+      "code": 80,
+      "name": "Energy from Waste Water",
+      "description": "NUMERATOR:\nSila nyatakan jumlah kuantiti tenaga tahunan yang diperoleh daripada rangkaian air sisa dan loji rawatan air sisa bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah tenaga yang digunakan di kawasan bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 81
+    },
+    {
+      "code": 81,
+      "name": "Wastewater Used to Generate Energy",
+      "description": "NUMERATOR:\nSila nyatakan jumlah keseluruhan air sisa yang digunakan untuk menghasilkan tenaga bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keseluruhan air sisa di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 82
+    },
+    {
+      "code": 82,
+      "name": "Realtime Waste Water Pipeline Network",
+      "description": "NUMERATOR:\nSila nyatakan panjang rangkaian saluran paip air sisa dipantau oleh sistem penderia pengesanan data masa nyata dalam bentuk kilometer bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah panjang rangkaian paip air sisa dalam kilometer bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [],
+      "unresolved_codes": [],
+      "links": [],
+      "link_notes": null,
+      "source_links": null,
+      "source_row": 83
+    },
+    {
+      "code": 83,
+      "name": "Realtime Drinking Water Supply",
+      "description": "NUMERATOR:\nSila nyatakan jumlah bekalan air yang telah menjalani pemantauan kualiti air oleh stesen pemantauan kualiti air masa nyata di bandar bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah keseluruhan bekalan air yang diedarkan di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "71",
+        "73",
+        "74"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "smg.twenviro.com.my",
+          "url": "https://smg.twenviro.com.my/PublicSignage",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://smg.twenviro.com.my/PublicSignage",
+      "source_row": 84
+    },
+    {
+      "code": 84,
+      "name": "Real-Time Water Quality Monitoring Stations",
+      "description": "NUMERATOR:\nSila nyatakan jumlah bilangan stesen pemantauan kualiti air alam sekitar masa nyata di bandar bagi tahun penilaian.\n\nDENOMINATOR:\nSila nyatakan jumlah bilangan stesen pemantauan kualiti air alam sekitar di bandar bagi tahun penilaian.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "71",
+        "72",
+        "73",
+        "74"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "smg.twenviro.com.my",
+          "url": "https://smg.twenviro.com.my/PublicSignage",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://smg.twenviro.com.my/PublicSignage",
+      "source_row": 85
+    },
+    {
+      "code": 85,
+      "name": "Water Distribution Network - Smart Water System",
+      "description": "NUMERATOR:\nSila nyatakan jumlah panjang rangkaian pengagihan air yang diliputi oleh sistem air pintar dalam kilometer.\n\nDENOMINATOR:\nSila nyatakan jumlah Jumlah panjang rangkaian pengagihan air dalam kilometer.",
+      "domain": null,
+      "domain_confirmed": false,
+      "initiative_codes": [
+        "98",
+        "99",
+        "SL17"
+      ],
+      "unresolved_codes": [],
+      "links": [
+        {
+          "label": "www.airselangor.com",
+          "url": "https://www.airselangor.com/?lang=en",
+          "initiative_code": null
+        }
+      ],
+      "link_notes": null,
+      "source_links": "1. https://www.airselangor.com/?lang=en",
+      "source_row": 86
+    }
+  ]
+}

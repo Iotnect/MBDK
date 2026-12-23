@@ -149,10 +149,9 @@ test('staff see operational cards and pending feeds on their respective pages', 
         form: null, workbook: true, carbon: true, safe: true, folder: true,
     } } }));
     await page.goto('/smart-city');
-    await expect(page.getByText('Data demonstrasi', { exact: true })).toBeVisible();
-    await expect(page.getByText('Kemajuan keseluruhan', { exact: true })).toBeVisible();
+    await expect(page.getByText('Kemajuan keseluruhan', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Domain Bandar Pintar', exact: true })).toBeVisible();
-    const lastIndicatorPanel = page.getByRole('heading', { name: 'Pelaksanaan mengikut fasa', exact: true });
+    const lastIndicatorPanel = page.getByText(/^Sumber: BANDAR PINTAR.xlsx/);
     const portalPanel = page.getByRole('heading', { name: 'Program pelaksanaan Smart City', exact: true });
     await expect(lastIndicatorPanel).toBeVisible();
     await expect(portalPanel).toBeVisible();

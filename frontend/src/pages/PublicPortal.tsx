@@ -3,6 +3,7 @@ import { ArrowRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardLis
 import { KlangMapPreview } from '../components/KlangMapPreview';
 import { PublicPopulationCards } from '../components/PublicPopulationCards';
 import { PublicServiceDirectory } from '../components/PublicServiceDirectory';
+import { SmartCityCatalog } from '../components/SmartCityCatalog';
 import { HardcodedIndicator } from '../components/ui';
 import { quickLinks } from '../data/quickLinks';
 
@@ -34,6 +35,7 @@ export function PublicPortal() {
                     <div className="mx-auto flex max-w-7xl flex-wrap gap-x-6 px-5 text-xs font-semibold text-slate-600 sm:text-sm">
                         <a className="py-3 hover:text-civic-700" href="#hebahan">Hebahan</a>
                         <a className="py-3 hover:text-civic-700" href="#services">Perkhidmatan</a>
+                        <a className="py-3 hover:text-civic-700" href="#bandar-pintar">Bandar Pintar</a>
                         <Link className="py-3 hover:text-civic-700" to="/peta-interaktif">Peta & pemantauan</Link>
                     </div>
                 </nav>
@@ -67,6 +69,10 @@ export function PublicPortal() {
                             </figcaption>
                         </figure>
                     </div>
+                </section>
+
+                <section className="border-b border-slate-200 bg-white" id="bandar-pintar">
+                    <div className="mx-auto max-w-7xl scroll-mt-6 px-5 py-12 md:py-16"><SmartCityCatalog /></div>
                 </section>
 
                 <PublicServiceDirectory />

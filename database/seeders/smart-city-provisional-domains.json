@@ -1,0 +1,1105 @@
+{
+  "source": "BANDAR PINTAR.xlsx",
+  "status": "provisional-unconfirmed-jpb",
+  "mappings": [
+    {
+      "code": 1,
+      "domain": "governance",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Governance 4, Smart Community 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 1
+        },
+        {
+          "domain": "governance",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "code": 2,
+      "domain": "governance",
+      "method": "scope-tiebreak",
+      "domain_mapping_note": "Bilangan inisiatif seri antara domain. Perkhidmatan penyerahan PBT melalui OSC; inisiatif 4 dipilih sebagai konteks utama berbanding pemudahcaraan perniagaan 18.",
+      "initiative_domain_counts": [
+        {
+          "domain": "economy",
+          "count": 1
+        },
+        {
+          "domain": "governance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 3,
+      "domain": "governance",
+      "method": "scope-tiebreak",
+      "domain_mapping_note": "Bilangan inisiatif seri antara domain. Bayaran perkhidmatan bandar melalui kiosk inisiatif 3; inisiatif 23 melibatkan pembayaran perniagaan.",
+      "initiative_domain_counts": [
+        {
+          "domain": "economy",
+          "count": 1
+        },
+        {
+          "domain": "governance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 4,
+      "domain": "governance",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Governance 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "governance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 5,
+      "domain": "living",
+      "method": "scope-tiebreak",
+      "domain_mapping_note": "Bilangan inisiatif seri antara domain. CCTV keselamatan bandar pada inisiatif 59, 60 dan 62 dipilih sebagai konteks utama; kaitan mobiliti kekal.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 2
+        },
+        {
+          "domain": "governance",
+          "count": 1
+        },
+        {
+          "domain": "living",
+          "count": 3
+        },
+        {
+          "domain": "mobility",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "code": 6,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 7,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 3.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "code": 8,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 3.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "code": 9,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 5.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "code": 10,
+      "domain": "digital-infrastructure",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Community 1, Smart Digital Infrastructure 6.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 1
+        },
+        {
+          "domain": "digital-infrastructure",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "code": 11,
+      "domain": "governance",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Governance 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "governance",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 12,
+      "domain": "community",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Community 3.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "code": 13,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 14,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 15,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 1, Smart Environment 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 2
+        },
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 16,
+      "domain": "environment",
+      "method": "scope-tiebreak",
+      "domain_mapping_note": "Bilangan inisiatif seri antara domain. Pemantauan kualiti udara dan sensor industri pada SEV6; infrastruktur sensor 104 kekal berkaitan.",
+      "initiative_domain_counts": [
+        {
+          "domain": "digital-infrastructure",
+          "count": 1
+        },
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 17,
+      "domain": "governance",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Governance 3.",
+      "initiative_domain_counts": [
+        {
+          "domain": "governance",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "code": 18,
+      "domain": "governance",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Governance 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "governance",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 19,
+      "domain": "digital-infrastructure",
+      "method": "scope-tiebreak",
+      "domain_mapping_note": "Bilangan inisiatif seri antara domain. Skop indikator ialah ketersediaan infrastruktur ICT; rujukan 101 dan SG8 dalam sumber perlu disemak JPB.",
+      "initiative_domain_counts": [
+        {
+          "domain": "digital-infrastructure",
+          "count": 1
+        },
+        {
+          "domain": "governance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 20,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 4.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "code": 21,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 1, Smart Environment 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 2
+        },
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 22,
+      "domain": "living",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "living",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 23,
+      "domain": "living",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "living",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 24,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 25,
+      "domain": "community",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Community 2, Smart Living 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 2
+        },
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 26,
+      "domain": "living",
+      "method": "scope-tiebreak",
+      "domain_mapping_note": "Bilangan inisiatif seri antara domain. Sijil perakuan Bomba untuk bangunan berisiko pada SL13 menjadi konteks utama berbanding sistem kebakaran 102.",
+      "initiative_domain_counts": [
+        {
+          "domain": "digital-infrastructure",
+          "count": 1
+        },
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 27,
+      "domain": "living",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Governance 1, Smart Living 5.",
+      "initiative_domain_counts": [
+        {
+          "domain": "governance",
+          "count": 1
+        },
+        {
+          "domain": "living",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "code": 28,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 29,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 30,
+      "domain": "digital-infrastructure",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Digital Infrastructure 3.",
+      "initiative_domain_counts": [
+        {
+          "domain": "digital-infrastructure",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "code": 31,
+      "domain": "digital-infrastructure",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Community 1, Smart Digital Infrastructure 6.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 1
+        },
+        {
+          "domain": "digital-infrastructure",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "code": 32,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 33,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 34,
+      "domain": "governance",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Governance 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "governance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 35,
+      "domain": "economy",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Economy 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "economy",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 36,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 37,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 38,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Governance 1, Smart Mobility 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "governance",
+          "count": 1
+        },
+        {
+          "domain": "mobility",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 39,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 40,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 41,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 42,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 43,
+      "domain": "economy",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Economy 3.",
+      "initiative_domain_counts": [
+        {
+          "domain": "economy",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "code": 44,
+      "domain": "environment",
+      "method": "scope-tiebreak",
+      "domain_mapping_note": "Bilangan inisiatif seri antara domain. Program meter air pintar AMI pada inisiatif 98 dipilih sebagai konteks utiliti air; peluasan 99 kekal berkaitan.",
+      "initiative_domain_counts": [
+        {
+          "domain": "digital-infrastructure",
+          "count": 1
+        },
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 45,
+      "domain": "digital-infrastructure",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Digital Infrastructure 2, Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "digital-infrastructure",
+          "count": 2
+        },
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 46,
+      "domain": "living",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 47,
+      "domain": "living",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "living",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 48,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 4, Smart Digital Infrastructure 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "digital-infrastructure",
+          "count": 1
+        },
+        {
+          "domain": "environment",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "code": 49,
+      "domain": "environment",
+      "method": "scope-tiebreak",
+      "domain_mapping_note": "Bilangan inisiatif seri antara domain. Skop meter air pintar berpadanan dengan program AMI 98; inisiatif perumahan 58 dan infrastruktur 99 kekal berkaitan.",
+      "initiative_domain_counts": [
+        {
+          "domain": "digital-infrastructure",
+          "count": 1
+        },
+        {
+          "domain": "environment",
+          "count": 1
+        },
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 50,
+      "domain": "living",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 51,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 52,
+      "domain": "living",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 53,
+      "domain": "governance",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Governance 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "governance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 54,
+      "domain": "economy",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Economy 2, Smart Living 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "economy",
+          "count": 2
+        },
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 55,
+      "domain": "community",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Community 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 56,
+      "domain": "community",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Community 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 57,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 58,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 59,
+      "domain": "living",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 3.",
+      "initiative_domain_counts": [
+        {
+          "domain": "living",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "code": 60,
+      "domain": "community",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Community 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 61,
+      "domain": "living",
+      "method": "scope-tiebreak",
+      "domain_mapping_note": "Bilangan inisiatif seri antara domain. Dashboard data penduduk pada SL12 menjadi konteks utama berbanding pusat kawalan 15.",
+      "initiative_domain_counts": [
+        {
+          "domain": "governance",
+          "count": 1
+        },
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 62,
+      "domain": "living",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 63,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 64,
+      "domain": "community",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Governance 1, Smart Community 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 2
+        },
+        {
+          "domain": "governance",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 65,
+      "domain": "community",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Community 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 66,
+      "domain": "living",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Living 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 67,
+      "domain": "community",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Community 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "community",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 68,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 69,
+      "domain": "environment",
+      "method": "scope-without-linked-initiative",
+      "domain_mapping_note": "Tiada inisiatif dirujuk dalam Excel. Tenaga daripada air sisa dikelaskan sementara bersama pengurusan sisa/tenaga; rujukan tema inisiatif 83 dan indikator 68/70, tanpa menambah hubungan baharu.",
+      "initiative_domain_counts": []
+    },
+    {
+      "code": 70,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 71,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 72,
+      "domain": "environment",
+      "method": "scope-without-linked-initiative",
+      "domain_mapping_note": "Tiada inisiatif dirujuk dalam Excel. Penyimpanan tenaga grid dikelaskan sementara bersama pengurusan tenaga pada domain inisiatif 96/97, tanpa menambah hubungan baharu.",
+      "initiative_domain_counts": []
+    },
+    {
+      "code": 73,
+      "domain": "economy",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Economy 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "economy",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 74,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 75,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 76,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 77,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 78,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 1.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "code": 79,
+      "domain": "mobility",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Mobility 2.",
+      "initiative_domain_counts": [
+        {
+          "domain": "mobility",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "code": 80,
+      "domain": "environment",
+      "method": "scope-without-linked-initiative",
+      "domain_mapping_note": "Tiada inisiatif dirujuk dalam Excel. Tenaga daripada air sisa dikelaskan sementara bersama pengurusan sisa/tenaga; rujukan tema inisiatif 83 dan indikator 68/70, tanpa menambah hubungan baharu.",
+      "initiative_domain_counts": []
+    },
+    {
+      "code": 81,
+      "domain": "environment",
+      "method": "scope-without-linked-initiative",
+      "domain_mapping_note": "Tiada inisiatif dirujuk dalam Excel. Penggunaan air sisa untuk tenaga dikelaskan sementara bersama pengurusan sisa/tenaga; rujukan tema inisiatif 83 dan indikator 68/70, tanpa menambah hubungan baharu.",
+      "initiative_domain_counts": []
+    },
+    {
+      "code": 82,
+      "domain": "environment",
+      "method": "scope-without-linked-initiative",
+      "domain_mapping_note": "Tiada inisiatif dirujuk dalam Excel. Rangkaian paip air sisa dikelaskan sementara bersama pengurusan air/pencemaran pada inisiatif 75/76, tanpa menambah hubungan baharu.",
+      "initiative_domain_counts": []
+    },
+    {
+      "code": 83,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 3.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "code": 84,
+      "domain": "environment",
+      "method": "initiative-majority",
+      "domain_mapping_note": "Domain dominan inisiatif berkaitan: Smart Environment 4.",
+      "initiative_domain_counts": [
+        {
+          "domain": "environment",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "code": 85,
+      "domain": "environment",
+      "method": "scope-tiebreak",
+      "domain_mapping_note": "Bilangan inisiatif seri antara domain. Skop sistem bekalan air pintar berpadanan dengan program meter air AMI 98; 99 dan SL17 kekal berkaitan.",
+      "initiative_domain_counts": [
+        {
+          "domain": "digital-infrastructure",
+          "count": 1
+        },
+        {
+          "domain": "environment",
+          "count": 1
+        },
+        {
+          "domain": "living",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

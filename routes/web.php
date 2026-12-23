@@ -9,6 +9,7 @@ use App\Http\Controllers\GazettedParkingController;
 use App\Http\Controllers\PopulationProfileController;
 use App\Http\Controllers\PortalFormController;
 use App\Http\Controllers\SkbDashboardController;
+use App\Http\Controllers\SmartCityCatalogController;
 use App\Http\Controllers\StaffSessionController;
 use App\Http\Middleware\EnsureCctvAccess;
 use App\Http\Middleware\EnsureStaffSession;
@@ -91,6 +92,15 @@ Route::prefix('api/v1/executive-indicators')->name('executive-indicators.')
         Route::put('/{program}', [ExecutiveIndicatorController::class, 'update'])
             ->middleware('throttle:executive-indicators-write')->name('update');
     });
+
+Route::get('api/v1/smart-city/catalog', [SmartCityCatalogController::class, 'index'])
+    ->middleware('throttle:executive-indicators-read')
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+    ->name('smart-city.catalog.index');
+Route::put('api/v1/smart-city/indicators/{indicator}', [SmartCityCatalogController::class, 'update'])
+    ->whereNumber('indicator')
+    ->middleware(['auth', EnsureStaffSession::class, 'throttle:executive-indicators-write'])
+    ->name('smart-city.indicators.update');
 
 Route::get('api/v1/population-profiles', [PopulationProfileController::class, 'index'])
     ->middleware('throttle:executive-indicators-read')->name('population-profiles.index');

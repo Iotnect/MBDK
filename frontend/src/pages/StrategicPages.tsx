@@ -1,26 +1,19 @@
 import { PortalFormPanel } from '../components/PortalFormPanel';
 import { isDemoAuth } from '../auth';
 import { useState } from 'react';
-import { BadgeCheck, BrainCircuit, Download, FileClock, Filter, Network, Plus, Search, Server, Settings, ShieldCheck, Sparkles, UserCog, Users } from 'lucide-react';
+import { BrainCircuit, Download, FileClock, Filter, Network, Plus, Search, Server, Settings, ShieldCheck, UserCog, Users } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
-import { TrendChart, ZoneBarChart } from '../components/Charts';
-import { integrations, smartDomains } from '../data/mock';
+import { integrations } from '../data/mock';
 import { DemoDataNotice, HardcodedIndicator, Panel, SourceFooter, StatusBadge } from '../components/ui';
+import { SmartCityCatalog } from '../components/SmartCityCatalog';
 
 export function SmartCityPage() {
-    return <AppShell subtitle="Pemantauan pelaksanaan inisiatif pintar mengikut MS ISO 37122:2019" title="Smart City · Bandar Pintar Klang 2035"><div className="flex flex-col gap-4">
-        <DemoDataNotice pendingMessage={isDemoAuth ? undefined : 'Menunggu rekod indikator Bandar Pintar dan kemajuan inisiatif.'} />
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.1fr_1.1fr_.8fr_.8fr]">
-            <div className="panel flex items-center gap-4 p-4"><div className="flex size-20 items-center justify-center rounded-full border-[7px] border-cyan-400 text-xl font-bold text-white light:text-slate-900">75%</div><div><p className="flex items-center gap-2 text-xs font-semibold text-slate-200 light:text-slate-800"><HardcodedIndicator />Kemajuan keseluruhan</p><p className="mt-2 text-lg font-bold text-white light:text-slate-900">80<span className="text-slate-600 light:text-slate-500">/107</span></p><p className="mt-1 text-[9px] text-emerald-400 light:text-emerald-700">8 domain aktif</p></div></div>
-            <div className="panel p-4"><div className="flex items-center justify-between"><p className="text-[10px] text-slate-500 light:text-slate-600">Skor pematuhan standard</p><span className="flex items-center gap-1"><HardcodedIndicator /><BadgeCheck className="text-emerald-400 light:text-emerald-700" size={18} /></span></div><p className="mt-3 text-2xl font-bold text-emerald-400 light:text-emerald-700">78.4%</p><div className="mt-3 h-1.5 rounded-full bg-slate-800 light:bg-slate-100"><div className="h-1.5 w-[78%] rounded-full bg-emerald-400" /></div><p className="mt-2 text-[9px] text-slate-600 light:text-slate-500">Indeks MS ISO 37122:2019</p></div>
-            <div className="panel p-4"><div className="flex items-center justify-between gap-1"><p className="text-[10px] text-slate-500 light:text-slate-600">Jumlah domain</p><HardcodedIndicator /></div><p className="mt-3 text-2xl font-bold text-white light:text-slate-900">7</p><p className="mt-2 text-[9px] text-cyan-400 light:text-cyan-700">1 domain lengkap</p></div>
-            <div className="panel p-4"><div className="flex items-center justify-between gap-1"><p className="text-[10px] text-slate-500 light:text-slate-600">Sasaran</p><HardcodedIndicator /></div><p className="mt-3 text-2xl font-bold text-amber-300 light:text-amber-700">2035</p><p className="mt-2 text-[9px] text-slate-600 light:text-slate-500">27 projek aktif</p></div>
+    return <AppShell subtitle="Indikator dan inisiatif Bandar Pintar Klang" title="Smart City · Bandar Pintar Klang 2035">
+        <div className="flex flex-col gap-4">
+            <SmartCityCatalog manage />
+            {!isDemoAuth && <PortalFormPanel />}
         </div>
-        <Panel action={<StatusBadge tone="info">7 domain</StatusBadge>} eyebrow="MS ISO 37122:2019" hardcoded title="Domain Bandar Pintar"><div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-4">{smartDomains.map((domain) => <button className="rounded-lg border border-slate-700 light:border-slate-300 bg-slate-950/30 light:bg-slate-100/30 p-4 text-left hover:border-cyan-500/40" key={domain.name} type="button"><div className="flex items-center justify-between"><span className="flex items-center gap-2"><Sparkles size={15} style={{ color: domain.color }} /><HardcodedIndicator /></span><span className="text-[10px] font-semibold" style={{ color: domain.color }}>{domain.value}%</span></div><p className="mt-3 text-xs font-semibold text-slate-200 light:text-slate-800">{domain.name}</p><p className="mt-1 text-[9px] text-slate-500 light:text-slate-600">{domain.count} inisiatif</p><div className="mt-3 h-1.5 rounded-full bg-slate-800 light:bg-slate-100"><div className="h-1.5 rounded-full" style={{ backgroundColor: domain.color, width: `${domain.value}%` }} /></div></button>)}</div><SourceFooter source="Contoh inisiatif Klang 2035" updated="Data statik" /></Panel>
-        <div className="grid gap-4 xl:grid-cols-2"><Panel hardcoded title="Pecahan mengikut zon"><div className="p-2"><ZoneBarChart /></div></Panel><Panel hardcoded title="Trend trafik dan aduan"><div className="p-2"><TrendChart /></div></Panel></div>
-        <Panel action={<button className="flex items-center gap-2 rounded-lg border border-slate-700 light:border-slate-300 px-3 py-2 text-[10px] font-semibold text-slate-300 light:text-slate-700" type="button"><Download size={13} />Ringkasan eksekutif</button>} eyebrow="Inisiatif utama" hardcoded title="Pelaksanaan mengikut fasa"><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-[10px]"><thead className="border-b border-slate-700 light:border-slate-300 text-slate-500 light:text-slate-600"><tr>{['Inisiatif', 'Domain', 'Fasa', 'Pemilik', 'Kemajuan', 'Status'].map((head) => <th className="px-4 py-3" key={head}>{head}</th>)}</tr></thead><tbody className="divide-y divide-slate-700/50 light:divide-slate-300/50">{[['Pusat Kawalan Bandar Pintar', 'Government', 'Fasa 1', 'JTM', '92%', 'Dalam pelaksanaan'], ['Lampu Jalan Pintar', 'Infrastructure', 'Fasa 2', 'Kejuruteraan', '68%', 'Dalam pelaksanaan'], ['Sensor Kualiti Udara', 'Environment', 'Fasa 2', 'Persekitaran', '54%', 'Dirancang'], ['Mobiliti Hijau Klang', 'Mobility', 'Fasa 3', 'Perancang Bandar', '31%', 'Dirancang']].map((row) => <tr key={row[0]}>{row.map((cell, index) => <td className={`px-4 py-3 ${index === 0 ? 'font-semibold text-slate-200 light:text-slate-800' : 'text-slate-400 light:text-slate-600'}`} key={`${row[0]}-${index}`}>{cell}</td>)}</tr>)}</tbody></table></div></Panel>
-        {!isDemoAuth && <PortalFormPanel />}
-    </div></AppShell>;
+    </AppShell>;
 }
 
 const aiCapabilities = [

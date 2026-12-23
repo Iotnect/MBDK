@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveExecutiveIndicatorRequest;
+use App\Services\SmartCityCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -63,7 +64,7 @@ class ExecutiveIndicatorController extends Controller
             ])->all();
     }
 
-    public function update(SaveExecutiveIndicatorRequest $request, string $program): JsonResponse
+    public function update(SaveExecutiveIndicatorRequest $request, string $program, SmartCityCatalog $catalog): JsonResponse
     {
         $record = $request->validated();
         $record['source'] ??= null;
@@ -88,7 +89,12 @@ class ExecutiveIndicatorController extends Controller
         $record['updated_at'] = now();
         $values = array_diff(array_keys($record), $identity);
         $table = DB::table(self::TABLES[$program]);
-        $table->upsert([...$record, 'created_at' => $record['updated_at']], $identity, $values);
+        DB::transaction(function () use ($table, $record, $identity, $values, $program, $request, $catalog): void {
+            $table->upsert([...$record, 'created_at' => $record['updated_at']], $identity, $values);
+            if ($program === 'smart-city') {
+                $catalog->syncInitiative($request->validated());
+            }
+        });
 
         $saved = $table->useWritePdo()->where(array_intersect_key($record, array_flip($identity)))->first();
 
