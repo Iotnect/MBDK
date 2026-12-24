@@ -3,10 +3,14 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 class SkbDashboardController extends Controller
 {
@@ -27,15 +31,34 @@ class SkbDashboardController extends Controller
         if ($dataset === 'deposits') {
             $parameters['deptcode'] = '%';
         }
+
+        $logContext = ['dataset' => $dataset, ...$parameters];
         try {
             $response = Http::acceptJson()->connectTimeout(5)->timeout(25)->withoutRedirecting()
+                ->retry(2, 250, function (?Throwable $exception, PendingRequest $request): bool {
+                    if ($exception instanceof ConnectionException || ($exception instanceof RequestException && $exception->response->serverError())) {
+                        $request->timeout(4);
+
+                        return true;
+                    }
+
+                    return false;
+                }, throw: false)
                 ->get('https://skb.mpklang.gov.my/data-api/api/dataset/'.$datasetId.'/data', $parameters);
         } catch (ConnectionException) {
+            Log::warning('SKB connection failed.', $logContext);
             abort(502, 'Sambungan SKB gagal. Cuba semula.');
         }
-        abort_unless($response->successful(), 502, 'Sumber SKB belum tersedia untuk tempoh ini.');
+        if (! $response->successful()) {
+            Log::warning('SKB returned an unsuccessful response.', [...$logContext, 'status' => $response->status()]);
+            abort(502, 'Sumber SKB belum tersedia untuk tempoh ini.');
+        }
+
         $data = $response->json();
-        abort_unless(is_array($data) && array_is_list($data), 502, 'Format respons SKB tidak dikenali.');
+        if (! is_array($data) || ! array_is_list($data)) {
+            Log::warning('SKB returned an unexpected response format.', [...$logContext, 'status' => $response->status()]);
+            abort(502, 'Format respons SKB tidak dikenali.');
+        }
 
         return response()->json(['data' => $data, 'meta' => [
             'source' => 'SKB EIS', 'receivedAt' => now()->toIso8601String(),

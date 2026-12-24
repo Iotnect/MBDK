@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 class SkbIntegrationTest extends TestCase
@@ -28,6 +29,40 @@ class SkbIntegrationTest extends TestCase
         Http::assertSent(fn ($request): bool => $request['datefiscal'] === '2024-12-31' && $request['dateto'] === '2024-12-29');
     }
 
+    public function test_summary_returns_the_selected_period_after_a_temporary_provider_error(): void
+    {
+        $this->signIn();
+        Sleep::fake();
+        Http::preventStrayRequests();
+        Http::fake([
+            'skb.mpklang.gov.my/data-api/api/dataset/*' => Http::sequence()
+                ->pushStatus(502)
+                ->push([['anggaranJumlahHasil' => [['json' => [['total' => 123.45]]]]]]),
+        ]);
+
+        $this->getJson('/api/v1/skb/summary?datefiscal=2024-12-31&dateto=2024-12-29')
+            ->assertOk()
+            ->assertJsonPath('data.0.anggaranJumlahHasil.0.json.0.total', 123.45)
+            ->assertJsonPath('meta.dateto', '2024-12-29');
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_summary_recovers_from_a_temporary_connection_failure(): void
+    {
+        $this->signIn();
+        Sleep::fake();
+        Http::preventStrayRequests();
+        Http::fake([
+            'skb.mpklang.gov.my/data-api/api/dataset/*' => Http::sequence()
+                ->pushFailedConnection()
+                ->push([]),
+        ]);
+
+        $this->getJson('/api/v1/skb/summary?datefiscal=2024-12-31&dateto=2024-12-29')
+            ->assertOk()->assertJsonPath('data', []);
+    }
+
     public function test_enforcement_cannot_retrieve_financial_data(): void
     {
         $this->signIn('enforcement');
@@ -46,12 +81,24 @@ class SkbIntegrationTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_provider_failure_does_not_return_its_response_body(): void
+    public function test_persistent_provider_failure_returns_502_without_its_response_body(): void
     {
         $this->signIn();
+        Sleep::fake();
         Http::fake(['skb.mpklang.gov.my/data-api/api/dataset/*' => Http::response('private provider error', 500)]);
         $this->getJson('/api/v1/skb/tax?datefiscal=2024-12-31&dateto=2024-12-29')
             ->assertStatus(502)->assertDontSee('private provider error');
+        Http::assertSentCount(2);
+    }
+
+    public function test_provider_refusal_returns_502_after_one_request(): void
+    {
+        $this->signIn();
+        Http::fake(['skb.mpklang.gov.my/data-api/api/dataset/*' => Http::response(status: 403)]);
+
+        $this->getJson('/api/v1/skb/summary?datefiscal=2024-12-31&dateto=2024-12-29')
+            ->assertStatus(502);
+
         Http::assertSentCount(1);
     }
 

@@ -8,6 +8,21 @@ async function session(page: Page, permissions = ['view-eis', 'view-skb', 'write
     await page.route('**/api/v1/finance/entries**', (route) => route.fulfill({ json: { data: [entry], recent: [entry] } }));
 }
 
+test('dashboard finance summary fills its row and explains missing records', async ({ page }) => {
+    await session(page);
+    await page.route('**/api/v1/finance/entries**', (route) => route.fulfill({ json: { data: [], recent: [] } }));
+    await page.route('**/api/v1/skb/**', (route) => route.fulfill({ status: 503, json: { message: 'SKB disabled' } }));
+
+    await page.goto('/dashboard');
+    const card = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Hasil & Belanja', exact: true }) });
+    await expect(card.getByRole('status')).toContainText('SKB belum tersedia. Tiada rekod kewangan manual setakat');
+    await expect(card.getByText('Tidak tersedia', { exact: true })).toHaveCount(0);
+    await expect(card.getByRole('link', { name: 'Buka butiran kewangan' })).toHaveAttribute('href', '/executive?tab=finance');
+    await expect.poll(() => card.evaluate((element) => (
+        Math.abs(element.offsetWidth - (element.parentElement?.clientWidth ?? 0))
+    ))).toBeLessThan(2);
+});
+
 test('SKB report refreshes automatically and source failure uses explicitly labelled manual fallback', async ({ page }) => {
     await page.clock.install();
     await session(page);

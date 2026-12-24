@@ -168,6 +168,8 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
     }
     const remaining = report?.expenditureEstimate != null && report.expenditureActual != null ? report.expenditureEstimate - report.expenditureActual : null;
     if (compact) {
+        const usesManualFallback = report?.notices.some((notice) => notice.startsWith('SKB tidak tersedia.'));
+        const hasNoManualRecords = report?.source !== 'SKB EIS' && recent.length === 0;
         const metrics = report ? [
             ['Anggaran hasil tahunan', report.revenueEstimate],
             ['Hasil sebenar', report.revenueActual],
@@ -179,7 +181,11 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
             <div className="space-y-3 p-4 text-slate-200 light:text-slate-800" aria-busy={busy}>
                 {error && <p role="alert" className="text-xs leading-5 text-red-300 light:text-red-700">{error}</p>}
                 {busy && !report && <p role="status" className="text-sm">Memuatkan laporan kewangan…</p>}
-                {report && <>
+                {report && (hasNoManualRecords ? (
+                    <p className="text-xs leading-5 text-amber-300 light:text-amber-800" role="status">
+                        {usesManualFallback && 'SKB belum tersedia. '}Tiada rekod kewangan manual setakat {report.cutoff}.
+                    </p>
+                ) : <>
                     <p className="text-xs leading-5 text-slate-400 light:text-slate-600">{report.source} · Data sehingga {report.cutoff}</p>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
                         {metrics.map(([label, value]) => <div className="min-w-0" key={label}>
@@ -190,8 +196,8 @@ export function SkbPanel({ compact = false }: { compact?: boolean }) {
                     <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-slate-700/50 light:border-slate-300 pt-3 text-xs">
                         <span>Kutipan kompaun</span><strong className="tabular-nums" title={money(report.compound)}>{cardMoney(report.compound)}</strong>
                     </div>
-                    {(report.notices.some((notice) => notice.startsWith('SKB tidak tersedia.')) || metrics.some(([, value]) => value === null) || report.compound === null) && <p className="text-xs leading-5 text-amber-300 light:text-amber-800" role="status">{report.notices.some((notice) => notice.startsWith('SKB tidak tersedia.')) ? 'Data SKB belum tersedia; rekod manual dipaparkan.' : 'Sebahagian data kewangan belum tersedia.'}</p>}
-                </>}
+                    {(usesManualFallback || metrics.some(([, value]) => value === null) || report.compound === null) && <p className="text-xs leading-5 text-amber-300 light:text-amber-800" role="status">{usesManualFallback ? 'Data SKB belum tersedia; rekod manual dipaparkan.' : 'Sebahagian data kewangan belum tersedia.'}</p>}
+                </>)}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/50 light:border-slate-300 pt-3">
                     <Link className="inline-flex min-h-11 items-center rounded-sm text-xs font-semibold text-cyan-400 light:text-cyan-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-cyan-400" to="/executive?tab=finance">Buka butiran kewangan</Link>
                     <button type="button" className={`${control} text-xs`} disabled={busy} onClick={() => setRevision((value) => value + 1)}>{busy ? 'Mengemas kini…' : 'Kemas kini'}</button>
