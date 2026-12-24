@@ -96,7 +96,7 @@ test('empty search results offer recovery and all controls work with a keyboard'
 });
 
 test('Hebahan categories remain usable at narrow and wide viewport sizes', async ({ page }, testInfo) => {
-    for (const width of testInfo.project.name.startsWith('mobile') ? [320, 393, 768] : [1280, 1536]) {
+    for (const width of testInfo.project.name.startsWith('mobile') ? [320, 360, 380, 393, 768] : [1280, 1536]) {
         await page.setViewportSize({ width, height: 900 });
         const directory = page.getByRole('region', { name: 'Hebahan', exact: true });
         await expect(directory.getByRole('searchbox')).toBeVisible();
@@ -104,6 +104,7 @@ test('Hebahan categories remain usable at narrow and wide viewport sizes', async
             await expect(button).toBeVisible();
             const bounds = await button.boundingBox();
             expect(bounds!.height).toBeGreaterThanOrEqual(44);
+            expect(await button.locator('span').first().evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }

@@ -24,6 +24,15 @@
     --color-civic-700: #7b1123;
     --color-civic-600: #9d1d33;
     --color-gold-500: #d9a72e;
+    --color-royal-950: #35060f;
+    --color-royal-900: #4b0a17;
+    --color-royal-800: #640d1f;
+    --color-diraja-300: #ffd976;
+    --color-diraja-400: #f9c23c;
+    --color-river-900: #0a3c42;
+    --color-river-800: #0d4d54;
+    --color-river-700: #11656d;
+    --color-river-500: #2a9aa0;
     --color-signal-500: #28d7a1;
     --color-cyan-500: #27b8ff;
 }
@@ -89,6 +98,34 @@ select:focus-visible {
 .public-surface {
     background-color: #fbfaf6;
     color: #172033;
+}
+
+.public-portal :is(a, button, input, select):focus-visible {
+    outline-color: var(--portal-focus, var(--color-civic-700));
+}
+
+.portal-on-dark {
+    --portal-focus: var(--color-diraja-400);
+}
+
+.portal-on-light {
+    --portal-focus: var(--color-civic-700);
+}
+
+/* The map link touches the clipped hero edges, so its outline has to sit inside them. */
+.public-portal .portal-hero-map > a:focus-visible {
+    outline-width: 3px;
+    outline-offset: -8px;
+}
+
+.portal-hero {
+    background: linear-gradient(105deg, var(--color-royal-800), var(--color-royal-900) 48%, var(--color-royal-950));
+}
+
+@media (min-width: 64rem) {
+    .portal-hero-map svg {
+        mask-image: linear-gradient(to right, transparent, #000 12%);
+    }
 }
 
 .klang-preview-route-glow {

@@ -59,14 +59,24 @@ export function PublicPopulationCards() {
         return () => controller.abort();
     }, []);
 
-    return <section aria-label="Statistik penduduk" className="mt-8">
-        {error ? <p className="text-sm text-red-700" role="alert">{error}</p> : cards.length === 0 ? <p className="text-sm text-slate-500" role="status">Memuatkan statistik penduduk…</p> :
-            <div className="grid gap-3 sm:grid-cols-3">
-                {cards.map(({ label, value, year, scope }) => <article className="rounded-xl border border-amber-200 bg-white p-4 shadow-sm" key={label}>
-                    <h2 className="text-xs font-semibold text-slate-600">{label}</h2>
-                    <p className="mt-2 text-xl font-bold tabular-nums text-slate-900 xl:text-2xl">{value === null ? 'Belum ada data' : format.format(value)}</p>
-                    <p className="mt-2 text-[11px] text-slate-500">{scope}{year !== null ? ` · ${year}` : ''}</p>
-                </article>)}
+    const [total, women, men] = cards;
+    const separateDatasets = cards.length > 0 && [women, men].some((card) => card.value !== null && (card.scope !== total.scope || card.year !== total.year));
+    const renderCard = ({ label, value, year, scope }: PopulationCard) => <article className="min-w-0" key={label}>
+        <h2 className="text-sm font-semibold text-royal-900">{label}</h2>
+        <p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight sm:text-3xl lg:text-4xl">{value === null ? 'Belum ada data' : format.format(value)}</p>
+        <p className="mt-1 text-xs text-royal-900">{scope}{year !== null ? ` · ${year}` : ''}</p>
+    </article>;
+
+    return <section aria-label="Statistik penduduk" className="bg-diraja-400 text-royal-950">
+        <div className="mx-auto flex min-h-32 max-w-7xl flex-col justify-center px-5 py-6">
+        {error ? <p className="text-sm font-semibold text-royal-900" role="alert">{error}</p> : cards.length === 0 ? <p className="text-sm text-royal-900" role="status">Memuatkan statistik penduduk…</p> :
+            <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                {renderCard(total)}
+                <div className="rounded-xl bg-white/45 px-4 py-3 md:px-6">
+                    <div className="grid grid-cols-2 gap-5">{[women, men].map(renderCard)}</div>
+                    {separateDatasets && <p className="mt-2 text-xs text-royal-900">Pecahan jantina daripada set data berasingan, bukan pecahan jumlah penduduk {total.scope} {total.year}.</p>}
+                </div>
             </div>}
+        </div>
     </section>;
 }

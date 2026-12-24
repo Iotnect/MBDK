@@ -17,6 +17,29 @@ test('public portal presents the URS civic landing content', async ({ page }, te
     await expect(page.getByRole('button', { name: /Aduan Awam/ })).toHaveCount(0);
     await expect(page.locator('body')).not.toHaveCSS('overflow-x', 'scroll');
 
+    const mapLink = page.getByRole('link', { name: 'Peta Interaktif Klang' });
+    await page.getByRole('link', { name: /Pemantauan Awam/ }).focus();
+    await page.keyboard.press('Tab');
+    await expect(mapLink).toBeFocused();
+    await expect(mapLink).toHaveCSS('outline-color', 'rgb(249, 194, 60)');
+    await expect(mapLink).toHaveCSS('outline-offset', '-8px');
+    await page.screenshot({ path: testInfo.outputPath('map-focus.png') });
+    const services = await page.locator('#services').boundingBox();
+    const smartCity = await page.locator('#bandar-pintar').boundingBox();
+    expect(services!.y).toBeLessThan(smartCity!.y);
+    for (const width of testInfo.project.name.startsWith('mobile') ? [320, 390, 768] : [1024, 1440, 2560]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        const map = (await page.getByRole('img', { name: /laluan utama Klang/ }).boundingBox())!;
+        for (const label of ['Lebuhraya Persekutuan', 'Jambatan Kota', 'Pusat Bandar Klang', 'Sungai Klang']) {
+            const bounds = (await page.getByText(label, { exact: true }).boundingBox())!;
+            expect(bounds.x).toBeGreaterThanOrEqual(map.x);
+            expect(bounds.x + bounds.width).toBeLessThanOrEqual(map.x + map.width);
+            expect(bounds.y).toBeGreaterThanOrEqual(map.y);
+            expect(bounds.y + bounds.height).toBeLessThanOrEqual(map.y + map.height);
+        }
+    }
+
     await page.screenshot({ fullPage: true, path: testInfo.outputPath('public-portal.png') });
 });
 

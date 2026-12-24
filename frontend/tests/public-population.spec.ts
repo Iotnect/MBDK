@@ -15,6 +15,7 @@ test('home page shows sourced population cards below the public action links', a
     await expect(stats.locator('article').filter({ has: page.getByRole('heading', { name: 'Jumlah penduduk' }) })).toContainText('1,174,900Daerah Klang · 2024');
     await expect(stats.locator('article').filter({ has: page.getByRole('heading', { name: 'Perempuan' }) })).toContainText('477,969Kawasan pentadbiran MBDK · 2020');
     await expect(stats.locator('article').filter({ has: page.getByRole('heading', { name: 'Lelaki' }) })).toContainText('543,331Kawasan pentadbiran MBDK · 2020');
+    await expect(stats).toContainText('Pecahan jantina daripada set data berasingan, bukan pecahan jumlah penduduk Daerah Klang 2024.');
     const actions = await page.getByRole('link', { name: 'Pemantauan Awam' }).boundingBox();
     const cards = await stats.boundingBox();
     expect(cards!.y).toBeGreaterThan(actions!.y + actions!.height);
@@ -33,4 +34,5 @@ test('home page uses keyed-in gender counts for the latest district year', async
     const stats = page.getByRole('region', { name: 'Statistik penduduk' });
     await expect(stats.locator('article').filter({ has: page.getByRole('heading', { name: 'Perempuan' }) })).toContainText('550,000Daerah Klang · 2024');
     await expect(stats.locator('article').filter({ has: page.getByRole('heading', { name: 'Lelaki' }) })).toContainText('624,900Daerah Klang · 2024');
+    await expect(stats).not.toContainText('set data berasingan');
 });
