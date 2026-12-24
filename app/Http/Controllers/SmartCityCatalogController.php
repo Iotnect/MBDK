@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ConfirmSmartCityIndicatorsRequest;
 use App\Http\Requests\SaveSmartCityIndicatorRequest;
 use App\Services\SmartCityCatalog;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,14 @@ class SmartCityCatalogController extends Controller
         abort_unless(DB::table('smart_city_indicator_catalog')->where('code', $indicator)->exists(), 404);
 
         return response()->json(['data' => $catalog->saveIndicator($indicator, $request->validated())])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function confirm(ConfirmSmartCityIndicatorsRequest $request, SmartCityCatalog $catalog): JsonResponse
+    {
+        $validated = $request->validated();
+
+        return response()->json(['data' => $catalog->confirmIndicators($validated['codes'], $validated['confirmed'])])
             ->header('Cache-Control', 'private, no-store');
     }
 }

@@ -150,7 +150,7 @@ test('staff see operational cards and pending feeds on their respective pages', 
     } } }));
     await page.goto('/smart-city');
     await expect(page.getByText('Kemajuan keseluruhan', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Domain Bandar Pintar', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bandar Pintar Klang', exact: true })).toBeVisible();
     const lastIndicatorPanel = page.getByText(/^Sumber: BANDAR PINTAR.xlsx/);
     const portalPanel = page.getByRole('heading', { name: 'Program pelaksanaan Smart City', exact: true });
     await expect(lastIndicatorPanel).toBeVisible();

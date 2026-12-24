@@ -1,38 +1,25 @@
-import { useEffect, useId, useState } from 'react';
-import { ChevronDown, ExternalLink, Layers3, Search } from 'lucide-react';
-import { readIndicatorReport, type IndicatorRecord, type SmartCityInitiative } from '../services/executiveIndicators';
-import { readSmartCityCatalog, safeSmartCityUrl, type CatalogIndicator, type CatalogInitiative, type SmartCityCatalogReport, type SmartCityLink } from '../services/smartCityCatalog';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { Download, LayoutGrid, Search } from 'lucide-react';
+import { fallbackDomainIcon, smartCityDomains } from '../data/smartCityDomains';
+import { readIndicatorReport, type SmartCityInitiative } from '../services/executiveIndicators';
+import { confirmSmartCityIndicators, readSmartCityCatalog, reviewIssues, reviewSheetCsv, type CatalogIndicator, type CatalogInitiative, type SmartCityCatalogReport } from '../services/smartCityCatalog';
 import { ExecutiveIndicatorForm } from './ExecutiveIndicatorForm';
+import { collectLinks, control, frame, IndicatorItem, InitiativeItem, LinkItem, muted } from './SmartCityCatalogItems';
 import { SmartCityIndicatorEditor } from './SmartCityIndicatorEditor';
 
 const currentYear = Number(new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date()));
-const pageSize = 10;
-const frame = 'rounded-xl border border-slate-700 bg-ink-850 light:border-slate-200 light:bg-white';
-const control = 'rounded-lg border border-slate-600 bg-ink-950 px-3 py-2 text-sm text-white light:border-slate-300 light:bg-white light:text-slate-900';
-const muted = 'text-slate-400 light:text-slate-600';
+const listStep = 20;
 
-function ReferenceLinks({ links }: { links: SmartCityLink[] }) {
-    return <ul className="grid gap-2">{links.filter((link) => safeSmartCityUrl(link.url)).map((link, index) => <li key={`${link.url}-${index}`}>
-        <a className="inline-flex max-w-full items-start gap-2 break-all text-sm font-semibold text-cyan-300 underline decoration-cyan-500/40 underline-offset-4 light:text-civic-700" href={link.url} rel="noopener noreferrer" target="_blank">
-            <ExternalLink aria-hidden size={15} className="mt-0.5 shrink-0" /><span>{link.label}<span className="sr-only"> (tab baharu)</span></span>
-        </a>
-    </li>)}</ul>;
-}
+type View = 'indicators' | 'initiatives' | 'links';
+type Review = 'all' | 'pending' | 'decision' | 'confirmed';
 
-function InitiativeItem({ initiative, catalog, onRecord }: {
-    initiative: CatalogInitiative; catalog: SmartCityCatalogReport['data']; onRecord?: (initiative: CatalogInitiative) => void;
-}) {
-    const links = catalog.indicators.flatMap((indicator) => indicator.links.filter((link) => link.initiative_code === initiative.code));
-    const uniqueLinks = links.filter((link, index) => links.findIndex((other) => other.url === link.url) === index);
-    return <li className="grid min-w-0 gap-3 border-b border-slate-700/70 py-4 last:border-0 light:border-slate-200 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="grid min-w-0 gap-2">
-            <p className="text-sm font-semibold leading-6"><span className={`mr-2 font-mono text-xs ${muted}`}>{initiative.source_code}</span>{initiative.name}</p>
-            <p className={`text-xs leading-5 ${muted}`}>{catalog.domains[initiative.domain]} · {initiative.status ? catalog.statuses[initiative.status] ?? initiative.status : 'Status belum direkodkan'}{initiative.agency ? ` · ${initiative.agency}` : ''}</p>
-            {initiative.indicator_codes.length > 0 && <p className={`text-xs ${muted}`}>Indikator berkaitan: {initiative.indicator_codes.join(', ')}</p>}
-            {uniqueLinks.length > 0 && <ReferenceLinks links={uniqueLinks} />}
-        </div>
-        {onRecord && <button className={`${control} h-fit text-xs`} onClick={() => onRecord(initiative)} type="button" aria-label={`Kemaskini status ${initiative.source_code}`}>Kemaskini status</button>}
-    </li>;
+const viewLabels: Record<View, string> = { indicators: 'Indikator', initiatives: 'Inisiatif', links: 'Pautan' };
+const reviewLabels: Record<Review, string> = { all: 'Semua status', pending: 'Menunggu JPB', decision: 'Perlu keputusan', confirmed: 'Disahkan JPB' };
+
+function matches(text: string, words: string[]): boolean {
+    const value = text.toLowerCase();
+    return words.every((word) => value.includes(word));
 }
 
 export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
@@ -43,16 +30,31 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
     const [permissionError, setPermissionError] = useState('');
     const [canWrite, setCanWrite] = useState(false);
     const [annualRecords, setAnnualRecords] = useState<SmartCityInitiative[]>([]);
-    const [domain, setDomain] = useState('all');
-    const [listOpen, setListOpen] = useState(manage);
-    const [view, setView] = useState<'indicators' | 'initiatives'>('indicators');
+    const [view, setView] = useState<View>('indicators');
+    const [review, setReview] = useState<Review>('all');
     const [query, setQuery] = useState('');
-    const [page, setPage] = useState(1);
-    const [expanded, setExpanded] = useState<number | null>(null);
-    const [editing, setEditing] = useState<CatalogIndicator | null>(null);
+    const [limit, setLimit] = useState(listStep);
+    const [editing, setEditing] = useState<number | null>(null);
     const [recording, setRecording] = useState<SmartCityInitiative | null>(null);
+    const [confirming, setConfirming] = useState(false);
     const [message, setMessage] = useState('');
+    const [actionError, setActionError] = useState('');
     const id = useId();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const navigationType = useNavigationType();
+    const panel = useRef<HTMLDivElement>(null);
+    const domainList = useRef<HTMLDivElement>(null);
+
+    const parameters = new URLSearchParams(location.search);
+    const requestedDomain = parameters.get('domain');
+    const selected = requestedDomain && (requestedDomain === 'all' || !report || requestedDomain in report.data.domains) ? requestedDomain : manage ? 'all' : null;
+    const expanded = Number(parameters.get('indikator')) || null;
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const searching = words.length > 0;
+    const selection = `${selected}:${expanded ?? ''}`;
+    const previousSelection = useRef(selection);
+    const revealTarget = useRef<string | null>(requestedDomain ? selection : null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -74,122 +76,200 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
         return () => controller.abort();
     }, [year, attempt, manage]);
 
-    function chooseDomain(value: string) { setDomain(value); setListOpen(true); setPage(1); setExpanded(null); setEditing(null); setRecording(null); setMessage(''); }
+    // Back and Forward restore a selection from the address, so show its list the same way a click does.
+    useEffect(() => {
+        if (previousSelection.current === selection) { return; }
+        previousSelection.current = selection;
+        if (navigationType !== 'POP') { return; }
+        setQuery(''); setView('indicators'); setReview('all'); setEditing(null); setRecording(null);
+        revealTarget.current = selected ? selection : null;
+    }, [selection, selected, navigationType]);
 
-    function toggleDomain(value: string) {
-        if (listOpen && domain === value) {
-            setListOpen(false); setExpanded(null); setEditing(null); setRecording(null); setMessage('');
-            return;
-        }
-        chooseDomain(value);
+    // The chosen list renders below the domain cards, so move the reader to it once it is on the page.
+    useEffect(() => {
+        if (!report || searching || revealTarget.current !== selection) { return; }
+        const element = expanded ? document.getElementById(`${id}-indicator-${expanded}`) : panel.current;
+        if (!element) { return; }
+        revealTarget.current = null;
+        // On Back, the browser moves focus to the address fragment after popstate; wait for it to finish.
+        requestAnimationFrame(() => {
+            element.scrollIntoView({ block: 'start' });
+            element.querySelector<HTMLElement>(expanded ? 'button' : 'h3')?.focus({ preventScroll: true });
+        });
+    });
+
+    function show(domain: string | null, indicator: number | null, replace = false) {
+        const next = new URLSearchParams(location.search);
+        if (domain) { next.set('domain', domain); } else { next.delete('domain'); }
+        if (indicator) { next.set('indikator', String(indicator)); } else { next.delete('indikator'); }
+        const search = next.toString();
+        navigate({ search: search ? `?${search}` : '', hash: location.hash }, { replace, preventScrollReset: true });
     }
 
-    function savedIndicator(indicator: CatalogIndicator) {
+    function clearMessages() { setMessage(''); setActionError(''); }
+
+    function chooseDomain(domain: string) {
+        setQuery(''); setView('indicators'); setLimit(listStep); setEditing(null); setRecording(null); clearMessages();
+        revealTarget.current = `${domain}:`;
+        show(domain, null);
+    }
+
+    function openIndicator(indicator: CatalogIndicator) {
+        const domain = indicator.domain ?? 'all';
+        setQuery(''); setView('indicators'); setReview('all'); setEditing(null); setRecording(null); clearMessages();
+        revealTarget.current = `${domain}:${indicator.code}`;
+        show(domain, indicator.code);
+    }
+
+    function toggleIndicator(code: number) {
+        setEditing(null);
+        show(selected ?? 'all', expanded === code ? null : code, true);
+    }
+
+    function replaceIndicators(updated: CatalogIndicator[]) {
+        const byCode = new Map(updated.map((indicator) => [indicator.code, indicator]));
         setReport((current) => current && ({ ...current, data: { ...current.data,
-            indicators: current.data.indicators.map((item) => item.code === indicator.code ? indicator : item),
-            initiatives: current.data.initiatives.map((item) => ({ ...item, indicator_codes: [
-                ...item.indicator_codes.filter((code) => code !== indicator.code),
-                ...(indicator.initiative_codes.includes(item.code) ? [indicator.code] : []),
-            ].sort((a, b) => a - b) })),
+            indicators: current.data.indicators.map((indicator) => byCode.get(indicator.code) ?? indicator),
         } }));
-        setEditing(null); setMessage(`Pemetaan indikator ${indicator.code} berjaya disimpan.`);
+    }
+
+    async function confirmIndicators(codes: number[], confirmed: boolean) {
+        if (confirming) { return; }
+        setConfirming(true); clearMessages();
+        try {
+            const updated = await confirmSmartCityIndicators(codes, confirmed);
+            replaceIndicators(updated);
+            setMessage(confirmed ? `${updated.length} indikator ditandakan disahkan JPB.` : 'Pengesahan JPB dibatalkan.');
+        } catch (cause) { setActionError(cause instanceof Error ? cause.message : 'Pengesahan gagal disimpan.'); }
+        finally { setConfirming(false); }
     }
 
     function recordStatus(initiative: CatalogInitiative) {
-        setEditing(null); setMessage('');
+        setEditing(null); clearMessages();
         const annual = annualRecords.find((record) => record.code === initiative.code);
-        setRecording({ ...initiative, id: annual?.id ?? 0, year, status: initiative.status ?? '', source: annual?.source ?? null });
+        const indicatorCodes = (catalog?.indicators ?? []).filter((indicator) => indicator.initiative_codes.includes(initiative.code)).map((indicator) => indicator.code);
+        setRecording({ ...initiative, indicator_codes: indicatorCodes, id: annual?.id ?? 0, year, status: initiative.status ?? '', source: annual?.source ?? null });
     }
 
-    const heading = <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-300 light:text-civic-700"><Layers3 aria-hidden size={16} />Bandar Pintar Klang</p><h2 className="mt-2 text-2xl font-bold" id={`${id}-title`}>Domain Bandar Pintar</h2><p className={`mt-2 max-w-2xl text-sm leading-6 ${muted}`}>Terokai indikator, inisiatif berkaitan dan pautan perkhidmatan mengikut tujuh domain.</p></div>
-        <label className={`grid gap-1 text-xs ${muted}`}>Tahun status pelaksanaan<select className={control} value={year} onChange={(event) => { setYear(Number(event.target.value)); setRecording(null); setMessage(''); }}>
-            {Array.from({ length: currentYear - 1999 }, (_, index) => currentYear - index).map((value) => <option key={value}>{value}</option>)}
-        </select></label>
-    </div>;
+    const catalog = report?.data;
+    const initiatives = useMemo(() => new Map((catalog?.initiatives ?? []).map((initiative) => [initiative.code, initiative])), [catalog]);
 
-    if (error || !report) {
-        return <section aria-labelledby={`${id}-title`} className="grid gap-5 text-slate-100 light:text-slate-900" data-theme={manage ? undefined : 'light'}>
-            {heading}{error ? <div className={`${frame} flex flex-wrap items-center gap-3 p-4`}><p role="alert">{error}</p><button className={control} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula katalog</button></div> : <p className={`text-sm ${muted}`} role="status">Memuatkan domain dan indikator…</p>}
+    const statusYears = report?.meta.status_years ?? [];
+    const heading = <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h2 className={manage ? 'text-2xl font-bold' : 'text-3xl font-extrabold tracking-tight'} id={`${id}-title`}>Bandar Pintar Klang</h2>
+            <p className={`mt-2 max-w-2xl text-sm leading-6 ${muted}`}>Pilih satu domain untuk melihat perkara yang diukur, inisiatif yang menyokongnya dan pautan perkhidmatan berkaitan.</p>
+        </div>
+        {(manage || statusYears.length > 0) && <label className={`grid gap-1 text-xs ${muted}`}>Tahun status pelaksanaan<select className={control} onChange={(event) => { setYear(Number(event.target.value)); setRecording(null); clearMessages(); }} value={year}>
+            {(manage ? Array.from({ length: currentYear - 1999 }, (_, index) => currentYear - index) : [...new Set([currentYear, ...statusYears])]).map((value) => <option key={value}>{value}</option>)}
+        </select></label>}
+    </div>;
+    const theme = manage ? undefined : 'light';
+
+    if (error || !report || !catalog) {
+        return <section aria-labelledby={`${id}-title`} className="grid gap-5 text-slate-100 light:text-slate-900" data-theme={theme}>
+            {heading}{error ? <div className={`${frame} flex flex-wrap items-center gap-3 p-4`}><p role="alert">{error}</p><button className={control} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula</button></div> : <p className={`text-sm ${muted}`} role="status">Memuatkan domain dan indikator…</p>}
         </section>;
     }
 
-    const { data: catalog } = report;
-    const unmapped = catalog.indicators.filter((indicator) => !indicator.domain).length;
-    const pending = catalog.indicators.filter((indicator) => !indicator.domain_confirmed).length;
-    const search = query.trim().toLowerCase();
-    const filteredIndicators = catalog.indicators.filter((indicator) =>
-        (domain === 'all' || (domain === 'unmapped' ? !indicator.domain : indicator.domain === domain)) &&
-        `${indicator.code} ${indicator.name} ${indicator.initiative_codes.join(' ')} ${catalog.initiatives.filter((item) => indicator.initiative_codes.includes(item.code)).map((item) => item.name).join(' ')}`.toLowerCase().includes(search));
-    const filteredInitiatives = catalog.initiatives.filter((initiative) =>
-        (domain === 'all' || initiative.domain === domain) && `${initiative.code} ${initiative.name}`.toLowerCase().includes(search));
-    const total = view === 'indicators' ? filteredIndicators.length : filteredInitiatives.length;
-    const pages = Math.max(1, Math.ceil(total / pageSize));
-    const activePage = Math.min(page, pages);
-    const offset = (activePage - 1) * pageSize;
-    const formCatalog = { domains: catalog.domains, statuses: catalog.statuses, indicators: Object.fromEntries(catalog.indicators.map((indicator) => [String(indicator.code), indicator.name])) };
+    const issueCount = (indicator: CatalogIndicator) => indicator.domain_confirmed ? 0 : reviewIssues(indicator, initiatives).length;
+    const confirmedCount = catalog.indicators.filter((indicator) => indicator.domain_confirmed).length;
+    const decisionCount = catalog.indicators.filter((indicator) => issueCount(indicator) > 0).length;
+    const inScope = (domain: string | null) => searching || selected === 'all' || domain === selected;
 
-    return <section aria-labelledby={`${id}-title`} className="grid min-w-0 gap-5 text-slate-100 light:text-slate-900" data-theme={manage ? undefined : 'light'}>
+    const shownIndicators = catalog.indicators.filter((indicator) => inScope(indicator.domain)
+        && (!manage || review === 'all' || (review === 'confirmed' ? indicator.domain_confirmed : review === 'pending' ? !indicator.domain_confirmed : issueCount(indicator) > 0))
+        && matches([indicator.code, indicator.name, indicator.summary, indicator.domain && catalog.domains[indicator.domain],
+            ...indicator.initiative_codes.map((code) => `${code} ${initiatives.get(code)?.name ?? ''}`), ...indicator.links.map((link) => link.label)].join(' '), words));
+    const shownInitiatives = catalog.initiatives.filter((initiative) => inScope(initiative.domain)
+        && matches(`${initiative.code} ${initiative.source_code} ${initiative.name} ${initiative.agency ?? ''}`, words));
+    const shownLinks = collectLinks(catalog.indicators.filter((indicator) => inScope(indicator.domain)), initiatives)
+        .filter(({ link, initiatives: owners, indicators }) => matches([link.label, link.url, ...owners.map((owner) => owner.name), ...indicators.map((indicator) => `${indicator.name} ${indicator.summary ?? ''}`)].join(' '), words));
+    const totals: Record<View, number> = { indicators: shownIndicators.length, initiatives: shownInitiatives.length, links: shownLinks.length };
+    const activeView = totals[view] > 0 ? view : (Object.keys(totals) as View[]).find((key) => searching && totals[key] > 0) ?? view;
+    const wide = searching || selected === 'all';
+    const expandedPosition = shownIndicators.findIndex((indicator) => indicator.code === expanded) + 1;
+    const visible = wide ? Math.max(limit, activeView === 'indicators' ? expandedPosition : 0) : totals[activeView];
+    const ready = shownIndicators.filter((indicator) => !indicator.domain_confirmed && issueCount(indicator) === 0);
+    const formCatalog = { domains: catalog.domains, statuses: catalog.statuses, indicators: Object.fromEntries(catalog.indicators.map((indicator) => [String(indicator.code), indicator.name])) };
+    const title = searching ? `Hasil carian “${query.trim()}”` : selected === 'all' ? 'Semua domain' : catalog.domains[selected ?? ''];
+    const cards = [
+        ...Object.entries(catalog.domains).map(([code, label]) => ({
+            code, label, icon: smartCityDomains[code]?.icon ?? fallbackDomainIcon, summary: smartCityDomains[code]?.summary ?? '', tone: smartCityDomains[code]?.publicTone ?? 'bg-slate-700',
+            count: `${catalog.indicators.filter((indicator) => indicator.domain === code).length} indikator · ${catalog.initiatives.filter((initiative) => initiative.domain === code).length} inisiatif`,
+        })),
+        { code: 'all', label: 'Semua domain', icon: LayoutGrid, tone: 'bg-slate-700', summary: 'Senarai penuh ketujuh-tujuh domain', count: `${catalog.indicators.length} indikator · ${catalog.initiatives.length} inisiatif` },
+    ];
+
+    function downloadReviewSheet() {
+        if (!catalog) { return; }
+        const url = URL.createObjectURL(new Blob([reviewSheetCsv(catalog)], { type: 'text/csv;charset=utf-8' }));
+        const anchor = document.createElement('a');
+        anchor.href = url; anchor.download = 'semakan-jpb-bandar-pintar.csv'; anchor.click();
+        URL.revokeObjectURL(url);
+    }
+
+    return <section aria-labelledby={`${id}-title`} className="grid min-w-0 gap-5 text-slate-100 light:text-slate-900" data-theme={theme}>
         {heading}
-        <p className={`text-sm ${muted}`}><strong className="text-slate-100 light:text-slate-900">{Object.keys(catalog.domains).length}</strong> domain <span className="mx-2">/</span><strong className="text-slate-100 light:text-slate-900">{catalog.indicators.length}</strong> indikator <span className="mx-2">/</span><strong className="text-slate-100 light:text-slate-900">{catalog.initiatives.length}</strong> inisiatif</p>
-        {!report.meta.live && <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300 light:text-amber-900" role="status">Salinan rujukan Excel. Sambungan data langsung tidak tersedia; status tahunan dan kemas kini terkini tidak dipaparkan.</p>}
-        {pending > 0 && <p className={`rounded-lg border border-slate-700 p-3 text-sm leading-6 light:border-slate-200 ${muted}`}><strong>{pending} pemetaan domain belum disahkan JPB.</strong> {unmapped > 0 ? `${unmapped} indikator belum dipetakan. ` : 'Semua indikator telah dipetakan. '}Domain inisiatif kekal mengikut senarai sumber.</p>}
-        <div aria-label="Pilihan tujuh domain" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {Object.entries(catalog.domains).map(([code, label]) => {
-                const indicatorCount = catalog.indicators.filter((indicator) => indicator.domain === code).length;
-                const initiativeCount = catalog.initiatives.filter((initiative) => initiative.domain === code).length;
-                const open = listOpen && domain === code;
-                return <button aria-label={`Pilih domain ${label}`} aria-expanded={open} aria-controls={`${id}-domain-content`} className={`${frame} grid min-h-28 gap-3 p-4 text-left transition-colors hover:border-cyan-500 light:hover:border-civic-700 ${open ? 'ring-2 ring-cyan-500 light:ring-civic-700' : ''}`} key={code} onClick={() => toggleDomain(code)} type="button">
-                    <span className="flex items-start justify-between gap-3"><span className="text-sm font-bold">{label}</span><ChevronDown aria-hidden className={`mt-0.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''} ${muted}`} size={18} /></span><span className={`text-xs ${muted}`}>{indicatorCount} indikator · {initiativeCount} inisiatif</span>
+        {manage && !report.meta.live && <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300 light:text-amber-900" role="status">Data langsung tidak tersedia. Ini salinan rujukan; suntingan dan status tahunan dimatikan.</p>}
+        {manage && permissionError && <p className="text-sm text-amber-300 light:text-amber-800" role="status">{permissionError} Katalog dipaparkan dalam mod bacaan.</p>}
+        {manage && <div className={`${frame} grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center`}>
+            <div className="grid gap-2">
+                <h3 className="text-sm font-bold">Semakan JPB: {confirmedCount} daripada {catalog.indicators.length} indikator disahkan</h3>
+                <div aria-hidden className="h-2 overflow-hidden rounded-full bg-slate-800 light:bg-slate-200"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${confirmedCount / catalog.indicators.length * 100}%` }} /></div>
+                <p className={`text-sm leading-6 ${muted}`}>{decisionCount} perlu keputusan kerana data Excel tidak konsisten. {catalog.indicators.length - confirmedCount - decisionCount} lagi sedia untuk disahkan.</p>
+            </div>
+            <button className={`${control} flex w-fit items-center gap-2`} onClick={downloadReviewSheet} type="button"><Download aria-hidden size={15} />Muat turun borang semakan</button>
+        </div>}
+        <label className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-600 px-4 py-3 focus-within:outline-2 focus-within:outline-cyan-400 light:border-slate-300 light:bg-white light:focus-within:outline-civic-700">
+            <Search aria-hidden className={`shrink-0 ${muted}`} size={18} /><span className="sr-only">Cari dalam semua domain</span>
+            <input className="w-full min-w-0 bg-transparent text-base outline-none" onChange={(event) => { setQuery(event.target.value); setLimit(listStep); }} placeholder="Cari, contohnya parkir atau banjir" type="search" value={query} />
+        </label>
+        <div aria-label="Pilihan domain" className="grid scroll-mt-24 grid-cols-2 gap-3 lg:grid-cols-4" ref={domainList} role="group">
+            {cards.map(({ code, label, icon: Icon, summary, count, tone }) => {
+                const active = !searching && selected === code;
+                return <button aria-label={`Pilih domain ${label}`} aria-pressed={active} className={`${frame} flex min-w-0 flex-col gap-2 p-3 text-left hover:border-cyan-500 light:hover:border-civic-700 sm:p-4 ${active ? 'ring-2 ring-cyan-500 light:ring-civic-700' : ''}`} key={code} onClick={() => chooseDomain(code)} type="button">
+                    {manage ? <Icon aria-hidden className="text-cyan-300 light:text-civic-700" size={22} /> : <span className={`flex size-11 items-center justify-center rounded-lg text-white ${tone}`}><Icon aria-hidden size={22} /></span>}
+                    <span className="text-sm font-bold leading-5">{label}</span>
+                    <span className={`hidden text-sm leading-5 sm:block ${muted}`}>{summary}</span>
+                    <span className={`mt-auto text-xs leading-5 ${muted}`}>{count}</span>
                 </button>;
             })}
         </div>
-        {manage && permissionError && <p className="text-sm text-amber-300 light:text-amber-800" role="status">{permissionError} Katalog dipaparkan dalam mod bacaan.</p>}
         {message && <p className="rounded-lg border border-emerald-500/40 p-3 text-sm text-emerald-300 light:text-emerald-800" role="status">{message}</p>}
-        {editing && canWrite && <SmartCityIndicatorEditor catalog={catalog} indicator={editing} key={editing.code} onClose={() => setEditing(null)} onSaved={savedIndicator} />}
-        {recording && canWrite && <ExecutiveIndicatorForm catalog={formCatalog} record={recording} year={year} program="smart-city" zone="" onClose={() => setRecording(null)} onSaved={(_record: IndicatorRecord) => { setRecording(null); setMessage('Status pelaksanaan berjaya disimpan.'); setAttempt((value) => value + 1); }} />}
-        <div className={`${frame} overflow-hidden`} id={`${id}-domain-content`} hidden={!listOpen}>
+        {actionError && <p className="rounded-lg border border-red-500/40 p-3 text-sm text-red-300 light:text-red-800" role="alert">{actionError}</p>}
+        {recording && canWrite && <ExecutiveIndicatorForm catalog={formCatalog} onClose={() => setRecording(null)} onSaved={() => { setRecording(null); setMessage('Status pelaksanaan berjaya disimpan.'); setAttempt((value) => value + 1); }} program="smart-city" record={recording} year={year} zone="" />}
+        {(selected || searching) && <div className={`${frame} scroll-mt-24 overflow-hidden`} ref={panel}>
             <div className="grid gap-4 border-b border-slate-700 p-4 light:border-slate-200 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0"><h3 className="break-words text-lg font-bold outline-none" tabIndex={-1}>{title}</h3>{!searching && selected && smartCityDomains[selected] && <p className={`mt-1 text-sm ${muted}`}>{smartCityDomains[selected].summary}</p>}</div>
+                    {searching ? <button className={control} onClick={() => setQuery('')} type="button">Padam carian</button>
+                        : <button className={control} onClick={() => { domainList.current?.scrollIntoView({ block: 'start' }); domainList.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true }); }} type="button">Tukar domain</button>}
+                </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-base font-bold">{domain === 'all' ? 'Semua domain' : domain === 'unmapped' ? 'Indikator belum dipetakan' : catalog.domains[domain]}</h3>
-                    <div className="flex flex-wrap gap-2">
-                        <button aria-pressed={domain === 'all'} className={`${control} text-xs`} onClick={() => chooseDomain('all')} type="button">Semua domain</button>
-                        <button aria-pressed={domain === 'unmapped'} className={`${control} text-xs`} onClick={() => { chooseDomain('unmapped'); setView('indicators'); }} type="button">Belum dipetakan ({unmapped})</button>
+                    <div aria-label="Jenis senarai" className="flex flex-wrap gap-1" role="group">
+                        {(Object.keys(viewLabels) as View[]).map((key) => <button aria-pressed={activeView === key} className={`rounded-lg px-3 py-2 text-sm font-semibold ${activeView === key ? 'bg-cyan-500/15 text-cyan-300 light:bg-red-50 light:text-civic-700' : muted}`} key={key} onClick={() => { setView(key); setLimit(listStep); }} type="button">{viewLabels[key]} ({totals[key]})</button>)}
                     </div>
+                    {manage && activeView === 'indicators' && <label className={`flex items-center gap-2 text-sm ${muted}`}>Status semakan<select className={control} onChange={(event) => { setReview(event.target.value as Review); setLimit(listStep); }} value={review}>
+                        {(Object.keys(reviewLabels) as Review[]).map((key) => <option key={key} value={key}>{reviewLabels[key]}</option>)}
+                    </select></label>}
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex flex-wrap gap-2" aria-label="Jenis senarai Bandar Pintar">
-                        <button aria-pressed={view === 'indicators'} className={`rounded-lg px-3 py-2 text-sm font-semibold ${view === 'indicators' ? 'bg-cyan-500/15 text-cyan-300 light:bg-red-50 light:text-civic-700' : muted}`} onClick={() => { setView('indicators'); setPage(1); }} type="button">Indikator</button>
-                        <button aria-pressed={view === 'initiatives'} disabled={domain === 'unmapped'} className={`rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40 ${view === 'initiatives' ? 'bg-cyan-500/15 text-cyan-300 light:bg-red-50 light:text-civic-700' : muted}`} onClick={() => { setView('initiatives'); setPage(1); }} type="button">Senarai inisiatif</button>
-                    </div>
-                    <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 light:border-slate-300"><Search aria-hidden className={`shrink-0 ${muted}`} size={16} /><span className="sr-only">Cari indikator atau inisiatif</span><input className="w-full min-w-0 bg-transparent text-sm outline-none" onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Cari kod atau nama" type="search" value={query} /></label>
-                </div>
-                <p aria-live="polite" className={`text-xs ${muted}`}>{total === 0 ? 'Tiada rekod sepadan' : `${offset + 1}–${Math.min(offset + pageSize, total)} daripada ${total} ${view === 'indicators' ? 'indikator' : 'inisiatif'}`}</p>
+                {canWrite && activeView === 'indicators' && ready.length > 0 && <button className={`${control} w-fit`} disabled={confirming} onClick={() => { if (window.confirm(`Tandakan ${ready.length} indikator dalam senarai ini sebagai disahkan JPB? Indikator yang perlu keputusan tidak termasuk.`)) { void confirmIndicators(ready.map((indicator) => indicator.code), true); } }} type="button">Sahkan {ready.length} indikator yang sedia</button>}
             </div>
-            {total === 0 && <div className={`grid gap-2 p-5 text-sm leading-6 ${muted}`}><p>{view === 'indicators' && domain !== 'all' && !search ? 'Belum ada indikator dipetakan kepada domain ini.' : 'Tiada rekod ditemui. Cuba nama atau kod lain.'}</p>{domain !== 'all' && view === 'indicators' && <p>Inisiatif domain boleh dilihat melalui “Senarai inisiatif”. Pemetaan indikator akan dikemas kini selepas semakan JPB.</p>}</div>}
-            {view === 'initiatives' ? <ul className="px-4 sm:px-5">{filteredInitiatives.slice(offset, offset + pageSize).map((initiative) => <InitiativeItem catalog={catalog} initiative={initiative} key={initiative.code} onRecord={canWrite ? recordStatus : undefined} />)}</ul> :
-                <div className="divide-y divide-slate-700 light:divide-slate-200">{filteredIndicators.slice(offset, offset + pageSize).map((indicator) => {
-                    const open = expanded === indicator.code;
-                    const unassignedLinks = indicator.links.filter((link) => !link.initiative_code);
-                    return <article key={indicator.code}>
-                        <button aria-controls={`${id}-indicator-${indicator.code}`} aria-expanded={open} className="flex w-full items-start gap-3 px-4 py-4 text-left hover:bg-slate-800/40 light:hover:bg-slate-50 sm:px-5" onClick={() => setExpanded(open ? null : indicator.code)} type="button">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 font-mono text-xs font-bold text-cyan-300 light:bg-red-50 light:text-civic-700">{indicator.code}</span>
-                            <span className="grid min-w-0 flex-1 gap-2"><span className="text-sm font-semibold leading-6">{indicator.name}</span><span className={`text-xs leading-5 ${muted}`}>{indicator.domain ? `${catalog.domains[indicator.domain]} · ${indicator.domain_confirmed ? 'Disahkan JPB' : 'Pemetaan sementara · menunggu JPB'}` : 'Belum dipetakan kepada domain'}<span className="mx-2">/</span>{indicator.initiative_codes.length} inisiatif</span></span>
-                            <ChevronDown aria-hidden className={`mt-1 shrink-0 transition-transform ${open ? 'rotate-180' : ''} ${muted}`} size={17} />
-                        </button>
-                        {open && <div className="grid gap-5 border-t border-slate-700 bg-ink-950/40 p-4 light:border-slate-200 light:bg-slate-50 sm:p-5" id={`${id}-indicator-${indicator.code}`}>
-                            <div className="flex flex-wrap items-center justify-between gap-3"><h4 className="text-sm font-bold">Inisiatif berkaitan · indikator {indicator.code}</h4>{canWrite && <button className={control} onClick={() => { setRecording(null); setEditing(indicator); setMessage(''); }} type="button">Kemaskini pemetaan & pautan</button>}</div>
-                            {indicator.domain_mapping_note && <p className={`rounded-lg border border-slate-700 p-3 text-sm leading-6 light:border-slate-200 ${muted}`}><strong>Asas pemetaan{indicator.domain_confirmed ? '' : ' sementara'}:</strong> {indicator.domain_mapping_note}</p>}
-                            <ul>{indicator.initiative_codes.map((code) => catalog.initiatives.find((item) => item.code === code)).filter((item): item is CatalogInitiative => !!item).map((initiative) => <InitiativeItem catalog={catalog} initiative={initiative} key={initiative.code} onRecord={canWrite ? recordStatus : undefined} />)}</ul>
-                            {indicator.initiative_codes.length === 0 && <p className={`text-sm ${muted}`}>Tiada inisiatif dipautkan setakat ini.</p>}
-                            {indicator.unresolved_codes.length > 0 && <p className="rounded-lg border border-amber-500/40 p-3 text-sm text-amber-300 light:text-amber-900">Rujukan inisiatif {indicator.unresolved_codes.join(', ')} dalam Excel belum dikenal pasti dan menunggu semakan.</p>}
-                            <div className="grid gap-3"><h4 className="text-sm font-bold">Pautan rujukan indikator</h4>{unassignedLinks.length > 0 ? <><p className={`text-xs ${muted}`}>Pautan sumber ini belum dipadankan kepada inisiatif tertentu.</p><ReferenceLinks links={unassignedLinks} /></> : <p className={`text-sm ${muted}`}>{indicator.links.length ? 'Pautan telah dipaparkan pada inisiatif pemiliknya.' : 'Pautan belum disediakan.'}</p>}{indicator.link_notes && <p className={`whitespace-pre-line text-sm ${muted}`}>Catatan sumber: {indicator.link_notes}</p>}</div>
-                            {indicator.description && <details className={`text-sm ${muted}`}><summary className="cursor-pointer font-semibold">Kaedah dan butiran indikator</summary><p className="mt-3 whitespace-pre-line leading-6">{indicator.description}</p></details>}
-                        </div>}
-                    </article>;
-                })}</div>}
-            {pages > 1 && <nav aria-label="Halaman senarai Bandar Pintar" className="flex items-center justify-between gap-3 border-t border-slate-700 p-4 light:border-slate-200 sm:px-5"><button className={`${control} disabled:opacity-40`} disabled={activePage === 1} onClick={() => { setPage(activePage - 1); setExpanded(null); }} type="button">Sebelumnya</button><span className={`text-xs ${muted}`}>{activePage} / {pages}</span><button className={`${control} disabled:opacity-40`} disabled={activePage === pages} onClick={() => { setPage(activePage + 1); setExpanded(null); }} type="button">Seterusnya</button></nav>}
-        </div>
-        <p className={`text-xs leading-5 ${muted}`}>Sumber: {report.meta.source} · Domain indikator dan domain inisiatif diurus secara berasingan. Status pelaksanaan merujuk tahun {year}.</p>
+            <p aria-live="polite" className="sr-only">{totals[activeView]} {viewLabels[activeView].toLowerCase()} ditemui</p>
+            {totals[activeView] === 0 && <p className={`p-5 text-sm leading-6 ${muted}`}>{searching ? 'Tiada padanan. Cuba perkataan lain yang lebih ringkas.' : activeView === 'links' ? 'Belum ada pautan untuk domain ini.' : 'Tiada rekod untuk pilihan ini.'}</p>}
+            {activeView === 'indicators' && <div className="divide-y divide-slate-700 light:divide-slate-200">{shownIndicators.slice(0, visible).map((indicator) => <IndicatorItem
+                catalog={catalog} confirming={confirming} id={`${id}-indicator-${indicator.code}`} indicator={indicator} initiatives={initiatives} key={indicator.code} manage={manage}
+                editor={canWrite && editing === indicator.code ? <SmartCityIndicatorEditor catalog={catalog} indicator={indicator} onClose={() => setEditing(null)} onSaved={(saved) => { replaceIndicators([saved]); setEditing(null); setMessage(`Pemetaan indikator ${saved.code} berjaya disimpan.`); }} /> : null}
+                onConfirm={canWrite ? (confirmed) => void confirmIndicators([indicator.code], confirmed) : undefined}
+                onEdit={canWrite ? () => { setRecording(null); setEditing(indicator.code); clearMessages(); } : undefined}
+                onOpenIndicator={openIndicator} onRecord={canWrite ? recordStatus : undefined} onToggle={() => toggleIndicator(indicator.code)} open={expanded === indicator.code} showDomain={wide}
+            />)}</div>}
+            {activeView === 'initiatives' && <ul className="px-4 sm:px-5">{shownInitiatives.slice(0, visible).map((initiative) => <InitiativeItem catalog={catalog} contextDomain={wide ? null : selected} initiative={initiative} key={initiative.code} manage={manage} onOpenIndicator={openIndicator} onRecord={canWrite ? recordStatus : undefined} showIndicators />)}</ul>}
+            {activeView === 'links' && <ul className="px-4 sm:px-5">{shownLinks.slice(0, visible).map((entry) => <LinkItem entry={entry} key={entry.link.url} onOpenIndicator={openIndicator} />)}</ul>}
+            {visible < totals[activeView] && <div className="border-t border-slate-700 p-4 text-center light:border-slate-200"><button className={control} onClick={() => setLimit(visible + listStep)} type="button">Tunjuk {Math.min(listStep, totals[activeView] - visible)} lagi</button></div>}
+        </div>}
+        {!manage && confirmedCount < catalog.indicators.length && <p className={`text-xs leading-5 ${muted}`}>Padanan domain, inisiatif dan pautan ialah cadangan awal yang masih disemak oleh MBDK.</p>}
+        {manage && <p className={`text-xs leading-5 ${muted}`}>Sumber: {report.meta.source}. Status pelaksanaan merujuk tahun {year}.</p>}
     </section>;
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\SmartCityCatalog;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -88,7 +89,9 @@ class SmartCityCatalogTest extends TestCase
             ->assertJsonPath('data.indicators.37.unresolved_codes', ['433'])
             ->assertJsonPath('data.indicators.7.link_notes', 'Smart parking MBDK')
             ->assertJsonPath('data.indicators.1.links.0.url', 'https://osc3plus.kpkt.gov.my/staff/login')
-            ->assertJsonPath('data.indicators.1.links.0.initiative_code', null)
+            ->assertJsonPath('data.indicators.1.links.0.initiative_code', '4')
+            ->assertJsonPath('data.indicators.1.links.0.staff_only', true)
+            ->assertJsonPath('data.indicators.2.links.0.initiative_code', null)
             ->assertJsonPath('data.indicators.37.links.0.url', 'https://maps.google.com/maps');
 
         $this->assertContains('SM9', $response->json('data.indicators.7.initiative_codes'));
@@ -163,6 +166,90 @@ class SmartCityCatalogTest extends TestCase
         $this->signIn('public');
         $this->putJson(self::UPDATE.'1', $this->mapping())->assertForbidden();
         $this->assertDatabaseHas('smart_city_indicator_catalog', ['code' => 1, 'domain' => 'governance']);
+    }
+
+    public function test_public_details_give_every_indicator_a_summary_and_flag_source_conflicts(): void
+    {
+        $response = $this->getJson(self::CATALOG)->assertOk()
+            ->assertJsonPath('data.indicators.10.name', 'Open Data City Service')
+            ->assertJsonPath('data.initiatives.1.name', 'Membangunkan perkhidmatan digital PBT');
+        $indicators = $response->json('data.indicators');
+        $this->assertCount(85, array_filter(array_column($indicators, 'summary')));
+        $this->assertCount(85, array_unique(array_column($indicators, 'name')));
+        $this->assertSame([18, 19, 38, 51, 62, 76], array_column(array_filter($indicators, static fn (array $indicator): bool => $indicator['review_note'] !== null), 'code'));
+        $this->assertSame(['55', '71', '99', 'SG6', 'SL19', 'SM9'], array_column(array_filter($response->json('data.initiatives'), static fn (array $initiative): bool => $initiative['review_note'] !== null), 'code'));
+        foreach ($indicators as $indicator) {
+            foreach ($indicator['links'] as $link) {
+                $this->assertStringNotContainsString('utm_source', $link['url']);
+                $this->assertContains($link['initiative_code'], [null, ...$indicator['initiative_codes']]);
+            }
+        }
+    }
+
+    public function test_public_details_migration_keeps_links_and_names_edited_by_staff(): void
+    {
+        $migration = require database_path('migrations/2026_12_24_025736_add_public_details_to_smart_city_catalog.php');
+        $migration->down();
+        $links = json_encode([['label' => 'Pilihan staf', 'url' => 'https://example.test/', 'initiative_code' => null]]);
+        DB::table('smart_city_indicator_catalog')->where('code', 2)->update(['links' => $links, 'updated_at' => now()]);
+        DB::table('smart_city_initiative_catalog')->where('code', '2')->update(['name' => 'Nama staf']);
+        $this->assertDatabaseHas('smart_city_indicator_catalog', ['code' => 14, 'name' => 'Smart Energy Meter']);
+        $migration->up();
+
+        $this->getJson(self::CATALOG)->assertOk()
+            ->assertJsonPath('data.indicators.1.links.0.label', 'Pilihan staf')
+            ->assertJsonPath('data.indicators.2.links.0.label', 'iPay MBDK')
+            ->assertJsonPath('data.initiatives.1.name', 'Nama staf');
+    }
+
+    public function test_published_snapshot_matches_the_imported_catalog(): void
+    {
+        $this->assertSame(
+            json_decode(json_encode(app(SmartCityCatalog::class)->snapshot()), true),
+            json_decode(file_get_contents(base_path('frontend/public/smart-city-catalog.json')), true),
+            'Run php artisan smart-city:export-snapshot against a freshly migrated catalog.',
+        );
+    }
+
+    public function test_staff_can_confirm_and_reopen_several_indicators_without_changing_their_mapping(): void
+    {
+        $this->signIn();
+        $before = $this->getJson(self::CATALOG)->json('data.indicators.0');
+        $this->patchJson(self::UPDATE.'confirmation', ['codes' => [1, 4], 'confirmed' => true])->assertOk()
+            ->assertJsonCount(2, 'data')->assertJsonPath('data.0.domain_confirmed', true)
+            ->assertJsonPath('data.0.initiative_codes', $before['initiative_codes'])
+            ->assertJsonPath('data.0.domain_mapping_note', $before['domain_mapping_note']);
+        $this->assertSame(2, DB::table('smart_city_indicator_catalog')->where('domain_confirmed', true)->count());
+        $this->patchJson(self::UPDATE.'confirmation', ['codes' => [1], 'confirmed' => false])->assertOk()
+            ->assertJsonPath('data.0.domain_confirmed', false);
+        $this->assertDatabaseHas('smart_city_indicator_catalog', ['code' => 4, 'domain_confirmed' => true]);
+    }
+
+    public function test_confirmation_rejects_unmapped_unknown_or_unauthorized_requests(): void
+    {
+        $path = self::UPDATE.'confirmation';
+        $this->patchJson($path, ['codes' => [1], 'confirmed' => true])->assertUnauthorized();
+        $this->signIn('public');
+        $this->patchJson($path, ['codes' => [1], 'confirmed' => true])->assertForbidden();
+        $this->signIn();
+        DB::table('smart_city_indicator_catalog')->where('code', 2)->update(['domain' => null]);
+        $this->patchJson($path, ['codes' => [1, 2], 'confirmed' => true])->assertUnprocessable()->assertJsonValidationErrors('codes.1');
+        $this->patchJson($path, ['codes' => [86], 'confirmed' => true])->assertUnprocessable()->assertJsonValidationErrors('codes.0');
+        $this->patchJson($path, ['codes' => [], 'confirmed' => true])->assertUnprocessable()->assertJsonValidationErrors('codes');
+        $this->assertSame(0, DB::table('smart_city_indicator_catalog')->where('domain_confirmed', true)->count());
+    }
+
+    public function test_changing_an_initiative_relationship_reopens_the_jpb_confirmation(): void
+    {
+        $this->signIn();
+        $this->patchJson(self::UPDATE.'confirmation', ['codes' => [1, 4], 'confirmed' => true])->assertOk();
+        $this->putJson('/api/v1/executive-indicators/smart-city', [
+            'year' => 2025, 'code' => '37', 'name' => 'Platform interaksi digital', 'domain' => 'community',
+            'status' => 'planned', 'indicator_codes' => [],
+        ])->assertOk();
+        $this->assertDatabaseHas('smart_city_indicator_catalog', ['code' => 1, 'domain_confirmed' => false]);
+        $this->assertDatabaseHas('smart_city_indicator_catalog', ['code' => 4, 'domain_confirmed' => true]);
+        $this->getJson(self::CATALOG)->assertOk()->assertJsonPath('meta.status_years', [2025]);
     }
 
     #[DataProvider('invalidMappings')]

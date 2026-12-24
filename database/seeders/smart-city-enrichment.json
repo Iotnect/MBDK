@@ -1,0 +1,525 @@
+{
+    "indicator_summaries": {
+        "1": "Bahagian perkhidmatan majlis yang boleh dimohon dalam talian.",
+        "2": "Bahagian permohonan permit pemajuan yang dihantar dalam talian.",
+        "3": "Bahagian transaksi bayaran kepada majlis yang dibuat dalam talian.",
+        "4": "Kemudahan sukan dan rekreasi yang boleh ditempah dalam talian.",
+        "5": "Keluasan kawasan majlis yang diliputi kamera CCTV.",
+        "6": "Lampu jalan yang dikawal melalui sistem pemantauan.",
+        "7": "Lampu jalan yang dibaik pulih atau baharu dipasang.",
+        "8": "Tempat letak kereta awam yang menerima e-bayaran.",
+        "9": "Lampu isyarat yang dilengkapi sistem pintar.",
+        "10": "Capaian kemudahan jalur lebar untuk penduduk.",
+        "11": "Kontrak perkhidmatan majlis yang mempunyai dasar data terbuka.",
+        "12": "Komputer dan peranti pembelajaran berinternet untuk murid sekolah.",
+        "13": "Keluasan bangunan awam yang memerlukan pengubahsuaian atau pembaharuan.",
+        "14": "Bangunan awam, komersial dan industri yang menggunakan meter elektrik pintar.",
+        "15": "Bangunan baharu atau diubah suai yang memenuhi prinsip bangunan hijau.",
+        "16": "Stesen yang memantau kualiti udara secara masa nyata.",
+        "17": "Bilangan pelawat ke portal data terbuka majlis.",
+        "18": "Masa yang diambil untuk menyelesaikan aduan bukan kecemasan.",
+        "19": "Tempoh infrastruktur IT bandar tidak tersedia akibat gangguan.",
+        "20": "Stesen pengecas berbanding bilangan kenderaan elektrik berdaftar.",
+        "21": "Rumah yang menggunakan meter elektrik pintar.",
+        "22": "Bangunan awam yang boleh diakses oleh orang berkeperluan khas.",
+        "23": "Peruntukan majlis untuk bantuan mobiliti, peranti dan teknologi.",
+        "24": "Lintasan pejalan kaki dengan isyarat yang boleh diakses tanpa penglihatan.",
+        "25": "Perbelanjaan majlis untuk merapatkan jurang digital.",
+        "26": "Bangunan berisiko tinggi yang mempunyai sijil perakuan bomba.",
+        "27": "Nisbah ambang indeks jenayah berbanding jumlah penduduk.",
+        "28": "Sisa plastik yang diasingkan dan dikitar semula.",
+        "29": "Kenderaan pengurusan sisa yang dilengkapi sistem atau peranti pintar.",
+        "30": "Kawasan berpenduduk yang tiada liputan jalur lebar.",
+        "31": "Kawasan berpenduduk yang mempunyai sambungan internet.",
+        "32": "Kenderaan mikromobiliti yang disediakan melalui perkhidmatan perkongsian.",
+        "33": "Keluasan bandar yang diliputi peta jalan interaktif.",
+        "34": "Penglibatan komuniti dalam proses perancangan bandar.",
+        "35": "Tempoh yang diambil untuk meluluskan permit pembinaan.",
+        "36": "Penduduk yang aktif menggunakan pengangkutan ekonomi perkongsian.",
+        "37": "Kenderaan rendah karbon berbanding semua kenderaan berdaftar.",
+        "38": "Panjang jalan yang diliputi amaran dan maklumat trafik masa nyata.",
+        "39": "Laluan pengangkutan awam yang mempunyai maklumat masa nyata.",
+        "40": "Perkhidmatan pengangkutan awam yang menggunakan sistem bayaran bersepadu.",
+        "41": "Tempat letak kereta awam yang memaparkan kekosongan masa nyata.",
+        "42": "Laluan pengangkutan awam yang menyediakan internet untuk penumpang.",
+        "43": "Perniagaan baharu yang masih beroperasi selepas berdaftar.",
+        "44": "Bangunan awam, komersial dan industri yang menggunakan meter air pintar.",
+        "45": "Bangunan awam dan swasta yang mempunyai sensor kualiti udara.",
+        "46": "Penduduk yang mempunyai fail kesihatan bersepadu dalam talian.",
+        "47": "Janji temu perubatan yang dijalankan dari jarak jauh.",
+        "48": "Penduduk yang boleh mendapat nasihat kualiti udara dan air secara masa nyata.",
+        "49": "Rumah yang menggunakan meter air pintar.",
+        "50": "Belanjawan bandar untuk inisiatif pertanian bandar.",
+        "51": "Jumlah sisa makanan rumah dan komersial yang dikutip.",
+        "52": "Kawasan yang diliputi sistem pemetaan pembekal makanan dalam talian.",
+        "53": "Tempahan dalam talian untuk kemudahan kebudayaan.",
+        "54": "Rekod budaya bandar yang telah didigitalkan.",
+        "55": "Bilangan buku dan e-buku di perpustakaan untuk penduduk.",
+        "56": "Penduduk yang aktif menggunakan perpustakaan awam.",
+        "57": "Sisa elektrik dan elektronik yang dikitar semula.",
+        "58": "Tong sampah awam yang dilengkapi sensor.",
+        "59": "Pengguna yang mendaftar sebagai Sukarelawan Patrol Telefon Pintar (VSP).",
+        "60": "Kes bomba dan penyelamat yang menerima tindak balas dalam 10 minit.",
+        "61": "Penduduk yang tinggal di kawasan berkepadatan sederhana hingga tinggi.",
+        "62": "Air sisa dirawat yang digunakan semula.",
+        "63": "Bahan biosolid yang digunakan semula.",
+        "64": "Pekerjaan di bandar dalam sektor ICT.",
+        "65": "Pekerjaan di bandar dalam sektor pendidikan dan R&D.",
+        "66": "Penduduk yang mahir berkomunikasi dalam lebih daripada satu bahasa asing.",
+        "67": "Penduduk yang memegang ijazah pendidikan tinggi.",
+        "68": "Tenaga elektrik daripada rawatan air sisa, sisa pepejal, sisa cecair dan haba.",
+        "69": "Tenaga elektrik dan haba yang dihasilkan daripada rawatan air sisa.",
+        "70": "Tenaga elektrik dan haba daripada rawatan sisa pepejal dan cecair.",
+        "71": "Tenaga elektrik yang dihasilkan oleh sistem penjanaan teragih.",
+        "72": "Tenaga yang disimpan dalam grid elektrik dan grid haba bandar.",
+        "73": "Hasil tahunan daripada yuran, lesen dan cukai ekonomi perkongsian.",
+        "74": "Pusat pembuangan sisa yang dilengkapi peranti telemeter.",
+        "75": "Penduduk yang menerima kutipan sampah rumah ke rumah dengan peranti pemantauan.",
+        "76": "Sisa pepejal yang digunakan untuk menghasilkan tenaga.",
+        "77": "Kenderaan autonomi yang didaftarkan di bandar.",
+        "78": "Panjang jalan yang mematuhi sistem pemanduan autonomi.",
+        "79": "Bas bandar yang bergerak menggunakan motor.",
+        "80": "Tenaga yang diperoleh daripada rangkaian dan loji rawatan air sisa.",
+        "81": "Air sisa yang digunakan untuk menghasilkan tenaga.",
+        "82": "Panjang paip air sisa yang dipantau penderia masa nyata.",
+        "83": "Bekalan air yang dipantau kualitinya secara masa nyata.",
+        "84": "Stesen yang memantau kualiti air alam sekitar secara masa nyata.",
+        "85": "Panjang rangkaian agihan air yang diliputi sistem air pintar."
+    },
+    "indicator_names": {
+        "11": "Open Data City Service",
+        "14": "Smart Energy Meter (Public & Commercial Buildings)",
+        "21": "Smart Energy Meter (Houses)",
+        "49": "Smart Water Meter (Houses)",
+        "70": "Energy (Solid / Liquid Waste)"
+    },
+    "indicator_review_notes": {
+        "18": "Indikator 18 dan 19 nampaknya tertukar dalam Excel. Sheet MATRIX menamakan 18 sebagai IT Infra Downtime dan 19 sebagai Non-Emergency Response Time. Ini sepadan dengan inisiatif 6 dan 7 (infrastruktur ICT) pada 18, serta SG8 (aduan SISPA) pada 19. Sahkan nama atau tukar rujukan inisiatif.",
+        "19": "Indikator 18 dan 19 nampaknya tertukar dalam Excel. Sheet MATRIX menamakan 18 sebagai IT Infra Downtime dan 19 sebagai Non-Emergency Response Time. Ini sepadan dengan inisiatif 6 dan 7 (infrastruktur ICT) pada 18, serta SG8 (aduan SISPA) pada 19. Sahkan nama atau tukar rujukan inisiatif.",
+        "38": "Rujukan 433 tiada dalam senarai inisiatif. Berdasarkan turutan 15, 433, 44, 45, kemungkinan maksudnya 43. Sahkan nombor yang betul.",
+        "51": "Excel merujuk inisiatif 86 (sisa cantasan pokok). Inisiatif 84 (Pusat Pengkomposan Sisa Pepejal) kelihatan lebih sepadan dengan sisa makanan.",
+        "62": "Excel merujuk inisiatif 61 (Panic Button / Smart Pole), yang tidak berkaitan dengan air sisa. Domain Smart Living datang daripada rujukan ini sahaja; Smart Environment kelihatan lebih sesuai.",
+        "76": "Excel merujuk inisiatif 82 (kebuk kitar semula). Inisiatif 83 (mini Waste to Energy) kelihatan lebih sepadan. Sheet DOMAIN lama menomborkan Waste to Energy sebagai 82."
+    },
+    "initiative_names": {
+        "2": "Membangunkan perkhidmatan digital PBT",
+        "3": "Menyediakan 10 unit Mesin i-Kiosk bayaran",
+        "4": "Penggunaan Sistem OSC 3.0 Plus Online sepenuhnya",
+        "8": "Menaiktaraf Pusat Pemulihan Bencana (DRC) dan Pengkomputeran Awan",
+        "10": "Penubuhan bahagian pengurusan maklumat dan analitik",
+        "11": "Meningkatkan integrasi dan perkongsian data antara Jabatan dan agensi",
+        "14": "Membangunkan Dashboard Data Analitik (Klang Urban Observatory, KUO)",
+        "16": "Menjalankan kerjasama dengan agensi dan pihak berkepentingan bagi meningkatkan penyertaan IKS, PKS dan PMKS dalam program latihan kemahiran dan teknologi baru",
+        "18": "Memudahcara urusan permit pembinaan melalui OSC Online 3.0 Plus",
+        "21": "Menggunakan Digital Billboard / Signage sebagai medium Promosi dan penyampaian maklumat interaktif",
+        "22": "Menjalankan kerjasama bersama penyedia platform e-Dagang dan agensi bagi memberi latihan kemahiran penggunaan teknologi digital dan e-dagang",
+        "23": "Mensyaratkan perniagaan / industri menerapkan penggunaan cashless payment",
+        "27": "Meningkatkan pendigitalan rekod warisan dan Sejarah Klang",
+        "32": "Meningkatkan program MyDevice (peranti digital) dan kemudahan jalur lebar",
+        "43": "Menaiktaraf aplikasi Smart Selangor dan Smart Parking Klang kepada masa sebenar",
+        "48": "Memperluaskan liputan rangkaian laluan Bas Smart Selangor",
+        "65": "Melebarluaskan penggunaan aplikasi Qmed Asia temujanji kesihatan dalam talian kepada semua Klinik Kesihatan di Daerah Klang",
+        "66": "Melebarluaskan penggunaan EMR Teleprimary Care and Oral Health Clinical Information System (TPC-OHCIS)",
+        "71": "Sistem Pemantauan Kualiti Air Sungai Masa Sebenar (Real Time Water Monitoring System)",
+        "72": "Pemasangan CCTV di kawasan strategik dan hotspot punca pencemaran dan integrasi dengan stesen kualti air",
+        "73": "Membangunkan stesen pemantauan kualiti air sungai pintar dan menaiktaraf bacaan sensor sedia ada secara real-time",
+        "82": "Menaiktaraf kebuk sampah di perumahan/ bangunan strata untuk dijadikan kebuk pusat kitar semula yang berkonsepkan drop off waste",
+        "83": "Melaksanakan projek perintis mini Waste to Energy (WTE) dan Smart Bin",
+        "84": "Menyediakan Pusat Pengkomposan Sisa Pepejal bagi penghasilan baja kompos",
+        "85": "Memasang CCTV (fixed atau mobile) di kawasan hotspot pembuangan sampah",
+        "92": "Meningkatkan penanaman pokok antara 89,983 – 187,072 setahun",
+        "94": "Melaksanakan Smart LED Lighting (Lampu Jalan, Taman dll)",
+        "98": "Pelaksanaan Projek Perintis Program Meter Air Pintar (AMI)",
+        "107": "Menyediakan cadangan naik taraf menara sediaada",
+        "109": "Membuat inventori lokasi yang sesuai untuk 5G hotspot",
+        "110": "Menerimapakai GPP-I + GPP MCI oleh SKMM sebagai panduan pemasangan Infrastruktur Berskala Kecil untuk 5G + 4G",
+        "112": "Projek Perintis use case 5G",
+        "113": "Mensyaratkan penyediaan infrastruktur IBC bagi bangunan pangsapuri perkhidmatan, SOHO, SOVO, SOFO serta bangunan pusat komersial berdasarkan Garis Panduan Perancangan Infrastruktur Komunikasi (GPPI)",
+        "117": "Menjalankan kajian berkaitan ‘sensoring-as-a-service’ berdasarkan kepada keperluan analitik di Klang",
+        "SC1": "Menyediakan pusat e-Komuniti di kawasan Klang, Pusat Sebaran Maklumat Nasional (NADI)"
+    },
+    "initiative_review_notes": {
+        "55": "Domain berbeza dalam Excel: Smart Living pada SENARAI INISIATIF, Smart Mobility pada sheet DOMAIN. Paparan mengikut SENARAI INISIATIF.",
+        "71": "Domain berbeza dalam Excel: Smart Environment pada SENARAI INISIATIF, Smart Living pada sheet DOMAIN. Paparan mengikut SENARAI INISIATIF.",
+        "99": "Domain berbeza dalam Excel: Smart Digital Infrastructure pada SENARAI INISIATIF, Smart Environment pada sheet DOMAIN. Paparan mengikut SENARAI INISIATIF.",
+        "SG6": "Domain berbeza dalam Excel: Smart Governance pada SENARAI INISIATIF, Smart Digital Infrastructure pada sheet DOMAIN. Paparan mengikut SENARAI INISIATIF.",
+        "SL19": "Domain berbeza dalam Excel: Smart Living pada SENARAI INISIATIF, Smart Governance pada sheet DOMAIN. Paparan mengikut SENARAI INISIATIF.",
+        "SM9": "Domain berbeza dalam Excel: Smart Mobility pada SENARAI INISIATIF, Smart Living pada sheet DOMAIN. Paparan mengikut SENARAI INISIATIF."
+    },
+    "indicator_links": {
+        "2": [
+            {
+                "label": "OSC 3.0 Plus Online",
+                "url": "https://osc3plus.kpkt.gov.my/staff/login",
+                "initiative_code": "4",
+                "staff_only": true
+            }
+        ],
+        "3": [
+            {
+                "label": "iPay MBDK",
+                "url": "https://ipay.mbdk.gov.my/",
+                "initiative_code": null,
+                "staff_only": false
+            }
+        ],
+        "6": [
+            {
+                "label": "Sistem lampu jalan pintar MBDK",
+                "url": "https://sblighting.com.my:83/MB-Diraja-Klang#/login",
+                "initiative_code": "94",
+                "staff_only": true
+            }
+        ],
+        "7": [
+            {
+                "label": "Sistem lampu jalan pintar MBDK",
+                "url": "https://sblighting.com.my:83/MB-Diraja-Klang#/login",
+                "initiative_code": "94",
+                "staff_only": true
+            }
+        ],
+        "9": [
+            {
+                "label": "PINTAS: lampu isyarat pintar",
+                "url": "https://mbdk.pintas.com.my/",
+                "initiative_code": "40",
+                "staff_only": true
+            }
+        ],
+        "10": [
+            {
+                "label": "Peta liputan rangkaian JENDELA",
+                "url": "https://jendela.my/map/?network-coverage=show",
+                "initiative_code": "32",
+                "staff_only": false
+            }
+        ],
+        "11": [
+            {
+                "label": "Data Terbuka MBDK",
+                "url": "https://www.mbdk.gov.my/ms/sumber/data-terbuka",
+                "initiative_code": "13",
+                "staff_only": false
+            }
+        ],
+        "12": [
+            {
+                "label": "Peta pusat internet JENDELA",
+                "url": "https://jendela.my/map/?internet-centre=show",
+                "initiative_code": "SC1",
+                "staff_only": false
+            }
+        ],
+        "13": [
+            {
+                "label": "Direktori bangunan hijau GBI",
+                "url": "https://gallery.greenbuildingindex.org/en",
+                "initiative_code": "89",
+                "staff_only": false
+            }
+        ],
+        "14": [
+            {
+                "label": "Meter pintar TNB",
+                "url": "https://www.mytnb.com.my/smart-meter",
+                "initiative_code": "96",
+                "staff_only": false
+            }
+        ],
+        "15": [
+            {
+                "label": "Direktori bangunan hijau GBI",
+                "url": "https://gallery.greenbuildingindex.org/en",
+                "initiative_code": "88",
+                "staff_only": false
+            }
+        ],
+        "16": [
+            {
+                "label": "Indeks Pencemaran Udara (MyEQMS)",
+                "url": "https://eqms.doe.gov.my/APIMS/main",
+                "initiative_code": null,
+                "staff_only": false
+            }
+        ],
+        "17": [
+            {
+                "label": "Data Terbuka MBDK",
+                "url": "https://www.mbdk.gov.my/ms/sumber/data-terbuka",
+                "initiative_code": "13",
+                "staff_only": false
+            }
+        ],
+        "18": [
+            {
+                "label": "Aduan dan maklum balas SISPA",
+                "url": "https://mbdk.spab.gov.my/eApps/system/index.do",
+                "initiative_code": null,
+                "staff_only": false
+            }
+        ],
+        "19": [
+            {
+                "label": "Paras air sungai, Info Banjir JPS",
+                "url": "https://infobanjirjps.selangor.gov.my/water-level.html",
+                "initiative_code": "101",
+                "staff_only": false
+            },
+            {
+                "label": "Aduan dan maklum balas SISPA",
+                "url": "https://mbdk.spab.gov.my/eApps/system/index.do",
+                "initiative_code": "SG8",
+                "staff_only": false
+            },
+            {
+                "label": "Peta impak banjir JPS Selangor",
+                "url": "https://jpsselgis.selangor.gov.my/portal/apps/ImpactSummary/index.html?appid=3d4823039b87421f9865c424f1555a89",
+                "initiative_code": "101",
+                "staff_only": false
+            },
+            {
+                "label": "Dashboard projek mitigasi banjir JPS",
+                "url": "https://water.selangor.gov.my/images/dashboardprojek/dashboardjps.html",
+                "initiative_code": "101",
+                "staff_only": false
+            }
+        ],
+        "20": [
+            {
+                "label": "MEVnet: peta pengecas EV",
+                "url": "https://www.planmalaysia.gov.my/mevnet/",
+                "initiative_code": "49",
+                "staff_only": false
+            }
+        ],
+        "21": [
+            {
+                "label": "Peta GES MBDK",
+                "url": "https://gesweb.mpklang.gov.my/portal/apps/webappviewer/index.html?id=8523e51e006a45c9bad7b37baa304949",
+                "initiative_code": null,
+                "staff_only": false
+            }
+        ],
+        "22": [
+            {
+                "label": "Peta GES MBDK",
+                "url": "https://gesweb.mpklang.gov.my/portal/apps/webappviewer/index.html?id=8523e51e006a45c9bad7b37baa304949",
+                "initiative_code": null,
+                "staff_only": false
+            }
+        ],
+        "25": [
+            {
+                "label": "Peta pusat internet JENDELA",
+                "url": "https://jendela.my/map/?internet-centre=show",
+                "initiative_code": "34",
+                "staff_only": false
+            }
+        ],
+        "30": [
+            {
+                "label": "Peta liputan rangkaian JENDELA",
+                "url": "https://jendela.my/map/?network-coverage=show",
+                "initiative_code": null,
+                "staff_only": false
+            },
+            {
+                "label": "CIPM MCMC",
+                "url": "https://cipm.mcmc.gov.my/Account/Login/",
+                "initiative_code": null,
+                "staff_only": true
+            }
+        ],
+        "31": [
+            {
+                "label": "Peta liputan rangkaian JENDELA",
+                "url": "https://jendela.my/map/?network-coverage=show",
+                "initiative_code": "32",
+                "staff_only": false
+            },
+            {
+                "label": "CIPM MCMC",
+                "url": "https://cipm.mcmc.gov.my/Account/Login/",
+                "initiative_code": null,
+                "staff_only": true
+            }
+        ],
+        "34": [
+            {
+                "label": "GO-MBDK",
+                "url": "https://go.mbdk.gov.my/",
+                "initiative_code": "SG9",
+                "staff_only": false
+            }
+        ],
+        "35": [
+            {
+                "label": "OSC 3.0 Plus Online",
+                "url": "https://osc3plus.kpkt.gov.my/staff/login",
+                "initiative_code": "18",
+                "staff_only": true
+            }
+        ],
+        "38": [
+            {
+                "label": "Google Maps",
+                "url": "https://maps.google.com/maps",
+                "initiative_code": null,
+                "staff_only": false
+            }
+        ],
+        "39": [
+            {
+                "label": "Aplikasi PULSE Rapid KL",
+                "url": "https://myrapid.com.my/pulse/mobile-app/",
+                "initiative_code": "SM6",
+                "staff_only": false
+            },
+            {
+                "label": "Sistem Pengangkutan Pintar Selangor (SITS)",
+                "url": "https://www.smartselangor.com.my/index.html@p=1091.html",
+                "initiative_code": "SM6",
+                "staff_only": false
+            }
+        ],
+        "40": [
+            {
+                "label": "Aplikasi PULSE Rapid KL",
+                "url": "https://myrapid.com.my/pulse/mobile-app/",
+                "initiative_code": "SM6",
+                "staff_only": false
+            },
+            {
+                "label": "Sistem Pengangkutan Pintar Selangor (SITS)",
+                "url": "https://www.smartselangor.com.my/index.html@p=1091.html",
+                "initiative_code": "SM6",
+                "staff_only": false
+            }
+        ],
+        "43": [
+            {
+                "label": "Platform Selangor (PLATS)",
+                "url": "https://platselangor.com.my/",
+                "initiative_code": "16",
+                "staff_only": false
+            }
+        ],
+        "44": [
+            {
+                "label": "Air Selangor",
+                "url": "https://www.airselangor.com/?lang=ms",
+                "initiative_code": "98",
+                "staff_only": false
+            }
+        ],
+        "45": [
+            {
+                "label": "Indeks Pencemaran Udara (MyEQMS)",
+                "url": "https://eqms.doe.gov.my/APIMS/main",
+                "initiative_code": null,
+                "staff_only": false
+            }
+        ],
+        "48": [
+            {
+                "label": "Peta cerita GES MBDK",
+                "url": "https://gesweb.mpklang.gov.my/portal/apps/MapJournal/index.html?appid=d5a22d76b0164db288c541a4194c35f1",
+                "initiative_code": null,
+                "staff_only": false
+            },
+            {
+                "label": "Paparan pemantauan kualiti air",
+                "url": "https://smg.twenviro.com.my/PublicSignage",
+                "initiative_code": "71",
+                "staff_only": false
+            },
+            {
+                "label": "Kamera banjir Daerah Klang, JPS",
+                "url": "https://infobanjirjps.selangor.gov.my/camera-district.html?districtId=6&lang=en",
+                "initiative_code": null,
+                "staff_only": false
+            }
+        ],
+        "49": [
+            {
+                "label": "Air Selangor",
+                "url": "https://www.airselangor.com/?lang=ms",
+                "initiative_code": "98",
+                "staff_only": false
+            }
+        ],
+        "54": [
+            {
+                "label": "Destinasi menarik di Klang",
+                "url": "https://www.mbdk.gov.my/ms/pelancongan/destinasi-menarik",
+                "initiative_code": "26",
+                "staff_only": false
+            }
+        ],
+        "55": [
+            {
+                "label": "Perpustakaan digital PPAS",
+                "url": "https://www.ppas.gov.my/en/elib-ppas-digital-library/",
+                "initiative_code": "31",
+                "staff_only": false
+            }
+        ],
+        "56": [
+            {
+                "label": "Perpustakaan digital PPAS",
+                "url": "https://www.ppas.gov.my/en/elib-ppas-digital-library/",
+                "initiative_code": "31",
+                "staff_only": false
+            }
+        ],
+        "59": [
+            {
+                "label": "Kenali VSP, PDRM",
+                "url": "https://www.rmp.gov.my/content/pdrminfo-kenali-vsp",
+                "initiative_code": "SL19",
+                "staff_only": false
+            }
+        ],
+        "64": [
+            {
+                "label": "Pusat latihan kemahiran SHRDC",
+                "url": "https://www.shrdc.org.my/",
+                "initiative_code": "29",
+                "staff_only": false
+            }
+        ],
+        "65": [
+            {
+                "label": "Pusat latihan kemahiran SHRDC",
+                "url": "https://www.shrdc.org.my/",
+                "initiative_code": "SC3",
+                "staff_only": false
+            }
+        ],
+        "83": [
+            {
+                "label": "Paparan pemantauan kualiti air",
+                "url": "https://smg.twenviro.com.my/PublicSignage",
+                "initiative_code": "71",
+                "staff_only": false
+            }
+        ],
+        "84": [
+            {
+                "label": "Paparan pemantauan kualiti air",
+                "url": "https://smg.twenviro.com.my/PublicSignage",
+                "initiative_code": "71",
+                "staff_only": false
+            }
+        ],
+        "85": [
+            {
+                "label": "Air Selangor",
+                "url": "https://www.airselangor.com/?lang=en",
+                "initiative_code": "SL17",
+                "staff_only": false
+            }
+        ]
+    }
+}

@@ -19,6 +19,7 @@ class SmartCityCatalog
                 'source_code' => $row->source_code,
                 'name' => $row->name,
                 'domain' => $row->domain,
+                'review_note' => $row->review_note,
                 'status' => $annual->get($row->code)?->status,
                 'agency' => $annual->get($row->code)?->agency,
                 'indicator_codes' => array_values(array_column(array_filter($indicators,
@@ -32,8 +33,46 @@ class SmartCityCatalog
                 'indicators' => $indicators,
                 'initiatives' => $initiatives,
             ],
-            'meta' => ['year' => $year, 'source' => 'BANDAR PINTAR.xlsx', 'live' => true],
+            'meta' => [
+                'year' => $year,
+                'source' => 'BANDAR PINTAR.xlsx',
+                'live' => true,
+                'status_years' => DB::table('smart_city_initiatives')->distinct()->orderByDesc('year')->pluck('year')
+                    ->map(static fn (mixed $value): int => (int) $value)->all(),
+            ],
         ];
+    }
+
+    /**
+     * The catalog without annual records, for the portal to show when the API is unavailable.
+     *
+     * @return array{data: array<string, mixed>, meta: array<string, mixed>}
+     */
+    public function snapshot(): array
+    {
+        $report = $this->report(now('Asia/Kuala_Lumpur')->year);
+        foreach ($report['data']['initiatives'] as &$initiative) {
+            $initiative['status'] = null;
+            $initiative['agency'] = null;
+        }
+        $report['meta'] = ['year' => null, 'source' => $report['meta']['source'], 'live' => false, 'status_years' => []];
+
+        return $report;
+    }
+
+    /**
+     * @param  list<int>  $codes
+     * @return list<array<string, mixed>>
+     */
+    public function confirmIndicators(array $codes, bool $confirmed): array
+    {
+        return DB::transaction(function () use ($codes, $confirmed): array {
+            $rows = DB::table('smart_city_indicator_catalog')->whereIn('code', $codes)->orderBy('code');
+            (clone $rows)->whereNotNull('domain')->where('domain_confirmed', ! $confirmed)
+                ->update(['domain_confirmed' => $confirmed, 'updated_at' => now()]);
+
+            return $rows->get()->map(fn (object $row): array => $this->indicator($row))->all();
+        });
     }
 
     /** @return array<string, mixed> */
@@ -112,7 +151,7 @@ class SmartCityCatalog
             if ($selected === $existing) {
                 if ($domainChanged && $existing) {
                     DB::table('smart_city_indicator_catalog')->where('code', $row->code)
-                        ->update(['domain_mapping_note' => null, 'updated_at' => now()]);
+                        ->update(['domain_mapping_note' => null, 'domain_confirmed' => false, 'updated_at' => now()]);
                 }
 
                 continue;
@@ -131,6 +170,7 @@ class SmartCityCatalog
             DB::table('smart_city_indicator_catalog')->where('code', $row->code)->update([
                 'initiative_codes' => json_encode($codes, JSON_THROW_ON_ERROR),
                 'domain_mapping_note' => null,
+                'domain_confirmed' => false,
                 'links' => json_encode($links, JSON_THROW_ON_ERROR), 'updated_at' => now(),
             ]);
         }

@@ -101,6 +101,9 @@ Route::put('api/v1/smart-city/indicators/{indicator}', [SmartCityCatalogControll
     ->whereNumber('indicator')
     ->middleware(['auth', EnsureStaffSession::class, 'throttle:executive-indicators-write'])
     ->name('smart-city.indicators.update');
+Route::patch('api/v1/smart-city/indicators/confirmation', [SmartCityCatalogController::class, 'confirm'])
+    ->middleware(['auth', EnsureStaffSession::class, 'throttle:executive-indicators-write'])
+    ->name('smart-city.indicators.confirm');
 
 Route::get('api/v1/population-profiles', [PopulationProfileController::class, 'index'])
     ->middleware('throttle:executive-indicators-read')->name('population-profiles.index');
