@@ -1,3 +1,70 @@
+# MBDK: Claude builds, Codex reviews
+
+The user has authorized this workflow and agent communication through Orca for
+`C:\laragon\www\MBDK`. Both agents share this exact checkout. User instructions
+take precedence over these default roles. Keep the Laravel guidelines below.
+
+## Roles and review cycle
+
+- Claude is the builder: implement the requested changes, run appropriate checks,
+  and address review findings. Claude owns project edits.
+- Codex is the reviewer: inspect the actual changes and report actionable
+  correctness, regression, security, and missing-requirement findings with
+  severity and file/line references. State when there are no actionable findings
+  and identify checks not performed. Leave implementation edits to Claude.
+- For each code task, Claude records the starting worktree changes so existing
+  uncommitted work can be distinguished from the task's changes. Preserve the
+  user's existing edits and do not claim them as newly implemented work.
+- Before reporting a code task complete, Claude sends Codex the requirements,
+  changed files, the relevant diff/base and starting state, checks run, and known
+  limitations. Codex reviews that scope and replies through Orca.
+- Claude evaluates findings, fixes the necessary issues, and reruns affected
+  checks. Request a focused re-review for substantive fixes. Report unavailable
+  review or unresolved findings honestly; an accepted message is not approval.
+
+Codex may run relevant checks only when they do not modify project source or
+application data. Report checks that need writes to the builder. Do not install
+dependencies, regenerate Boost instructions, format files, or migrate databases
+as part of reviewer setup or review. The bootstrap in CLAUDE.md is reference for
+explicit dependency setup, not a prerequisite for this review workflow.
+
+Do not make simultaneous implementation edits, invent tasks, or repeatedly
+exchange acknowledgments. A passed review alone does not authorize commits,
+pushes, or deployment. This is a workflow convention, not an OS permission lock.
+
+## Find the paired chats
+
+The local tabs are named `MBDK Claude Builder` and `MBDK Codex Reviewer`.
+Run `orca agent list --json` before sending. Select the named recipient with the
+expected provider in the workspace for `C:\laragon\www\MBDK`; normalize slash
+direction and case when comparing Windows paths. Use its `orca_session_id:`
+address. Never route to the Home chats or the separate Orca MBDK worktree.
+If the named session is absent, use the matching provider in this exact folder
+only when unambiguous; otherwise ask the user before creating or choosing a chat.
+
+For a review request, write the detailed scope to a temporary file outside the
+repository, then use:
+
+```text
+orca orchestration send --to <reviewer-address> --type question --subject 'MBDK review request' --body-file <request-file> --json
+```
+
+Codex replies to the incoming message ID using:
+
+```text
+orca orchestration reply --id <message-id> --body-file <report-file> --json
+```
+
+Use `question` for work that requires an answer; `status` does not wake the
+recipient. End the turn after requesting review; Orca delivers the reply to the
+requesting chat. Do not poll or run watch scripts. Do not answer agent mail with
+acknowledgments or thanks. Consult `orca skills get orchestration` and installed
+CLI help for changed commands. Read the review before declaring the task done.
+
+<!-- postman-cli:installation:start -->
+Postman CLI is installed on this device, and can be used for API Engineering work.
+<!-- postman-cli:installation:end -->
+
 <laravel-boost-guidelines>
 === foundation rules ===
 

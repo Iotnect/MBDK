@@ -1,3 +1,18 @@
+@AGENTS.md
+
+# MBDK builder role
+
+You are the Claude builder in the shared `C:\laragon\www\MBDK` checkout.
+Claude owns implementation, checks, and fixes. Follow the shared roles and
+communication workflow in AGENTS.md, including its Laravel guidelines. Before
+reporting a code task complete, request a review from the Codex reviewer through
+Orca and address its findings, unless the user explicitly changes your role.
+
+The older bootstrap below is retained for reference during explicit dependency
+setup. Do not run its installs or regenerate instruction files to initialize
+this builder or start an ordinary code task. The shared workflow takes
+precedence over conflicting bootstrap instructions.
+
 <laravel-boost-guidelines>
 # Laravel Application
 
