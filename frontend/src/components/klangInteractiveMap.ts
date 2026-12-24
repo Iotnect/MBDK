@@ -1,0 +1,358 @@
+import { GeoJSONSource, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, ScaleControl, type GeoJSONSourceSpecification, type LayerSpecification, type LngLatLike, type PositionAnchor, type StyleSpecification } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import type { Position } from 'geojson';
+import type { MapData, MapFeature } from '../data/klangGeography';
+import { klangLandmarks, type KlangLandmark } from '../data/klangLandmarks';
+import { aerialStyle, createLandmarkPin } from './klangAerialStyle';
+import { pinSymbol, type MonitoringPin, type PinMap } from './monitoringPins';
+import { cameraPopup, publicCameras } from './PublicCameraLayer';
+
+export type AerialLayer = 'building' | 'landmark' | 'boundary' | 'road' | 'water' | 'place';
+
+interface InteractiveMapOptions {
+    container: HTMLElement;
+    rotating: boolean;
+    demoCameras: boolean;
+    onReady: () => void;
+    onUnavailable: () => void;
+    onRotationEnd: () => void;
+    onPinOpen: () => void;
+}
+
+export interface InteractiveMap extends PinMap {
+    setGeography: (data: MapData) => void;
+    showAll: () => void;
+    selectFeatures: (features: MapFeature[]) => void;
+    selectPoint: (latitude: number, longitude: number, label: string) => void;
+    contains: (latitude: number, longitude: number) => boolean;
+    setLayer: (layer: AerialLayer, visible: boolean) => void;
+    setRotating: (rotating: boolean) => void;
+    destroy: () => void;
+}
+
+const DEGREES_PER_SECOND = 1.5;
+const OVERVIEW_BEARING = -18;
+const OVERVIEW_PITCH = 50;
+const FAR_ZOOM = 12.5;
+/** Extent of Daerah Klang in the OpenStreetMap boundary. */
+const DISTRICT: [number, number, number, number] = [101.2168, 2.8848, 101.5723, 3.192];
+
+const layerIds: Record<Exclude<AerialLayer, 'landmark'>, string[]> = {
+    building: ['buildings'],
+    boundary: ['boundary-glow', 'boundary'],
+    road: ['minor-roads', 'rail', 'major-roads-glow', 'major-roads', 'road-names'],
+    water: ['waterway', 'water-names'],
+    place: ['places'],
+};
+
+const underBuildings: LayerSpecification[] = [
+    { id: 'boundary-glow', type: 'line', source: 'boundary', paint: { 'line-color': '#fb7185', 'line-width': 10, 'line-blur': 8, 'line-opacity': 0.35 } },
+    { id: 'boundary', type: 'line', source: 'boundary', paint: { 'line-color': '#fb7185', 'line-width': 2.5, 'line-dasharray': [4, 3] } },
+    { id: 'selected-lines', type: 'line', source: 'selection', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffd66e', 'line-width': 7 } },
+    { id: 'selected-points', type: 'circle', source: 'selection', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 9, 'circle-color': '#ffd66e', 'circle-opacity': 0.45, 'circle-stroke-color': '#ffd66e', 'circle-stroke-width': 3, 'circle-pitch-alignment': 'map' } },
+];
+
+const labels: LayerSpecification[] = [
+    { id: 'road-names', type: 'symbol', source: 'klang', 'source-layer': 'transportation_name', minzoom: 13.5, layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12 }, paint: { 'text-color': '#f4e6cb', 'text-halo-color': '#10201f', 'text-halo-width': 1.6 } },
+    { id: 'places', type: 'symbol', source: 'places', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['match', ['get', 'place'], ['city', 'town'], 15, 12.5], 'symbol-sort-key': ['match', ['get', 'place'], 'city', 0, 'town', 1, 2] }, paint: { 'text-color': '#ffffff', 'text-halo-color': '#10201f', 'text-halo-width': 1.8 } },
+];
+
+function interactiveStyle(): StyleSpecification {
+    const empty: GeoJSONSourceSpecification = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };
+    const buildings = aerialStyle.layers.findIndex((layer) => layer.id === 'buildings');
+    return {
+        ...aerialStyle,
+        sources: { ...aerialStyle.sources, boundary: empty, places: empty, selection: empty },
+        layers: [...aerialStyle.layers.slice(0, buildings), ...underBuildings, ...aerialStyle.layers.slice(buildings), ...labels],
+    };
+}
+
+function landmarkPopup(landmark: KlangLandmark): HTMLElement {
+    const popup = document.createElement('article');
+    const title = document.createElement('strong');
+    title.textContent = landmark.name;
+    const fact = document.createElement('p');
+    fact.textContent = landmark.fact;
+    popup.append(title, fact);
+    if (landmark.photo) {
+        const credit = document.createElement('p');
+        const link = document.createElement('a');
+        link.href = landmark.photo.source;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = `${landmark.photo.author}, ${landmark.photo.licence}`;
+        credit.append('Foto: ', link);
+        popup.append(credit);
+    }
+    const note = document.createElement('p');
+    note.textContent = 'Maklumat mercu tanda statik';
+    popup.append(note);
+    return popup;
+}
+
+function textPopup(text: string): HTMLElement {
+    const popup = document.createElement('p');
+    popup.textContent = text;
+    return popup;
+}
+
+function createPinButton(className: string, label: string, symbol: string): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.innerHTML = pinSymbol(symbol);
+    return button;
+}
+
+function eachPosition(coordinates: unknown, visit: (position: Position) => void): void {
+    if (!Array.isArray(coordinates)) { return; }
+    if (typeof coordinates[0] === 'number') { visit(coordinates as Position); return; }
+    coordinates.forEach((part) => eachPosition(part, visit));
+}
+
+export function createInteractiveMap({ container, rotating: initiallyRotating, demoCameras, onReady, onUnavailable, onRotationEnd, onPinOpen }: InteractiveMapOptions): InteractiveMap {
+    const district = new LngLatBounds(DISTRICT);
+    const map = new MapLibreMap({
+        container,
+        style: interactiveStyle(),
+        center: district.getCenter(),
+        zoom: 10,
+        pitch: OVERVIEW_PITCH,
+        bearing: OVERVIEW_BEARING,
+        minZoom: 9,
+        maxZoom: 18,
+        maxPitch: 65,
+        maxBounds: [[DISTRICT[0] - 0.25, DISTRICT[1] - 0.25], [DISTRICT[2] + 0.25, DISTRICT[3] + 0.25]],
+        pixelRatio: Math.min(window.devicePixelRatio, 1.5),
+        canvasContextAttributes: { failIfMajorPerformanceCaveat: true },
+        locale: {
+            'Map.Title': 'Peta 3D interaktif daerah Klang',
+            'NavigationControl.ZoomIn': 'Zum masuk',
+            'NavigationControl.ZoomOut': 'Zum keluar',
+            'NavigationControl.ResetBearing': 'Seret untuk memutar peta, klik untuk menghala ke utara',
+            'Popup.Close': 'Tutup maklumat',
+            'AttributionControl.ToggleAttribution': 'Papar atau sembunyi sumber peta',
+        },
+    });
+    map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
+    map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left');
+
+    let rotating = initiallyRotating;
+    let ready = false;
+    let destroyed = false;
+    let frame = 0;
+    let previousTime = 0;
+    let popup: Popup | null = null;
+    let popupContent: HTMLElement | null = null;
+    let openKey: string | null = null;
+    let monitoring: { pin: MonitoringPin; marker: Marker }[] = [];
+
+    function tick(time: number): void {
+        frame = 0;
+        if (destroyed || !rotating || !ready) { return; }
+        const seconds = Math.min(0.1, (time - previousTime) / 1000);
+        previousTime = time;
+        // Hold still while a pin is being aimed at.
+        if (!document.hidden && !container.querySelector('.maplibregl-marker:is(:hover, :focus-visible)')) {
+            map.setBearing(map.getBearing() + DEGREES_PER_SECOND * seconds);
+        }
+        frame = requestAnimationFrame(tick);
+    }
+
+    function startRotation(): void {
+        if (frame || !rotating || !ready) { return; }
+        previousTime = performance.now();
+        frame = requestAnimationFrame(tick);
+    }
+
+    function stopRotation(): void {
+        if (!rotating) { return; }
+        rotating = false;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        onRotationEnd();
+    }
+
+    function closePopup(): void {
+        popup?.remove();
+        popup = null;
+        popupContent = null;
+        openKey = null;
+    }
+
+    function openPopup(position: LngLatLike, content: HTMLElement, options: { key?: string; opener?: HTMLElement; anchor?: PositionAnchor; offset?: number; onClose?: () => void } = {}): void {
+        closePopup();
+        const { key = null, opener, anchor, offset = 22, onClose } = options;
+        const next = new Popup({ maxWidth: 'min(21rem, calc(100vw - 3rem))', anchor, offset, closeOnClick: false }).setLngLat(position).setDOMContent(content).addTo(map);
+        next.getElement().addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') { return; }
+            event.stopPropagation();
+            next.remove();
+        });
+        opener?.setAttribute('aria-expanded', 'true');
+        next.on('close', () => {
+            opener?.setAttribute('aria-expanded', 'false');
+            const focused = document.activeElement;
+            if (!focused || focused === document.body || next.getElement()?.contains(focused)) { opener?.focus({ preventScroll: true }); }
+            if (popup === next) { popup = null; popupContent = null; openKey = null; }
+            onClose?.();
+        });
+        popup = next;
+        popupContent = content;
+        openKey = key;
+    }
+
+    /** Brings a point into the lower half so its popup has room above. */
+    function flyTo(position: LngLatLike, minimumZoom: number, offsetShare = 0.2): void {
+        stopRotation();
+        map.easeTo({ center: position, zoom: Math.max(map.getZoom(), minimumZoom), offset: [0, container.clientHeight * offsetShare], duration: 1400 });
+    }
+
+    function setSelection(features: MapFeature[]): void {
+        map.getSource<GeoJSONSource>('selection')?.setData({ type: 'FeatureCollection', features });
+    }
+
+    function showAll(animate = true): void {
+        closePopup();
+        setSelection([]);
+        map.fitBounds(district, { pitch: OVERVIEW_PITCH, bearing: OVERVIEW_BEARING, padding: 24, duration: animate ? 1400 : 0 });
+    }
+
+    const landmarks = klangLandmarks.map((landmark) => {
+        const element = createLandmarkPin(landmark, 'button', () => {
+            onPinOpen();
+            flyTo(landmark.position, landmark.zoom - 0.6, container.clientWidth < 640 ? -0.07 : 0.1);
+            landmarks.forEach((other) => other.element.classList.toggle('is-active', other.element === element));
+            openPopup(landmark.position, landmarkPopup(landmark), { opener: element, anchor: 'top', offset: 30, onClose: () => element.classList.remove('is-active') });
+        });
+        element.setAttribute('type', 'button');
+        element.setAttribute('aria-label', `Mercu tanda: ${landmark.name}`);
+        const marker = new Marker({ element, anchor: 'bottom', opacityWhenCovered: '1' }).setLngLat(landmark.position).addTo(map);
+        return { element, marker };
+    });
+
+    if (demoCameras) {
+        for (const camera of publicCameras) {
+            const position: [number, number] = [camera.coordinates[1], camera.coordinates[0]];
+            const element = createPinButton('public-camera-pin', `Kamera demo ${camera.id}`, '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3z"/>');
+            element.setAttribute('aria-expanded', 'false');
+            element.addEventListener('click', () => {
+                onPinOpen();
+                flyTo(position, 13, 0.3);
+                openPopup(position, cameraPopup(camera), { opener: element });
+            });
+            new Marker({ element, opacityWhenCovered: '1' }).setLngLat(position).addTo(map);
+        }
+    }
+
+    function openPin(key: string, minimumZoom = 15.5): void {
+        const target = monitoring.find(({ pin }) => pin.key === key);
+        if (!target) { return; }
+        const position: [number, number] = [target.pin.longitude, target.pin.latitude];
+        onPinOpen();
+        flyTo(position, minimumZoom);
+        openPopup(position, target.pin.popup(), { key, opener: target.marker.getElement() });
+    }
+
+    function createMonitoringMarker(pin: MonitoringPin): Marker {
+        const element = createPinButton('public-monitoring-pin', pin.label, pin.symbol);
+        element.setAttribute('aria-expanded', 'false');
+        element.addEventListener('click', () => openPin(pin.key, 13.5));
+        return new Marker({ element, opacityWhenCovered: '1' }).setLngLat([pin.longitude, pin.latitude]).addTo(map);
+    }
+
+    function refreshPopup(pin: MonitoringPin): void {
+        popup?.setLngLat([pin.longitude, pin.latitude]);
+        const next = pin.popup();
+        if (!popupContent || popupContent.textContent === next.textContent) { return; }
+        const hadFocus = popupContent.contains(document.activeElement);
+        popupContent.replaceChildren(...next.childNodes);
+        if (hadFocus) { popupContent.querySelector('a')?.focus({ preventScroll: true }); }
+    }
+
+    const updateDistance = () => container.classList.toggle('klang-map--far', map.getZoom() < FAR_ZOOM);
+    map.on('zoom', updateDistance);
+    for (const interaction of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const) {
+        map.on(interaction, (event) => { if (event.originalEvent) { stopRotation(); } });
+    }
+    map.getCanvas().addEventListener('keydown', stopRotation);
+    map.getCanvas().addEventListener('pointerdown', stopRotation);
+    map.getCanvas().addEventListener('webglcontextlost', onUnavailable);
+    map.on('error', (event) => {
+        // Without the tile index there is no city to draw; single missing tiles are harmless.
+        const failure = event as unknown as { sourceId?: string; tile?: unknown };
+        if (!ready && failure.sourceId === 'klang' && !failure.tile) { onUnavailable(); }
+    });
+    map.once('load', () => {
+        ready = true;
+        onReady();
+        startRotation();
+    });
+    showAll(false);
+    updateDistance();
+
+    return {
+        openPin: (key) => openPin(key),
+        showPins(pins) {
+            const open = pins.find(({ key }) => key === openKey);
+            if (openKey && !open) { closePopup(); }
+            // Refreshed records keep their button, so focus and the open popup survive.
+            const previous = [...monitoring];
+            monitoring = pins.map((pin) => {
+                const index = previous.findIndex((entry) => entry.pin.key === pin.key);
+                const marker = index < 0 ? createMonitoringMarker(pin) : previous.splice(index, 1)[0].marker;
+                const element = marker.getElement();
+                element.title = pin.label;
+                element.setAttribute('aria-label', pin.label);
+                element.style.setProperty('--monitoring-pin-color', pin.color);
+                marker.setLngLat([pin.longitude, pin.latitude]);
+                return { pin, marker };
+            });
+            previous.forEach(({ marker }) => marker.remove());
+            if (open) { refreshPopup(open); }
+        },
+        setGeography(data) {
+            const only = (kind: MapFeature['properties']['kind']) => ({ type: 'FeatureCollection' as const, features: data.features.filter((feature) => feature.properties.kind === kind) });
+            map.getSource<GeoJSONSource>('boundary')?.setData(only('boundary'));
+            map.getSource<GeoJSONSource>('places')?.setData(only('place'));
+        },
+        showAll: () => { stopRotation(); showAll(); },
+        selectFeatures(features) {
+            stopRotation();
+            closePopup();
+            setSelection(features);
+            const bounds = new LngLatBounds();
+            features.forEach(({ geometry }) => { if ('coordinates' in geometry) { eachPosition(geometry.coordinates, ([lng, lat]) => bounds.extend([lng, lat])); } });
+            map.fitBounds(bounds, { pitch: map.getPitch(), bearing: map.getBearing(), padding: { top: 90, right: 60, bottom: 90, left: 60 }, maxZoom: 15.5, duration: 1400 });
+        },
+        selectPoint(latitude, longitude, label) {
+            setSelection([{ type: 'Feature', geometry: { type: 'Point', coordinates: [longitude, latitude] }, properties: { kind: 'place', name: label, osm_id: '' } }]);
+            flyTo([longitude, latitude], 15.5);
+            openPopup([longitude, latitude], textPopup(label));
+        },
+        contains: (latitude, longitude) => district.contains([longitude, latitude]),
+        setLayer(layer, visible) {
+            if (layer === 'landmark') {
+                landmarks.forEach(({ element }) => { element.hidden = !visible; });
+                if (!visible && landmarks.some(({ element }) => element.classList.contains('is-active'))) { closePopup(); }
+                return;
+            }
+            layerIds[layer].forEach((id) => map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none'));
+            // Rivers and canals share a layer with the sea, which always stays.
+            if (layer === 'water') { map.setFilter('water', visible ? null : ['==', ['get', 'class'], 'ocean']); }
+        },
+        setRotating(next) {
+            rotating = next;
+            startRotation();
+        },
+        destroy() {
+            destroyed = true;
+            cancelAnimationFrame(frame);
+            map.getCanvas().removeEventListener('webglcontextlost', onUnavailable);
+            closePopup();
+            map.remove();
+        },
+    };
+}

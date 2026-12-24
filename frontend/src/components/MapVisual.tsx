@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
-import type { Feature, FeatureCollection, Geometry } from 'geojson';
+import type { Geometry } from 'geojson';
 import { Layers3, LocateFixed, Search, X } from 'lucide-react';
+import { loadGeography, parseCoordinates, searchGeography, type Kind, type MapData, type MapFeature } from '../data/klangGeography';
 import { HardcodedIndicator } from './ui';
 import 'leaflet/dist/leaflet.css';
 import './MapVisual.css';
 
-type Kind = 'boundary' | 'road' | 'water' | 'place';
-type MapFeature = Feature<Geometry, { kind: Kind; name: string; highway?: string; place?: string; osm_id: string }>;
-type MapData = FeatureCollection<Geometry, MapFeature['properties']> & { snapshot: string };
 type MapPalette = Record<'boundary' | 'land' | 'water' | 'majorRoad' | 'connectorRoad' | 'localRoad' | 'place' | 'selection', string> & { landOpacity: number };
 
 const roadStyles = {
@@ -36,18 +34,6 @@ function featureStyle(kind: Kind, palette: MapPalette, highway = ''): L.PathOpti
     const { color, weight } = roadStyle(highway);
     return { color: palette[color], weight, opacity: 1 };
 }
-let cachedData: Promise<MapData> | undefined;
-
-function loadData() {
-    cachedData ??= fetch(`${import.meta.env.BASE_URL}klang.geojson`).then(async (response) => {
-        if (!response.ok) { throw new Error('GeoJSON unavailable'); }
-        const data = await response.json() as MapData;
-        if (data.type !== 'FeatureCollection' || !data.features?.length) { throw new Error('Invalid GeoJSON'); }
-        return data;
-    }).catch((error: unknown) => { cachedData = undefined; throw error; });
-    return cachedData;
-}
-
 function textNode(text: string) {
     const node = document.createElement('span');
     node.textContent = text;
@@ -98,7 +84,7 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
         map.attributionControl.addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> | ODbL');
         const observer = new ResizeObserver(() => map.invalidateSize());
         observer.observe(container.current);
-        loadData().then((dataset) => {
+        loadGeography().then((dataset) => {
             if (!active) { return; }
             const palette = readPalette(container.current!);
             for (const kind of ['boundary', 'water', 'road', 'place'] as const) {
@@ -208,25 +194,12 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
         }
     }, [focusRoad, focusRequest, data]);
 
-    const results: { name: string; features: MapFeature[] }[] = [];
-    if (query.trim().length >= 2 && data) {
-        const term = query.trim().toLowerCase();
-        const grouped = new Map<string, MapFeature[]>();
-        for (const feature of data.features) {
-            const { name, kind } = feature.properties;
-            if (kind !== 'boundary' && name && name.toLowerCase().includes(term)) {
-                const group = grouped.get(name) ?? [];
-                group.push(feature);
-                grouped.set(name, group);
-            }
-        }
-        results.push(...Array.from(grouped, ([name, features]) => ({ name, features })).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 6));
-    }
+    const results = searchGeography(data, query);
 
     function submitSearch() {
-        const coordinates = query.trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+        const coordinates = parseCoordinates(query);
         if (coordinates && mapRef.current) {
-            const point = L.latLng(Number(coordinates[1]), Number(coordinates[2]));
+            const point = L.latLng(coordinates.latitude, coordinates.longitude);
             if (!boundaryRef.current?.contains(point)) { setMessage('Koordinat di luar liputan peta Klang.'); return; }
             if (selectionRef.current) { mapRef.current.removeLayer(selectionRef.current); }
             selectionRef.current = L.circleMarker(point, { radius: 8, color: readPalette(container.current!).selection }).addTo(mapRef.current).bindPopup(textNode(query)).openPopup();

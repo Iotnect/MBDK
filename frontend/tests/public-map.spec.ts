@@ -1,8 +1,24 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const tile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg==', 'base64');
 
+/** The 3D map is the default; its city tiles are empty here so tests do not depend on the network. */
+const aerial = (page: Page) => page.locator('.klang-map--aerial');
+
+async function withoutWebGl(page: Page) {
+    await page.addInitScript(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+            return type.startsWith('webgl') ? null : Reflect.apply(original, this, [type, ...rest]);
+        } as typeof original;
+    });
+}
+
 test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('https://tiles.openfreemap.org/**', (route) => route.request().url().endsWith('/planet')
+        ? route.fulfill({ json: { tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/test/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14 } })
+        : route.fulfill({ status: 204 }));
     await page.route('**/api/v1/public/monitoring/*', (route) => route.fulfill({ json: { data: [], meta: { receivedAt: '2026-12-22T10:00:00+08:00' } } }));
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: { authorized: false, user: null, permissions: [], csrfToken: 'test-csrf' } } }));
     await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ contentType: 'image/png', body: tile }));
@@ -58,9 +74,11 @@ test('public monitoring legend maps coordinates and keeps unlocated cameras in i
     await expect(map.locator('.public-monitoring-pin')).toHaveCount(3);
     await page.screenshot({ path: testInfo.outputPath('public-monitoring-legend.png'), fullPage: true });
     await flood.getByRole('button', { name: 'Kamera Bandar Klang', exact: true }).click();
+    const popup = map.locator('.maplibregl-popup-content');
+    await expect(popup).toContainText('Kamera Bandar Klang');
+    await expect(popup).toContainText('Dalam talian');
     await page.keyboard.press('Escape');
-    await expect(map.locator('.leaflet-popup-content')).toContainText('Kamera Bandar Klang');
-    await expect(map.locator('.leaflet-popup-content')).toContainText('Dalam talian');
+    await expect(popup).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(requests).toEqual([]);
 });
@@ -96,31 +114,33 @@ test('the homepage map link opens the full public map without requesting operati
     const map = page.locator('.klang-map--public');
     const search = page.getByRole('textbox', { name: 'Cari lokasi atau koordinat pada peta' });
     await expect(search).toBeEnabled({ timeout: 20000 });
-    await expect(map).toHaveClass(/has-osm-tiles/);
+    await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready');
     if (process.env.E2E_SESSION_MODE === 'true') {
         await expect(page.getByRole('button', { name: /Kamera demo/ })).toHaveCount(0);
     }
-    await expect(map.locator('.leaflet-tile-loaded').first()).toBeVisible();
-    await expect(map.getByRole('link', { name: 'OpenStreetMap contributors' })).toBeVisible();
     await search.fill('Jalan Meru');
     await map.getByRole('button', { name: 'Jalan Meru', exact: true }).click();
     await expect(map.getByRole('status')).toHaveText('Jalan Meru');
     await map.getByRole('button', { name: 'Papar seluruh daerah Klang' }).click();
     await search.fill('3.043, 101.449');
     await map.getByRole('button', { name: 'Cari pada peta' }).click();
-    await expect(map.locator('.leaflet-popup-content')).toContainText('3.043, 101.449');
+    await expect(map.locator('.maplibregl-popup-content')).toContainText('3.043, 101.449');
+    await search.fill('1.3, 103.8');
+    await map.getByRole('button', { name: 'Cari pada peta' }).click();
+    await expect(map.getByRole('status')).toHaveText('Koordinat di luar liputan peta Klang.');
     await map.getByRole('button', { name: 'Pilih lapisan peta' }).click();
-    await page.getByRole('checkbox', { name: 'Peta asas OSM berwarna' }).uncheck();
-    await expect(map.locator('.leaflet-tile')).toHaveCount(0);
-    await page.getByRole('checkbox', { name: 'Peta asas OSM berwarna' }).check();
-    await expect(map).toHaveClass(/has-osm-tiles/);
+    for (const layer of ['Bangunan 3D', 'Rangkaian jalan', 'Sungai / terusan']) {
+        await page.getByRole('checkbox', { name: layer }).uncheck();
+        await page.getByRole('checkbox', { name: layer }).check();
+    }
+    await expect(map.locator('.klang-pin').first()).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Mercu tanda' }).uncheck();
+    await expect(map.locator('.klang-pin').first()).toBeHidden();
     await page.getByRole('checkbox', { name: 'Sempadan daerah' }).uncheck();
     await page.getByRole('checkbox', { name: 'Sempadan daerah' }).check();
     await page.getByRole('checkbox', { name: 'Nama tempat' }).focus();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('checkbox', { name: 'Nama tempat' })).toHaveCount(0);
-    await expect(map.locator('.klang-osm-tile').first()).toHaveCSS('filter', 'none');
-    await expect(page.getByRole('button', { name: /^Peta (cerah|malam)$/ })).toHaveCount(0);
     await map.getByRole('button', { name: 'Papar seluruh daerah Klang' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('public-map.png'), fullPage: true });
@@ -130,10 +150,12 @@ test('the homepage map link opens the full public map without requesting operati
     expect(errors).toEqual([]);
 });
 
-test('public map shows distinct road classes and retries when OSM tiles fail', async ({ page }) => {
+test('without WebGL the 2D map is shown with distinct road classes and retries when OSM tiles fail', async ({ page }) => {
+    await withoutWebGl(page);
     let unavailable = true;
     await page.route('https://tile.openstreetmap.org/**', (route) => unavailable ? route.abort() : route.fulfill({ contentType: 'image/png', body: tile }));
     await page.goto('/peta-interaktif');
+    await expect(page.getByText('Peta 3D tidak dapat dimuatkan pada peranti ini.', { exact: false })).toBeVisible({ timeout: 20000 });
     await expect(page.getByText('Peta asas OSM tidak dapat dimuatkan.', { exact: false })).toBeVisible({ timeout: 20000 });
     const map = page.locator('.klang-map--public');
     await expect(map.getByRole('textbox')).toBeEnabled();
@@ -170,7 +192,7 @@ test('two public demo camera pins open different supplied images with keyboard a
         await expect.poll(() => snapshot.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
         await page.screenshot({ path: testInfo.outputPath(`${id}.png`), fullPage: true });
-        await map.getByRole('button', { name: 'Tutup maklumat kamera' }).click();
+        await map.getByRole('button', { name: 'Tutup maklumat' }).click();
         await expect(popup).toHaveCount(0);
     }
 });
@@ -210,4 +232,90 @@ test('anonymous visitors cannot open staff maps even with demo credentials in st
     }
     await page.goto('/peta-interaktif');
     await expect(page.getByRole('textbox')).toBeEnabled({ timeout: 20000 });
+});
+
+test('visitors can switch between the 3D and 2D maps and keep the live pins', async ({ page }) => {
+    await page.route('**/api/v1/public/monitoring/traffic', (route) => route.fulfill({ json: { data: [{ id: '1', name: 'Simpang Aktif', status: 'active', latitude: 3.043, longitude: 101.449 }], meta: { receivedAt: '2026-12-22T17:05:00+08:00' } } }));
+    await page.goto('/peta-interaktif');
+    const pin = page.getByRole('button', { name: 'Status lampu isyarat: Simpang Aktif', exact: true });
+    await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    await expect(pin).toHaveCount(1);
+
+    await page.getByRole('button', { name: 'Pilih lapisan peta' }).click();
+    await page.getByRole('button', { name: 'Tukar ke peta 2D' }).click();
+    await expect(aerial(page)).toHaveCount(0);
+    await expect(page.locator('.klang-map--public')).toHaveClass(/has-osm-tiles/, { timeout: 20000 });
+    await expect(pin).toHaveCount(1);
+
+    await page.getByRole('button', { name: 'Pilih lapisan peta' }).click();
+    await page.getByRole('button', { name: 'Tukar ke peta 3D' }).click();
+    await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    await expect(pin).toHaveCount(1);
+});
+
+test('a landmark opens its photo, facts and credit in the 3D map', async ({ page }) => {
+    await page.goto('/peta-interaktif');
+    await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    const landmark = page.getByRole('button', { name: 'Mercu tanda: Pulau Ketam', exact: true });
+    await landmark.focus();
+    await landmark.press('Enter');
+    await expect(landmark).toHaveClass(/is-active/);
+    const popup = page.locator('.maplibregl-popup-content');
+    await expect(popup).toContainText('Kampung nelayan di atas tiang');
+    await expect(popup.getByRole('link', { name: 'Pescov, CC BY-SA 3.0' })).toBeVisible();
+    await popup.getByRole('button', { name: 'Tutup maklumat' }).click();
+    await expect(popup).toHaveCount(0);
+    await expect(landmark).not.toHaveClass(/is-active/);
+    await expect(landmark).toBeFocused();
+});
+
+test('the 3D map turns slowly until it is paused or used', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/peta-interaktif');
+    await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    const position = () => page.locator('.klang-pin[data-landmark="pulau-ketam"]').evaluate((pin) => (pin as HTMLElement).style.transform);
+    const start = await position();
+    await expect.poll(position).not.toBe(start);
+
+    await page.getByRole('button', { name: 'Jeda putaran peta' }).click();
+    const paused = await position();
+    await page.waitForTimeout(500);
+    expect(await position()).toBe(paused);
+
+    await page.getByRole('button', { name: 'Putar peta' }).click();
+    await expect.poll(position).not.toBe(paused);
+    const box = (await aerial(page).boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.3);
+    await expect(page.getByRole('button', { name: 'Putar peta' })).toBeVisible();
+});
+
+test('an open monitoring popup follows refreshed data and returns focus to its pin', async ({ page }) => {
+    await page.clock.install();
+    const record = { id: '1', name: 'Simpang Ujian', status: 'active', latitude: 3.043, longitude: 101.449 };
+    let rows = [record];
+    await page.route('**/api/v1/public/monitoring/traffic', (route) => route.fulfill({ json: { data: rows, meta: { receivedAt: '2026-12-22T17:05:00+08:00' } } }));
+    await page.goto('/peta-interaktif');
+    await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    const pin = page.getByRole('button', { name: 'Status lampu isyarat: Simpang Ujian', exact: true });
+    await pin.focus();
+    await pin.press('Enter');
+    const popup = page.locator('.maplibregl-popup-content');
+    await expect(popup.getByText('Aktif', { exact: true })).toBeVisible();
+    await popup.getByRole('link').focus();
+
+    rows = [{ ...record, status: 'inactive' }];
+    await page.clock.fastForward(301_000);
+    await expect(popup.getByText('Tidak aktif', { exact: true })).toBeVisible();
+    await expect(pin).toHaveCSS('background-color', 'rgb(185, 28, 28)');
+    await expect(popup.getByRole('link')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
+    await expect(pin).toBeFocused();
+
+    await pin.press('Enter');
+    await expect(popup).toBeVisible();
+    rows = [];
+    await page.clock.fastForward(301_000);
+    await expect(popup).toHaveCount(0);
+    await expect(pin).toHaveCount(0);
 });

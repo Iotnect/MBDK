@@ -70,3 +70,41 @@
 .public-camera-error button:hover, .public-camera-error button:active { background: #e0f2fe; }
 .public-camera-error button:focus-visible { outline: 2px solid #006c91; outline-offset: 2px; }
 .public-camera-info figcaption { margin-top: 9px; font-size: 11px; line-height: 1.6; color: #475569; }
+
+/* The 3D public map, in the colours of the homepage hero. */
+.klang-map--aerial {
+    --map-surface: #13262a;
+    --map-text: #f1f5f4;
+    --map-border: #4a6064;
+    --map-background: #23444a;
+    --map-selection: #ffd66e;
+    background: #16292d;
+    color-scheme: dark;
+}
+.klang-map--aerial .maplibregl-map { font: inherit; }
+.klang-map--aerial .maplibregl-popup-content { max-height: min(24rem, 55vh); overflow-y: auto; border-radius: 0.75rem; padding: 0.9rem 2.9rem 0.9rem 1rem; background: #fff; color: #20374c; font-size: 0.75rem; line-height: 1.6; box-shadow: 0 10px 28px rgb(6 14 16 / 45%); }
+.klang-map--aerial .maplibregl-popup-content strong { font-size: 0.9375rem; }
+.klang-map--aerial .maplibregl-popup-content p { margin-top: 0.25rem; }
+.klang-map--aerial .maplibregl-popup-content a { color: #006f91; text-decoration: underline; }
+.klang-map--aerial .maplibregl-popup-close-button { width: 44px; height: 44px; font-size: 1.25rem; color: #20374c; }
+.klang-map--aerial .public-camera-info { min-width: min(15rem, 60vw); }
+.klang-map--aerial .maplibregl-popup { z-index: 3; }
+.klang-map--aerial .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.klang-map--aerial .maplibregl-ctrl-group { background: var(--map-surface); }
+.klang-map--aerial .maplibregl-ctrl-group button:not(:disabled):hover { background: var(--map-background); }
+.klang-map--aerial .maplibregl-ctrl-group button + button { border-color: var(--map-border); }
+.klang-map--aerial .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+.klang-map--aerial .maplibregl-ctrl.maplibregl-ctrl-attrib { background: var(--map-surface); color: var(--map-text); font-size: 10px; }
+.klang-map--aerial .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: var(--map-text); text-decoration: underline; }
+.klang-map--aerial .maplibregl-ctrl .maplibregl-ctrl-attrib-button.maplibregl-ctrl-attrib-button { background-color: transparent; filter: invert(1); }
+@media (max-width: 39.99rem) {
+    .klang-map--aerial .klang-pin.is-active .klang-pin__badge { width: 5rem; height: 5rem; }
+    .klang-map--aerial .klang-pin.is-active .klang-pin__stem { height: 1.5rem; }
+}
+.klang-map--aerial .maplibregl-ctrl-scale { border-color: var(--map-border); background: var(--map-surface); color: var(--map-text); }
+.klang-map--aerial :is(.public-monitoring-pin, .public-camera-pin) { width: 36px; height: 36px; cursor: pointer; }
+.klang-map--aerial .klang-map--far .public-monitoring-pin { width: 26px; height: 26px; border-width: 2px; }
+.klang-map--aerial .klang-map--far .public-monitoring-pin svg { width: 14px; height: 14px; }
+.klang-map--aerial .klang-map--far .klang-pin:not(.is-active, [data-district]) .klang-pin__name { display: none; }
+.klang-map--aerial .klang-pin[hidden] { display: none; }
+.klang-map--aerial .klang-pin:focus-visible { outline: 3px solid var(--map-selection); outline-offset: 3px; }

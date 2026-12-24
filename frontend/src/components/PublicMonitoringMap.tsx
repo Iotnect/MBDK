@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import L from 'leaflet';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type L from 'leaflet';
 import type { Geometry } from 'geojson';
 import { Camera, TrafficCone, Wind } from 'lucide-react';
 import { MapVisual } from './MapVisual';
+import { createLeafletPinMap, type MonitoringPin, type PinMap } from './monitoringPins';
+import { PublicAerialMap } from './PublicAerialMap';
 import { addPublicCameraLayer } from './PublicCameraLayer';
 import { isDemoAuth } from '../auth';
 import { isWithinMapBoundary } from '../data/mapCoverage';
 
 type SourceId = 'traffic' | 'flood-cameras' | 'air-quality';
+type MapView = '3d' | '2d';
 type MapLayerId = Exclude<SourceId, 'air-quality'>;
 interface MapRecord { id: string; name: string; details: string[]; latitude: number | null; longitude: number | null; color: string }
 interface SourceState { rows?: MapRecord[]; receivedAt?: string; error?: string; loading?: boolean }
@@ -66,16 +69,22 @@ function popupFor(row: MapRecord, source: typeof sources[number]): HTMLElement {
 }
 
 export function PublicMonitoringMap() {
-    const [map, setMap] = useState<L.Map | null>(null);
+    const [map, setMap] = useState<PinMap | null>(null);
+    const [view, setView] = useState<MapView>('3d');
+    const [fellBack, setFellBack] = useState(false);
     const [boundaries, setBoundaries] = useState<Geometry[]>([]);
     const [states, setStates] = useState<Partial<Record<SourceId, SourceState>>>({});
     const [visible, setVisible] = useState<Record<MapLayerId, boolean>>({ traffic: true, 'flood-cameras': true });
     const [attempt, setAttempt] = useState(0);
-    const [markers, setMarkers] = useState<Map<string, L.Marker>>(new Map());
-    const onMapReady = useCallback((instance: L.Map, mapBoundaries: Geometry[]) => {
+    const onFlatMapReady = useCallback((instance: L.Map, mapBoundaries: Geometry[]) => {
         if (isDemoAuth) { addPublicCameraLayer(instance); }
-        setMap(instance);
+        setMap(createLeafletPinMap(instance));
         setBoundaries(mapBoundaries);
+    }, []);
+    const onAerialUnavailable = useCallback(() => {
+        setMap(null);
+        setFellBack(true);
+        setView('2d');
     }, []);
     const hasMapLocation = useCallback((row: MapRecord): row is MapRecord & { latitude: number; longitude: number } => hasCoordinates(row) && isWithinMapBoundary(row.latitude, row.longitude, boundaries), [boundaries]);
 
@@ -101,41 +110,37 @@ export function PublicMonitoringMap() {
         return () => { controller.abort(); timers.forEach(clearTimeout); };
     }, [attempt]);
 
-    useEffect(() => {
-        if (!map) { return; }
-        const overlays: L.LayerGroup[] = [];
-        const nextMarkers = new Map<string, L.Marker>();
-        for (const source of mapSources) {
-            if (!visible[source.id]) { continue; }
-            const group = L.layerGroup().addTo(map);
-            overlays.push(group);
-            for (const row of states[source.id]?.rows ?? []) {
-                if (!hasMapLocation(row)) { continue; }
-                const marker = L.marker([row.latitude, row.longitude], {
-                    title: `${source.label}: ${row.name}`,
-                    icon: L.divIcon({ className: 'public-monitoring-pin', iconSize: [36, 36], iconAnchor: [18, 18], popupAnchor: [0, -20], html: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${source.symbol}</svg>` }),
-                }).bindPopup(() => popupFor(row, source), { maxWidth: 280, autoPanPaddingTopLeft: [12, 80] }).addTo(group);
-                marker.getElement()?.style.setProperty('--monitoring-pin-color', row.color);
-                marker.getElement()?.setAttribute('aria-label', `${source.label}: ${row.name}`);
-                nextMarkers.set(`${source.id}:${row.id}`, marker);
-            }
-        }
-        setMarkers(nextMarkers);
-        return () => { overlays.forEach((layer) => layer.remove()); };
-    }, [map, states, visible, hasMapLocation]);
+    const pins = useMemo<MonitoringPin[]>(() => mapSources.filter(({ id }) => visible[id]).flatMap((source) => (states[source.id]?.rows ?? []).filter(hasMapLocation).map((row) => ({
+        key: `${source.id}:${row.id}`,
+        label: `${source.label}: ${row.name}`,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        color: row.color,
+        symbol: source.symbol,
+        popup: () => popupFor(row, source),
+    }))), [states, visible, hasMapLocation]);
+
+    useEffect(() => { map?.showPins(pins); }, [map, pins]);
+
+    function switchView(next: MapView) {
+        setMap(null);
+        setFellBack(false);
+        setView(next);
+    }
 
     const controls = <div className="grid gap-3">
-        <div><h2 className="text-sm font-bold">Pemantauan Awam</h2><p className="mt-1 text-xs">Pilih lapisan atau lokasi untuk melihat maklumat.</p></div>
+        <div><h2 className="text-sm font-bold">Pemantauan Awam</h2><p className="mt-1 text-xs">Pilih lapisan atau lokasi untuk melihat maklumat.</p>
+            <button className="mt-2 min-h-11 w-full rounded border border-current/50 px-3 text-xs font-semibold" onClick={() => switchView(view === '3d' ? '2d' : '3d')} type="button">{view === '3d' ? 'Tukar ke peta 2D' : 'Tukar ke peta 3D'}</button></div>
         {mapSources.map(({ id, label, color, icon: Icon, source, url }) => {
             const state = states[id];
             const located = state?.rows?.filter(hasMapLocation).length ?? 0;
             const unlocated = state?.rows?.filter((row) => !hasCoordinates(row)).length ?? 0;
             const outside = boundaries.length ? state?.rows?.filter((row) => hasCoordinates(row) && !hasMapLocation(row)).length ?? 0 : 0;
-            return <fieldset className="min-w-0 rounded-lg border border-slate-300 px-3 pb-2 text-xs" key={id}>
+            return <fieldset className="min-w-0 rounded-lg border border-current/25 px-3 pb-2 text-xs" key={id}>
                 <legend className="sr-only">{label}</legend>
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
                     <input checked={visible[id]} type="checkbox" onChange={({ currentTarget: { checked } }) => setVisible((current) => ({ ...current, [id]: checked }))} />
-                    <Icon aria-hidden="true" className="shrink-0" size={16} style={{ color }} />{label}
+                    <span aria-hidden="true" className="shrink-0 rounded-full p-1 text-white" style={{ backgroundColor: color }}><Icon size={14} /></span>{label}
                 </label>
                 {id === 'traffic' && <p className="mb-2 flex flex-wrap gap-x-3 gap-y-1">{[['#047857', 'Aktif'], ['#b91c1c', 'Tidak aktif'], ['#64748b', 'Tidak diketahui']].map(([tone, text]) => <span className="flex items-center gap-1" key={text}><span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: tone }} />{text}</span>)}</p>}
                 {!state?.rows && !state?.error && <p role="status">Memuatkan…</p>}
@@ -145,35 +150,38 @@ export function PublicMonitoringMap() {
                     {!state.rows.length && <p className="mt-1">Tiada rekod daripada sumber.</p>}
                     {!!state.rows.length && <details className="mt-1">
                         <summary className="min-h-11 cursor-pointer py-3 font-medium">Senarai {id === 'flood-cameras' ? 'kamera' : 'lokasi'} ({state.rows.length})</summary>
-                        <ul className="max-h-52 divide-y divide-slate-200 overflow-y-auto overscroll-contain">
+                        <ul className="max-h-52 divide-y divide-current/20 overflow-y-auto overscroll-contain">
                             {state.rows.map((row) => <li className="py-2" key={row.id}>
-                                {hasMapLocation(row) ? <button className="w-full rounded text-left font-semibold underline underline-offset-2 disabled:opacity-60" disabled={!visible[id] || !markers.has(`${id}:${row.id}`)} onClick={() => { const marker = markers.get(`${id}:${row.id}`); if (marker && map) { map.setView(marker.getLatLng(), 15, { animate: false }); marker.openPopup(); } }} type="button">{row.name}</button> : <p className="font-semibold">{row.name}</p>}
+                                {hasMapLocation(row) ? <button className="w-full rounded text-left font-semibold underline underline-offset-2 disabled:opacity-60" disabled={!visible[id] || !map} onClick={() => map?.openPin(`${id}:${row.id}`)} type="button">{row.name}</button> : <p className="font-semibold">{row.name}</p>}
                                 {row.details.map((detail, index) => <p className="mt-1 break-words" key={index}>{detail}</p>)}
-                                {!hasCoordinates(row) && <p className="mt-1 text-slate-500">Koordinat belum tersedia · senarai sahaja</p>}
-                                {hasCoordinates(row) && !hasMapLocation(row) && <p className="mt-1 text-amber-800">{boundaries.length ? 'Koordinat sumber di luar liputan Klang · lokasi perlu disahkan' : 'Menunggu pengesahan liputan peta'} · senarai sahaja</p>}
+                                {!hasCoordinates(row) && <p className="mt-1 opacity-75">Koordinat belum tersedia · senarai sahaja</p>}
+                                {hasCoordinates(row) && !hasMapLocation(row) && <p className="mt-1 font-medium">{boundaries.length ? 'Koordinat sumber di luar liputan Klang · lokasi perlu disahkan' : 'Menunggu pengesahan liputan peta'} · senarai sahaja</p>}
                             </li>)}
                         </ul>
                         <a className="mt-1 inline-flex min-h-11 items-center underline underline-offset-2" href={url} target="_blank" rel="noopener noreferrer">{source}<span className="sr-only"> (tab baharu)</span></a>
-                        {state.receivedAt && <p className="text-[10px] text-slate-500">Data diterima {formatTime(state.receivedAt)}</p>}
+                        {state.receivedAt && <p className="text-[10px] opacity-75">Data diterima {formatTime(state.receivedAt)}</p>}
                     </details>}
                 </>}
                 {!state?.rows?.length && <a className="mt-1 inline-flex min-h-11 items-center underline underline-offset-2" href={url} target="_blank" rel="noopener noreferrer">{source}<span className="sr-only"> (tab baharu)</span></a>}
             </fieldset>;
         })}
-        {mapSources.some(({ id }) => states[id]?.error) && <button className="min-h-11 rounded border border-slate-400 px-3 text-xs font-semibold disabled:opacity-60" disabled={sources.some(({ id }) => states[id]?.loading)} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula data pemantauan</button>}
+        {mapSources.some(({ id }) => states[id]?.error) && <button className="min-h-11 rounded border border-current/50 px-3 text-xs font-semibold disabled:opacity-60" disabled={sources.some(({ id }) => states[id]?.loading)} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula data pemantauan</button>}
     </div>;
 
     const air = states['air-quality'];
     const reading = air?.rows?.[0];
-    return <div className="flex h-full min-h-0 flex-col bg-slate-50">
-        <section aria-labelledby="public-air-quality-title" className="mx-3 my-2 flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 sm:mx-4">
-            <h2 className="flex items-center gap-2 text-xs font-bold" id="public-air-quality-title"><Wind aria-hidden="true" className="text-violet-700" size={18} />Indeks Pencemar Udara Klang</h2>
-            {reading && <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><strong className="text-2xl font-bold tabular-nums">{reading.details[0]}</strong><span className="text-xs text-slate-600">{reading.details.slice(1).join(' · ')}</span></div>}
+    return <div className="flex h-full min-h-0 flex-col bg-[#0e1c1f]">
+        <section aria-labelledby="public-air-quality-title" className="mx-3 mb-2 flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl bg-[#1a3035] px-4 py-3 max-sm:gap-y-0 max-sm:py-1.5 text-white sm:mx-4">
+            <h2 className="flex items-center gap-2 text-xs font-bold" id="public-air-quality-title"><Wind aria-hidden="true" className="text-diraja-300" size={18} />Indeks Pencemar Udara Klang</h2>
+            {reading && <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><strong className="text-2xl font-bold tabular-nums">{reading.details[0]}</strong><span className="text-xs text-slate-200">{reading.details.slice(1).join(' · ')}</span></div>}
             {!air?.rows && !air?.error && <p className="text-xs" role="status">Memuatkan bacaan IPU…</p>}
             {air?.rows && !reading && <p className="text-xs">Tiada bacaan IPU daripada stesen Klang.</p>}
-            {air?.error && <div className="flex flex-wrap items-center gap-2 text-xs"><p role="status">{air.error}{reading && ' Bacaan terakhir dipaparkan.'}</p><button className="min-h-11 rounded border border-slate-300 px-3 font-semibold disabled:opacity-60" disabled={air.loading} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula IPU</button></div>}
-            <a className="inline-flex min-h-11 items-center text-xs text-violet-800 underline underline-offset-2" href="https://eqms.doe.gov.my/APIMS/main" target="_blank" rel="noopener noreferrer">Sumber: APIMS<span className="sr-only"> (tab baharu)</span></a>
+            {air?.error && <div className="flex flex-wrap items-center gap-2 text-xs"><p role="status">{air.error}{reading && ' Bacaan terakhir dipaparkan.'}</p><button className="min-h-11 rounded border border-white/40 px-3 font-semibold disabled:opacity-60" disabled={air.loading} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula IPU</button></div>}
+            <a className="inline-flex min-h-11 items-center text-xs text-slate-100 underline underline-offset-2" href="https://eqms.doe.gov.my/APIMS/main" target="_blank" rel="noopener noreferrer">Sumber: APIMS<span className="sr-only"> (tab baharu)</span></a>
         </section>
-        <div className="min-h-0 flex-1"><MapVisual fullScreen publicView onMapReady={onMapReady} layerControls={controls} /></div>
+        {fellBack && <p className="mx-3 mb-2 text-xs text-slate-100 sm:mx-4" role="status">Peta 3D tidak dapat dimuatkan pada peranti ini. Peta 2D dipaparkan.</p>}
+        <div className="min-h-0 flex-1">{view === '3d'
+            ? <PublicAerialMap layerControls={controls} onGeography={setBoundaries} onMapReady={setMap} onUnavailable={onAerialUnavailable} />
+            : <MapVisual fullScreen publicView onMapReady={onFlatMapReady} layerControls={controls} />}</div>
     </div>;
 }

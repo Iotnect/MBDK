@@ -1,11 +1,11 @@
 import L from 'leaflet';
 
-const cameras = [
+export const publicCameras = [
     { id: 'DEMO-01', location: 'Pusat bandar Klang', coordinates: [3.0448394, 101.4447363], image: 'public-camera-01.png', width: 830, height: 392 },
     { id: 'DEMO-02', location: 'Pelabuhan Klang', coordinates: [3.0027625, 101.3966735], image: 'public-camera-02.png', width: 822, height: 404 },
 ] as const;
 
-function cameraPopup(camera: typeof cameras[number]): HTMLElement {
+export function cameraPopup(camera: typeof publicCameras[number]): HTMLElement {
     const content = document.createElement('article');
     content.className = 'public-camera-info';
     content.setAttribute('aria-label', `Maklumat kamera ${camera.id}`);
@@ -57,7 +57,7 @@ function cameraPopup(camera: typeof cameras[number]): HTMLElement {
 }
 
 export function addPublicCameraLayer(map: L.Map): void {
-    for (const camera of cameras) {
+    for (const camera of publicCameras) {
         const icon = L.divIcon({
             className: 'public-camera-pin',
             iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -24],
