@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Download, LayoutGrid, Search } from 'lucide-react';
 import { fallbackDomainIcon, smartCityDomains } from '../data/smartCityDomains';
@@ -20,6 +20,12 @@ const reviewLabels: Record<Review, string> = { all: 'Semua status', pending: 'Me
 function matches(text: string, words: string[]): boolean {
     const value = text.toLowerCase();
     return words.every((word) => value.includes(word));
+}
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function scrollToStart(element: HTMLElement | null, smooth: boolean): void {
+    element?.scrollIntoView({ block: 'start', behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'instant' });
 }
 
 export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
@@ -55,6 +61,7 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
     const selection = `${selected}:${expanded ?? ''}`;
     const previousSelection = useRef(selection);
     const revealTarget = useRef<string | null>(requestedDomain ? selection : null);
+    const revealSmoothly = useRef(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -76,6 +83,14 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
         return () => controller.abort();
     }, [year, attempt, manage]);
 
+    // Fade the existing panel instead of remounting it, which would discard an unsaved staff draft.
+    const loaded = report !== null;
+    useLayoutEffect(() => {
+        if (!loaded || !selected || prefersReducedMotion()) { return; }
+        const fade = panel.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
+        return () => fade?.cancel();
+    }, [selected, loaded]);
+
     // Back and Forward restore a selection from the address, so show its list the same way a click does.
     useEffect(() => {
         if (previousSelection.current === selection) { return; }
@@ -83,6 +98,7 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
         if (navigationType !== 'POP') { return; }
         setQuery(''); setView('indicators'); setReview('all'); setEditing(null); setRecording(null);
         revealTarget.current = selected ? selection : null;
+        revealSmoothly.current = false;
     }, [selection, selected, navigationType]);
 
     // The chosen list renders below the domain cards, so move the reader to it once it is on the page.
@@ -91,9 +107,10 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
         const element = expanded ? document.getElementById(`${id}-indicator-${expanded}`) : panel.current;
         if (!element) { return; }
         revealTarget.current = null;
+        const smooth = revealSmoothly.current;
         // On Back, the browser moves focus to the address fragment after popstate; wait for it to finish.
         requestAnimationFrame(() => {
-            element.scrollIntoView({ block: 'start' });
+            scrollToStart(element, smooth);
             element.querySelector<HTMLElement>(expanded ? 'button' : 'h3')?.focus({ preventScroll: true });
         });
     });
@@ -111,6 +128,7 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
     function chooseDomain(domain: string) {
         setQuery(''); setView('indicators'); setLimit(listStep); setEditing(null); setRecording(null); clearMessages();
         revealTarget.current = `${domain}:`;
+        revealSmoothly.current = true;
         show(domain, null);
     }
 
@@ -118,6 +136,7 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
         const domain = indicator.domain ?? 'all';
         setQuery(''); setView('indicators'); setReview('all'); setEditing(null); setRecording(null); clearMessages();
         revealTarget.current = `${domain}:${indicator.code}`;
+        revealSmoothly.current = true;
         show(domain, indicator.code);
     }
 
@@ -244,7 +263,7 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0"><h3 className="break-words text-lg font-bold outline-none" tabIndex={-1}>{title}</h3>{!searching && selected && smartCityDomains[selected] && <p className={`mt-1 text-sm ${muted}`}>{smartCityDomains[selected].summary}</p>}</div>
                     {searching ? <button className={control} onClick={() => setQuery('')} type="button">Padam carian</button>
-                        : <button className={control} onClick={() => { domainList.current?.scrollIntoView({ block: 'start' }); domainList.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true }); }} type="button">Tukar domain</button>}
+                        : <button className={control} onClick={() => { scrollToStart(domainList.current, true); domainList.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true }); }} type="button">Tukar domain</button>}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div aria-label="Jenis senarai" className="flex flex-wrap gap-1" role="group">

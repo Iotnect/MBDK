@@ -47,6 +47,27 @@ test('choosing a domain brings its indicators into view and back returns to the 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`choosing a domain scrolls ${reducedMotion === 'reduce' ? 'at once with reduced motion' : 'gradually'}`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion });
+        await mockCatalog(page);
+        await page.goto('/#bandar-pintar');
+        await domainButton(page, 'Smart Governance').scrollIntoViewIfNeeded();
+        await page.evaluate(() => {
+            const positions = new Set<number>();
+            (window as unknown as { positions: Set<number> }).positions = positions;
+            window.addEventListener('scroll', () => positions.add(Math.round(window.scrollY)));
+        });
+        await domainButton(page, 'Smart Governance').click();
+        const panelTop = () => region(page).getByRole('heading', { name: 'Smart Governance', exact: true })
+            .evaluate((title) => Math.round(title.closest('.scroll-mt-24')!.getBoundingClientRect().top));
+        await expect.poll(panelTop).toBeGreaterThanOrEqual(95);
+        await expect.poll(panelTop).toBeLessThanOrEqual(97);
+        const steps = await page.evaluate(() => (window as unknown as { positions: Set<number> }).positions.size);
+        if (reducedMotion === 'reduce') { expect(steps).toBeLessThanOrEqual(2); } else { expect(steps).toBeGreaterThan(4); }
+    });
+}
+
 test('an indicator explains itself and leads to its initiatives and named links', async ({ page }, info) => {
     await mockCatalog(page);
     await page.goto('/#bandar-pintar');
@@ -250,6 +271,22 @@ test('changing links on a confirmed indicator needs a fresh JPB confirmation', a
     await form.getByRole('button', { name: 'Simpan pemetaan' }).click();
     await expect(page.getByText('Pemetaan indikator 2 berjaya disimpan.')).toBeVisible();
     expect(saved?.domain_confirmed).toBe(false);
+});
+
+test('searching keeps an unsaved mapping draft while its indicator still matches', async ({ page }) => {
+    test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Requires session-auth frontend.');
+    await mockCatalog(page, true);
+    await page.goto('/smart-city?domain=all&indikator=1');
+    await page.getByRole('button', { name: 'Kemaskini pemetaan & pautan' }).click();
+    const note = page.getByRole('textbox', { name: 'Asas pemetaan domain' });
+    await note.fill('Draf belum disimpan');
+    const search = region(page).getByRole('searchbox', { name: 'Cari dalam semua domain' });
+    await search.fill('City Services');
+    await expect(region(page).getByRole('heading', { name: /^Hasil carian/ })).toBeVisible();
+    await expect(note).toHaveValue('Draf belum disimpan');
+    await search.fill('');
+    await expect(region(page).getByRole('heading', { name: 'Semua domain', exact: true })).toBeVisible();
+    await expect(note).toHaveValue('Draf belum disimpan');
 });
 
 test('a failed mapping save keeps staff input available for correction', async ({ page }) => {
