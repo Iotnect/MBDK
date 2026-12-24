@@ -138,3 +138,39 @@ test('a stalled map download falls back and a late arrival does not revive it', 
     await expect(hero(page)).toHaveAttribute('data-map-state', 'unavailable');
     await expect(page.locator('.maplibregl-canvas')).toHaveCount(0);
 });
+
+test('a paused overview is framed again when the window narrows', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await expect(hero(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    await page.setViewportSize({ width: 390, height: 900 });
+
+    for (const id of ['pulau-ketam', 'pelabuhan-klang', 'jambatan-kota']) {
+        await expect.poll(async () => {
+            const badge = (await page.locator(`.klang-pin[data-landmark="${id}"] .klang-pin__badge`).boundingBox())!;
+            return badge.x >= 0 && badge.x + badge.width <= 390;
+        }).toBe(true);
+    }
+    await expect(page.getByRole('button', { name: 'Mainkan pergerakan peta' })).toBeVisible();
+});
+
+test('photos shown in the overview are credited', async ({ page }) => {
+    await page.goto('/');
+    await expect(hero(page).getByRole('link', { name: 'Pescov, CC BY-SA 3.0' })).toHaveAttribute('href', /High_Tide_Pulau_Ketam/);
+    await expect(hero(page).getByRole('link', { name: 'Chareinity, CC0' })).toHaveAttribute('href', /Kota_Bridge/);
+});
+
+test('the site header lies over the map without covering the hero content', async ({ page }) => {
+    for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/');
+        const header = (await page.getByRole('banner').boundingBox())!;
+        const map = (await hero(page).boundingBox())!;
+        const intro = (await hero(page).getByText('Bandar Diraja sejak 2024').boundingBox())!;
+        const figures = (await page.getByRole('region', { name: 'Statistik penduduk' }).boundingBox())!;
+        expect(map.y).toBe(0);
+        expect(intro.y).toBeGreaterThanOrEqual(header.y + header.height);
+        expect(figures.y).toBeGreaterThanOrEqual(header.y + header.height);
+    }
+});

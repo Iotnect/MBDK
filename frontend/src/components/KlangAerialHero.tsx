@@ -80,6 +80,8 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
 
     const active = klangLandmarks.find((landmark) => landmark.id === activeId);
     const stop = active ?? klangOverview;
+    /** The wide view shows these photos even when their landmark is not the chosen one. */
+    const districtPhotos = klangLandmarks.filter((landmark) => landmark.district && landmark.photo && landmark.id !== activeId);
     const hasMap = mapState !== 'unavailable';
 
     return (
@@ -91,7 +93,7 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
                 <div className="portal-hero-shade" />
             </div>
 
-            <div className="pointer-events-none relative mx-auto flex min-h-[46rem] max-w-7xl flex-col justify-between px-5 pb-5 pt-9 lg:gap-6 lg:min-h-[min(50rem,calc(100svh-5rem))] lg:pt-16 min-[120rem]:min-h-[56rem]">
+            <div className="pointer-events-none relative mx-auto flex min-h-[53.5rem] max-w-7xl flex-col justify-between px-5 pb-5 pt-[9.75rem] lg:gap-6 lg:min-h-[min(54.5rem,100svh)] lg:pt-[8.5rem] min-[120rem]:min-h-[60.5rem]">
                 <div className="*:pointer-events-auto lg:w-[46%]">{children}</div>
 
                 <div className="h-80 shrink-0 lg:hidden" ref={mapWindow} />
@@ -115,7 +117,7 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
                     {hasMap && <div aria-label="Mercu tanda Klang" className="klang-landmark-list relative -mx-5 mt-4 flex gap-2 lg:gap-1.5 overflow-x-auto px-5 py-1.5" ref={chips} role="group">
                         {[klangOverview, ...klangLandmarks].map((landmark) => <button aria-pressed={landmark.id === activeId} className="min-h-11 shrink-0 rounded-lg border border-white/25 bg-[#13262a]/80 px-3.5 text-sm font-semibold text-slate-100 lg:px-3 hover:border-white/60 aria-pressed:border-diraja-300 aria-pressed:bg-diraja-300 aria-pressed:text-royal-950" key={landmark.id} onClick={() => selectLandmark(landmark.id)} type="button">{landmark.name}</button>)}
                     </div>}
-                    <p className="mt-3 text-xs leading-5 text-slate-300"><a className="underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>{hasMap && <> · <a className="underline" href="https://openmaptiles.org/">OpenMapTiles</a> · <a className="underline" href="https://openfreemap.org/">OpenFreeMap</a></>}</p>
+                    <p className="mt-3 text-xs leading-5 text-slate-300"><a className="underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>{hasMap && <> · <a className="underline" href="https://openmaptiles.org/">OpenMapTiles</a> · <a className="underline" href="https://openfreemap.org/">OpenFreeMap</a>{districtPhotos.map(({ id, name, photo }) => photo && <span key={id}> · Foto {name}: <a className="underline" href={photo.source} rel="noopener noreferrer" target="_blank">{photo.author}, {photo.licence}</a></span>)}</>}</p>
                     <PublicPopulationCards />
                 </div>
             </div>

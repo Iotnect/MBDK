@@ -132,7 +132,7 @@ select:focus-visible {
     inset: 0;
     pointer-events: none;
     background:
-        linear-gradient(to bottom, rgb(14 28 31 / 92%) 32%, transparent 44%);
+        linear-gradient(to bottom, rgb(14 28 31 / 92%) 36%, transparent 43%);
 }
 
 .portal-hero-base {
@@ -151,6 +151,7 @@ select:focus-visible {
 
     .portal-hero-shade {
         background:
+            linear-gradient(to bottom, rgb(14 28 31 / 90%), rgb(14 28 31 / 72%) 4.5rem, transparent 8rem),
             linear-gradient(to top, rgb(14 28 31 / 88%), rgb(14 28 31 / 45%) 20%, transparent 34%),
             linear-gradient(to right, rgb(14 28 31 / 92%), rgb(14 28 31 / 80%) 36%, rgb(14 28 31 / 60%) 46%, transparent 60%);
     }

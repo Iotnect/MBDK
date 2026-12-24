@@ -114,7 +114,7 @@ const OVERVIEW_WIDTH = 850;
 /** Shifts the focal point away from the text: to the right on wide screens, near the foot of the open gap on narrow ones. */
 function cameraPadding(container: HTMLElement, mapWindow: HTMLElement) {
     const { clientWidth: width, clientHeight: height } = container;
-    if (width >= 1024) { return { top: height * 0.3, right: 0, bottom: 0, left: width * 0.42 }; }
+    if (width >= 1024) { return { top: height * 0.36, right: 0, bottom: 0, left: width * 0.42 }; }
     const offset = 2 * (mapWindow.offsetTop + mapWindow.offsetHeight * 0.88) - height;
     return { top: Math.max(0, offset), right: 0, bottom: Math.max(0, -offset), left: 0 };
 }
@@ -169,6 +169,14 @@ export function createKlangAerialMap({ container, mapWindow, playing: initiallyP
     function applyPose(): void {
         map.jumpTo({ center: [pose.lng, pose.lat], zoom: pose.zoom, pitch: pose.pitch, bearing, padding: cameraPadding(container, mapWindow) });
         container.classList.toggle('klang-aerial--far', pose.zoom < 13);
+    }
+
+    /** The overview's zoom depends on the width, so a camera resting at a stop is framed again after a resize. */
+    function refit(): void {
+        if (elapsed >= travelSeconds) {
+            pose = { ...pose, zoom: poseOf(stops[stopIndex]).zoom + (elapsed - travelSeconds) * PUSH_IN_PER_SECOND };
+        }
+        applyPose();
     }
 
     function beginStop(index: number): void {
@@ -238,7 +246,7 @@ export function createKlangAerialMap({ container, mapWindow, playing: initiallyP
     visibility.observe(container);
     document.addEventListener('visibilitychange', wake);
 
-    map.on('resize', applyPose);
+    map.on('resize', refit);
     map.once('load', () => {
         ready = true;
         onReady();

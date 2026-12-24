@@ -67,7 +67,7 @@ export function PublicPopulationCards() {
         <p className="mt-1 text-xs leading-4 text-slate-200">{scope}{year !== null ? `\u00a0·\u00a0${year}` : ''}</p>
     </article>;
 
-    return <section aria-label="Statistik penduduk" className="mt-5 rounded-xl bg-[#0e1c1f] px-5 py-4 text-white lg:absolute lg:right-5 lg:top-8 lg:mt-0 lg:w-[48%]">
+    return <section aria-label="Statistik penduduk" className="mt-5 rounded-xl bg-[#0e1c1f] px-5 py-4 text-white lg:absolute lg:right-5 lg:top-[6.5rem] lg:mt-0 lg:w-[48%]">
         {error ? <p className="text-sm font-semibold" role="alert">{error}</p> : cards.length === 0 ? <p className="text-sm" role="status">Memuatkan statistik penduduk…</p> : <>
             <div className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-[1.3fr_1fr_1fr]">{cards.map(renderCard)}</div>
             {separateDatasets && <p className="mt-2 text-xs leading-4 text-slate-200">Pecahan jantina daripada set data berasingan, bukan pecahan jumlah penduduk {total.scope} {total.year}.</p>}

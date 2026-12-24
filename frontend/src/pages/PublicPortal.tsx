@@ -20,23 +20,23 @@ const services = [
 
 export function PublicPortal() {
     return (
-        <div className="public-portal public-surface min-h-screen">
+        <div className="public-portal public-surface relative min-h-screen">
             <a className="sr-only z-50 rounded-lg bg-civic-700 p-3 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4" href="#hebahan">Langkau ke hebahan</a>
-            <header className="bg-white">
+            <header className="portal-on-dark absolute inset-x-0 top-0 z-10 text-white">
                 <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-5 lg:flex-nowrap">
                     <div className="flex min-w-0 flex-1 items-center gap-3 py-3 lg:flex-none">
                         <img alt="Jata MBDK" className="h-12 w-10 shrink-0 object-contain" src={crestUrl} />
-                        <div><p className="text-xs font-bold leading-4 text-slate-900 min-[360px]:text-sm min-[360px]:leading-5">Majlis Bandaraya Diraja Klang</p><p className="hidden text-xs text-slate-600 sm:block lg:hidden xl:block">Portal Bandar Pintar · Maklumat untuk warga Klang</p></div>
+                        <div><p className="text-xs font-bold leading-4 min-[360px]:text-sm min-[360px]:leading-5">Majlis Bandaraya Diraja Klang</p><p className="hidden text-xs text-slate-200 sm:block lg:hidden xl:block">Portal Bandar Pintar · Maklumat untuk warga Klang</p></div>
                     </div>
-                    <nav aria-label="Navigasi utama awam" className="order-last w-full border-t border-slate-200 lg:order-none lg:ml-auto lg:w-auto lg:border-0">
-                        <div className="flex flex-wrap justify-between gap-x-3 text-xs font-semibold text-slate-700 sm:justify-start sm:gap-x-6 sm:text-sm lg:flex-nowrap lg:gap-x-5 lg:whitespace-nowrap xl:gap-x-6">
-                            <a className="py-3.5 hover:text-civic-700" href="#services">Perkhidmatan</a>
-                            <a className="py-3.5 hover:text-civic-700" href="#bandar-pintar">Bandar Pintar</a>
-                            <a className="py-3.5 hover:text-civic-700" href="#hebahan">Hebahan</a>
-                            <Link className="py-3.5 hover:text-civic-700" to="/peta-interaktif">Peta<span className="max-sm:sr-only"> & pemantauan</span></Link>
+                    <nav aria-label="Navigasi utama awam" className="order-last w-full border-t border-white/20 lg:order-none lg:ml-auto lg:w-auto lg:border-0">
+                        <div className="flex flex-wrap justify-between gap-x-3 text-xs font-semibold sm:justify-start sm:gap-x-6 sm:text-sm lg:flex-nowrap lg:gap-x-5 lg:whitespace-nowrap xl:gap-x-6">
+                            <a className="py-3.5 hover:text-diraja-300" href="#services">Perkhidmatan</a>
+                            <a className="py-3.5 hover:text-diraja-300" href="#bandar-pintar">Bandar Pintar</a>
+                            <a className="py-3.5 hover:text-diraja-300" href="#hebahan">Hebahan</a>
+                            <Link className="py-3.5 hover:text-diraja-300" to="/peta-interaktif">Peta<span className="max-sm:sr-only"> & pemantauan</span></Link>
                         </div>
                     </nav>
-                    <Link className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-civic-700 hover:text-civic-700" to="/login">
+                    <Link className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-white/35 bg-[#13262a]/80 px-3 py-2 text-xs font-semibold hover:bg-[#23444a]" to="/login">
                         <ShieldCheck aria-hidden="true" size={15} /> <span className="max-sm:max-w-20">Log Masuk Kakitangan</span>
                     </Link>
                 </div>
