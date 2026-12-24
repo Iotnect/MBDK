@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardList, CreditCard, MapPinned, ParkingCircle } from 'lucide-react';
-import { KlangMapPreview } from '../components/KlangMapPreview';
+import { KlangAerialHero } from '../components/KlangAerialHero';
 import { PublicPopulationCards } from '../components/PublicPopulationCards';
 import { PublicServiceDirectory } from '../components/PublicServiceDirectory';
 import { SmartCityCatalog } from '../components/SmartCityCatalog';
@@ -44,32 +44,16 @@ export function PublicPortal() {
             </header>
 
             <main>
-                <section className="portal-hero portal-on-dark relative overflow-hidden text-white">
-                    <div className="mx-auto max-w-7xl px-5 pb-8 pt-8 md:pt-12 lg:flex lg:min-h-[36rem] min-[120rem]:min-h-[44rem] lg:items-center lg:py-14">
-                        <div className="lg:w-[48%]">
-                            <span className="inline-flex items-center gap-2 text-sm font-semibold text-diraja-300"><Landmark aria-hidden="true" size={16} /> Bandar Diraja sejak 2024 <HardcodedIndicator label="Maklumat rujukan statik" /></span>
-                            <h1 className="mt-4 text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-6xl xl:text-7xl"><span className="mb-2 block text-2xl font-medium tracking-tight sm:text-3xl">Selamat Datang ke </span>Bandaraya <span className="whitespace-nowrap text-diraja-400">Diraja Klang</span></h1>
-                            <p className="mt-4 max-w-xl text-sm leading-6 md:mt-5 md:text-base md:leading-7 text-rose-50">Portal maklumat dan perkhidmatan digital untuk warga Klang — pantau keadaan bandar secara masa nyata, akses e-perkhidmatan, dan dapatkan hebahan rasmi Majlis.</p>
-                            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 md:mt-7">
-                                <a className="flex min-h-12 items-center gap-2 rounded-lg bg-diraja-400 px-5 text-sm font-bold text-royal-950 hover:bg-diraja-300" href="https://go.mbdk.gov.my/"><Banknote aria-hidden="true" size={18} /> Bayaran Online</a>
-                                <a className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline-offset-4 hover:underline" href="#hebahan">Lihat hebahan <ArrowRight aria-hidden="true" size={15} /></a>
-                                <Link className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline-offset-4 hover:underline" to="/peta-interaktif">Pemantauan Awam <ArrowRight aria-hidden="true" size={15} /></Link>
-                            </div>
-                        </div>
+                <KlangAerialHero>
+                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-diraja-300"><Landmark aria-hidden="true" size={16} /> Bandar Diraja sejak 2024 <HardcodedIndicator label="Maklumat rujukan statik" /></span>
+                    <h1 className="mt-4 text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-6xl xl:text-7xl"><span className="mb-2 block text-2xl font-medium tracking-tight sm:text-3xl">Selamat Datang ke </span>Bandaraya <span className="whitespace-nowrap text-diraja-300">Diraja Klang</span></h1>
+                    <p className="mt-4 max-w-xl text-sm leading-6 md:mt-5 md:text-base md:leading-7 text-slate-100">Portal maklumat dan perkhidmatan digital untuk warga Klang — pantau keadaan bandar secara masa nyata, akses e-perkhidmatan, dan dapatkan hebahan rasmi Majlis.</p>
+                    <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 md:mt-7">
+                        <a className="flex min-h-12 items-center gap-2 rounded-lg bg-diraja-400 px-5 text-sm font-bold text-royal-950 hover:bg-diraja-300" href="https://go.mbdk.gov.my/"><Banknote aria-hidden="true" size={18} /> Bayaran Online</a>
+                        <a className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline-offset-4 hover:underline" href="#hebahan">Lihat hebahan <ArrowRight aria-hidden="true" size={15} /></a>
+                        <Link className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline-offset-4 hover:underline" to="/peta-interaktif">Pemantauan Awam <ArrowRight aria-hidden="true" size={15} /></Link>
                     </div>
-                    <figure className="portal-hero-map relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 lg:max-w-[72rem]">
-                        <Link aria-labelledby="klang-map-preview-title" className="group block lg:h-full" to="/peta-interaktif">
-                            <span className="block aspect-[16/10] sm:aspect-video lg:aspect-auto lg:h-full"><KlangMapPreview /></span>
-                            <span className="flex min-h-12 items-center gap-3 bg-white px-5 text-sm font-bold text-civic-700 group-hover:bg-diraja-300 group-hover:text-royal-950 group-focus-visible:bg-diraja-300 group-focus-visible:text-royal-950 lg:absolute lg:bottom-20 lg:right-8 lg:rounded-lg lg:px-4">
-                                <HardcodedIndicator label="Pratonton peta statik" /><span id="klang-map-preview-title">Peta Interaktif Klang</span><ArrowRight aria-hidden="true" className="max-lg:ml-auto" size={18} />
-                            </span>
-                        </Link>
-                        <figcaption className="flex flex-wrap gap-x-3 px-5 py-3 text-xs leading-5 text-rose-50 lg:absolute lg:bottom-3 lg:right-3 lg:flex-col lg:items-end">
-                            <p>Lampu isyarat, kamera banjir dan IPU dalam satu peta.</p>
-                            <a className="underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-                        </figcaption>
-                    </figure>
-                </section>
+                </KlangAerialHero>
 
                 <PublicPopulationCards />
 

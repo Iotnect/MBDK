@@ -67,12 +67,12 @@ export function PublicPopulationCards() {
         <p className="mt-1 text-xs text-royal-900">{scope}{year !== null ? ` · ${year}` : ''}</p>
     </article>;
 
-    return <section aria-label="Statistik penduduk" className="bg-diraja-400 text-royal-950">
+    return <section aria-label="Statistik penduduk" className="border-b border-stone-200 bg-[#f6f2ea] text-royal-950">
         <div className="mx-auto flex min-h-32 max-w-7xl flex-col justify-center px-5 py-6">
         {error ? <p className="text-sm font-semibold text-royal-900" role="alert">{error}</p> : cards.length === 0 ? <p className="text-sm text-royal-900" role="status">Memuatkan statistik penduduk…</p> :
             <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                 {renderCard(total)}
-                <div className="rounded-xl bg-white/45 px-4 py-3 md:px-6">
+                <div className="rounded-xl bg-white px-4 py-3 md:px-6">
                     <div className="grid grid-cols-2 gap-5">{[women, men].map(renderCard)}</div>
                     {separateDatasets && <p className="mt-2 text-xs text-royal-900">Pecahan jantina daripada set data berasingan, bukan pecahan jumlah penduduk {total.scope} {total.year}.</p>}
                 </div>
