@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: { authorized: false, user: null, permissions: [], csrfToken: 'test-csrf' } } }));
 });
 
-test('home page shows sourced population cards below the public action links', async ({ page }) => {
+test('home page shows sourced population cards inside the map hero', async ({ page }) => {
     await page.route('**/api/v1/district-population-years', (route) => route.fulfill({ status: 404 }));
     await page.route('**/api/v1/population-profiles', (route) => route.fulfill({ status: 404 }));
 
@@ -16,9 +16,15 @@ test('home page shows sourced population cards below the public action links', a
     await expect(stats.locator('article').filter({ has: page.getByRole('heading', { name: 'Perempuan' }) })).toContainText('477,969Kawasan pentadbiran MBDK · 2020');
     await expect(stats.locator('article').filter({ has: page.getByRole('heading', { name: 'Lelaki' }) })).toContainText('543,331Kawasan pentadbiran MBDK · 2020');
     await expect(stats).toContainText('Pecahan jantina daripada set data berasingan, bukan pecahan jumlah penduduk Daerah Klang 2024.');
-    const actions = await page.getByRole('link', { name: 'Pemantauan Awam' }).boundingBox();
-    const cards = await stats.boundingBox();
-    expect(cards!.y).toBeGreaterThan(actions!.y + actions!.height);
+    const hero = page.locator('[data-map-state]');
+    await expect(hero.getByRole('region', { name: 'Statistik penduduk' })).toBeVisible();
+
+    const cards = (await stats.boundingBox())!;
+    for (const neighbour of [page.getByRole('heading', { level: 1 }), page.getByRole('link', { name: 'Pemantauan Awam' }), hero.getByRole('link', { name: 'Peta Interaktif Klang' })]) {
+        const box = (await neighbour.boundingBox())!;
+        const apart = box.x + box.width <= cards.x || cards.x + cards.width <= box.x || box.y + box.height <= cards.y || cards.y + cards.height <= box.y;
+        expect(apart).toBe(true);
+    }
 });
 
 test('home page uses keyed-in gender counts for the latest district year', async ({ page }) => {

@@ -14,6 +14,8 @@ interface Pose {
 
 interface AerialMapOptions {
     container: HTMLElement;
+    /** The gap left open for the map on narrow screens. */
+    mapWindow: HTMLElement;
     playing: boolean;
     reducedMotion: boolean;
     onStop: (id: string) => void;
@@ -30,13 +32,15 @@ export interface AerialMap {
 const DEGREES_PER_SECOND = 1.5;
 const DWELL_SECONDS = 9;
 const PUSH_IN_PER_SECOND = 0.018;
-const BUILDING_SCALE = 1.5;
 
 const stops: CameraStop[] = [klangOverview, ...klangLandmarks];
 
 const visibleBuilding: ExpressionSpecification = ['!=', ['get', 'hide_3d'], true];
-const buildingHeight: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 13, 0, 14, ['*', ['coalesce', ['get', 'render_height'], 5], BUILDING_SCALE]];
-const buildingBase: ExpressionSpecification = ['*', ['coalesce', ['get', 'render_min_height'], 0], BUILDING_SCALE];
+/** Buildings rise out of the ground as the camera comes down, ending taller than life so they read from the air. */
+function risingFromGround(property: 'render_height' | 'render_min_height', fallback: number): ExpressionSpecification {
+    const metres: ExpressionSpecification = ['coalesce', ['get', property], fallback];
+    return ['interpolate', ['linear'], ['zoom'], 13, 0, 14, ['*', metres, 1.2], 16, ['*', metres, 2.4]];
+}
 
 function roadWidth(base: number): ExpressionSpecification {
     return ['interpolate', ['exponential', 1.5], ['zoom'], 10, base * 0.35, 14, base, 18, base * 9];
@@ -49,21 +53,21 @@ const style: StyleSpecification = {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: { klang: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
-    light: { anchor: 'map', position: [1.4, 215, 42], color: '#ffe9c9', intensity: 0.42 },
+    light: { anchor: 'map', position: [1.4, 215, 42], color: '#fff0d6', intensity: 0.55 },
     layers: [
         { id: 'land', type: 'background', paint: { 'background-color': '#16292d' } },
         { id: 'built-up', type: 'fill', source: 'klang', 'source-layer': 'landuse', filter: ['match', ['get', 'class'], ['residential', 'commercial', 'industrial', 'retail'], true, false], paint: { 'fill-color': ['match', ['get', 'class'], 'industrial', '#2c4346', '#1c3236'] } },
-        { id: 'green', type: 'fill', source: 'klang', 'source-layer': 'landcover', filter: ['match', ['get', 'class'], ['wood', 'grass', 'wetland', 'farmland'], true, false], paint: { 'fill-color': '#1d3b35', 'fill-opacity': 0.75 } },
-        { id: 'park', type: 'fill', source: 'klang', 'source-layer': 'park', paint: { 'fill-color': '#21443a', 'fill-opacity': 0.6 } },
-        { id: 'water', type: 'fill', source: 'klang', 'source-layer': 'water', paint: { 'fill-color': '#2b6670' } },
+        { id: 'green', type: 'fill', source: 'klang', 'source-layer': 'landcover', filter: ['match', ['get', 'class'], ['wood', 'grass', 'wetland', 'farmland'], true, false], paint: { 'fill-color': '#24513f', 'fill-opacity': 0.8 } },
+        { id: 'park', type: 'fill', source: 'klang', 'source-layer': 'park', paint: { 'fill-color': '#2c5f49', 'fill-opacity': 0.7 } },
+        { id: 'water', type: 'fill', source: 'klang', 'source-layer': 'water', paint: { 'fill-color': '#2f8794' } },
         { id: 'pier', type: 'fill', source: 'klang', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'pier'], paint: { 'fill-color': '#8b9d99' } },
-        { id: 'waterway', type: 'line', source: 'klang', 'source-layer': 'waterway', paint: { 'line-color': '#2b6670', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 17, 5] } },
+        { id: 'waterway', type: 'line', source: 'klang', 'source-layer': 'waterway', paint: { 'line-color': '#2f8794', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 17, 5] } },
         { id: 'ferry', type: 'line', source: 'klang', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'ferry'], paint: { 'line-color': '#a8cfd0', 'line-opacity': 0.55, 'line-width': 1.4, 'line-dasharray': [3, 3] } },
         { id: 'minor-roads', type: 'line', source: 'klang', 'source-layer': 'transportation', minzoom: 11.5, filter: minorRoads, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#48605f', 'line-width': roadWidth(1), 'line-opacity': 0.75 } },
         { id: 'rail', type: 'line', source: 'klang', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'rail'], paint: { 'line-color': '#7d8f8c', 'line-width': 1, 'line-opacity': 0.55 } },
-        { id: 'major-roads-glow', type: 'line', source: 'klang', 'source-layer': 'transportation', filter: majorRoads, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#d8b27a', 'line-width': roadWidth(6), 'line-blur': 6, 'line-opacity': 0.16 } },
-        { id: 'major-roads', type: 'line', source: 'klang', 'source-layer': 'transportation', filter: majorRoads, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#c4a679', 'line-width': roadWidth(1.7), 'line-opacity': 0.8 } },
-        { id: 'buildings', type: 'fill-extrusion', source: 'klang', 'source-layer': 'building', minzoom: 13, filter: visibleBuilding, paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5], 0, '#8b9d99', 25, '#a9b3aa', 80, '#cfcdbd'], 'fill-extrusion-height': buildingHeight, 'fill-extrusion-base': buildingBase, 'fill-extrusion-opacity': 0.94, 'fill-extrusion-vertical-gradient': true } },
+        { id: 'major-roads-glow', type: 'line', source: 'klang', 'source-layer': 'transportation', filter: majorRoads, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#d8b27a', 'line-width': roadWidth(6), 'line-blur': 6, 'line-opacity': 0.26 } },
+        { id: 'major-roads', type: 'line', source: 'klang', 'source-layer': 'transportation', filter: majorRoads, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e6bf82', 'line-width': roadWidth(1.7), 'line-opacity': 0.9 } },
+        { id: 'buildings', type: 'fill-extrusion', source: 'klang', 'source-layer': 'building', minzoom: 13, filter: visibleBuilding, paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5], 0, '#a3b8b4', 12, '#d3cdb8', 40, '#f3dcae'], 'fill-extrusion-height': risingFromGround('render_height', 5), 'fill-extrusion-base': risingFromGround('render_min_height', 0), 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } },
         { id: 'water-names', type: 'symbol', source: 'klang', 'source-layer': 'waterway', minzoom: 12, filter: ['==', ['get', 'class'], 'river'], layout: { 'symbol-placement': 'line', 'symbol-spacing': 500, 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Italic'], 'text-size': 14, 'text-letter-spacing': 0.08 }, paint: { 'text-color': '#b9dcdc', 'text-halo-color': '#1f4f58', 'text-halo-width': 1.2 } },
     ],
 };
@@ -103,17 +107,19 @@ function createPin(landmark: (typeof klangLandmarks)[number], onSelect: () => vo
 
 const smootherStep = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
-const poseOf = (stop: CameraStop): Pose => ({ lng: stop.position[0], lat: stop.position[1], zoom: stop.zoom, pitch: stop.pitch });
 
-/** Shifts the focal point away from the headline: to the right on wide screens, downwards on narrow ones. */
-function cameraPadding(container: HTMLElement) {
+/** Width in pixels that shows the whole district at the overview's own zoom. */
+const OVERVIEW_WIDTH = 850;
+
+/** Shifts the focal point away from the text: to the right on wide screens, near the foot of the open gap on narrow ones. */
+function cameraPadding(container: HTMLElement, mapWindow: HTMLElement) {
     const { clientWidth: width, clientHeight: height } = container;
-    return width >= 1024
-        ? { top: height * 0.2, right: 0, bottom: 0, left: width * 0.42 }
-        : { top: height * 0.34, right: 0, bottom: 0, left: 0 };
+    if (width >= 1024) { return { top: height * 0.3, right: 0, bottom: 0, left: width * 0.42 }; }
+    const offset = 2 * (mapWindow.offsetTop + mapWindow.offsetHeight * 0.88) - height;
+    return { top: Math.max(0, offset), right: 0, bottom: Math.max(0, -offset), left: 0 };
 }
 
-export function createKlangAerialMap({ container, playing: initiallyPlaying, reducedMotion, onStop, onReady, onError }: AerialMapOptions): AerialMap {
+export function createKlangAerialMap({ container, mapWindow, playing: initiallyPlaying, reducedMotion, onStop, onReady, onError }: AerialMapOptions): AerialMap {
     const map = new MapLibreMap({
         container,
         style,
@@ -129,6 +135,14 @@ export function createKlangAerialMap({ container, playing: initiallyPlaying, red
     });
     map.getCanvas().tabIndex = -1;
     map.getCanvas().setAttribute('aria-hidden', 'true');
+
+    /** The overview pulls back on narrow screens so the port, island and town all stay in view. */
+    function poseOf(stop: CameraStop): Pose {
+        const width = container.clientWidth;
+        const openWidth = width >= 1024 ? width * 0.58 : width;
+        const pullBack = stop.id === klangOverview.id ? Math.min(0, Math.log2(openWidth / OVERVIEW_WIDTH)) : 0;
+        return { lng: stop.position[0], lat: stop.position[1], zoom: stop.zoom + pullBack, pitch: stop.pitch };
+    }
 
     let playing = initiallyPlaying;
     /** A landmark was chosen while paused: fly there, then stop. */
@@ -153,7 +167,7 @@ export function createKlangAerialMap({ container, playing: initiallyPlaying, red
     }));
 
     function applyPose(): void {
-        map.jumpTo({ center: [pose.lng, pose.lat], zoom: pose.zoom, pitch: pose.pitch, bearing, padding: cameraPadding(container) });
+        map.jumpTo({ center: [pose.lng, pose.lat], zoom: pose.zoom, pitch: pose.pitch, bearing, padding: cameraPadding(container, mapWindow) });
         container.classList.toggle('klang-aerial--far', pose.zoom < 13);
     }
 

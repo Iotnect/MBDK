@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardList, CreditCard, MapPinned, ParkingCircle } from 'lucide-react';
 import { KlangAerialHero } from '../components/KlangAerialHero';
-import { PublicPopulationCards } from '../components/PublicPopulationCards';
 import { PublicServiceDirectory } from '../components/PublicServiceDirectory';
 import { SmartCityCatalog } from '../components/SmartCityCatalog';
 import { HardcodedIndicator } from '../components/ui';
@@ -54,8 +53,6 @@ export function PublicPortal() {
                         <Link className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline-offset-4 hover:underline" to="/peta-interaktif">Pemantauan Awam <ArrowRight aria-hidden="true" size={15} /></Link>
                     </div>
                 </KlangAerialHero>
-
-                <PublicPopulationCards />
 
                 <section className="bg-white" id="services">
                     <div className="mx-auto max-w-7xl px-5 py-12 md:py-16">

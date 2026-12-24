@@ -20,8 +20,8 @@ export const klangOverview: CameraStop = {
     id: 'klang',
     name: 'Seluruh Klang',
     fact: 'Dari pusat bandar diraja di tebing Sungai Klang hingga ke pelabuhan dan pulau di Selat Melaka.',
-    position: [101.345, 2.995],
-    zoom: 11.4,
+    position: [101.35, 2.985],
+    zoom: 10.9,
     pitch: 50,
 };
 

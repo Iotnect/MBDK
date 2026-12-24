@@ -61,22 +61,16 @@ export function PublicPopulationCards() {
 
     const [total, women, men] = cards;
     const separateDatasets = cards.length > 0 && [women, men].some((card) => card.value !== null && (card.scope !== total.scope || card.year !== total.year));
-    const renderCard = ({ label, value, year, scope }: PopulationCard) => <article className="min-w-0" key={label}>
-        <h2 className="text-sm font-semibold text-royal-900">{label}</h2>
-        <p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight sm:text-3xl lg:text-4xl">{value === null ? 'Belum ada data' : format.format(value)}</p>
-        <p className="mt-1 text-xs text-royal-900">{scope}{year !== null ? ` · ${year}` : ''}</p>
+    const renderCard = ({ label, value, year, scope }: PopulationCard, index: number) => <article className={index === 0 ? 'min-w-0 max-sm:col-span-2' : 'min-w-0'} key={label}>
+        <h2 className="text-sm font-semibold text-slate-100">{label}</h2>
+        <p className={`mt-0.5 font-extrabold tabular-nums tracking-tight ${index === 0 ? 'text-4xl/10 text-diraja-300 lg:text-3xl/10 xl:text-4xl/10' : 'text-2xl/10 text-white xl:text-3xl/10'}`}>{value === null ? 'Belum ada data' : format.format(value)}</p>
+        <p className="mt-1 text-xs leading-4 text-slate-200">{scope}{year !== null ? `\u00a0·\u00a0${year}` : ''}</p>
     </article>;
 
-    return <section aria-label="Statistik penduduk" className="border-b border-stone-200 bg-[#f6f2ea] text-royal-950">
-        <div className="mx-auto flex min-h-32 max-w-7xl flex-col justify-center px-5 py-6">
-        {error ? <p className="text-sm font-semibold text-royal-900" role="alert">{error}</p> : cards.length === 0 ? <p className="text-sm text-royal-900" role="status">Memuatkan statistik penduduk…</p> :
-            <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-                {renderCard(total)}
-                <div className="rounded-xl bg-white px-4 py-3 md:px-6">
-                    <div className="grid grid-cols-2 gap-5">{[women, men].map(renderCard)}</div>
-                    {separateDatasets && <p className="mt-2 text-xs text-royal-900">Pecahan jantina daripada set data berasingan, bukan pecahan jumlah penduduk {total.scope} {total.year}.</p>}
-                </div>
-            </div>}
-        </div>
+    return <section aria-label="Statistik penduduk" className="mt-5 rounded-xl bg-[#0e1c1f] px-5 py-4 text-white lg:absolute lg:right-5 lg:top-8 lg:mt-0 lg:w-[48%]">
+        {error ? <p className="text-sm font-semibold" role="alert">{error}</p> : cards.length === 0 ? <p className="text-sm" role="status">Memuatkan statistik penduduk…</p> : <>
+            <div className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-[1.3fr_1fr_1fr]">{cards.map(renderCard)}</div>
+            {separateDatasets && <p className="mt-2 text-xs leading-4 text-slate-200">Pecahan jantina daripada set data berasingan, bukan pecahan jumlah penduduk {total.scope} {total.year}.</p>}
+        </>}
     </section>;
 }

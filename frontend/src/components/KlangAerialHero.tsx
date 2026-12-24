@@ -4,6 +4,7 @@ import { ArrowRight, Pause, Play } from 'lucide-react';
 import { klangLandmarks, klangOverview } from '../data/klangLandmarks';
 import type { AerialMap } from './klangAerialMap';
 import { KlangMapPreview } from './KlangMapPreview';
+import { PublicPopulationCards } from './PublicPopulationCards';
 import { HardcodedIndicator } from './ui';
 
 type MapState = 'loading' | 'ready' | 'unavailable';
@@ -15,6 +16,7 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 export function KlangAerialHero({ children }: { children: ReactNode }) {
     const container = useRef<HTMLDivElement>(null);
     const aerial = useRef<AerialMap | null>(null);
+    const mapWindow = useRef<HTMLDivElement>(null);
     const chips = useRef<HTMLDivElement>(null);
     const [mapState, setMapState] = useState<MapState>('loading');
     const [playing, setPlaying] = useState(() => !prefersReducedMotion());
@@ -34,9 +36,10 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
         };
         const deadline = window.setTimeout(fail, LOAD_TIMEOUT_MS);
         void import('./klangAerialMap').then(({ createKlangAerialMap }) => {
-            if (cancelled || !container.current) { return; }
+            if (cancelled || !container.current || !mapWindow.current) { return; }
             aerial.current = createKlangAerialMap({
                 container: container.current,
+                mapWindow: mapWindow.current,
                 playing: choice.current.playing,
                 reducedMotion: prefersReducedMotion(),
                 onStop: setActiveId,
@@ -88,10 +91,12 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
                 <div className="portal-hero-shade" />
             </div>
 
-            <div className="pointer-events-none mx-auto flex min-h-[46rem] max-w-7xl flex-col justify-between gap-72 px-5 pb-5 pt-9 lg:gap-6 lg:min-h-[min(50rem,calc(100svh-5rem))] lg:pt-16 min-[120rem]:min-h-[56rem]">
+            <div className="pointer-events-none relative mx-auto flex min-h-[46rem] max-w-7xl flex-col justify-between px-5 pb-5 pt-9 lg:gap-6 lg:min-h-[min(50rem,calc(100svh-5rem))] lg:pt-16 min-[120rem]:min-h-[56rem]">
                 <div className="*:pointer-events-auto lg:w-[46%]">{children}</div>
 
-                <div className="*:pointer-events-auto">
+                <div className="h-80 shrink-0 lg:hidden" ref={mapWindow} />
+
+                <div className="portal-hero-base *:pointer-events-auto max-lg:-mx-5 max-lg:-mb-5 max-lg:px-5 max-lg:pb-5 max-lg:pt-8">
                     {hasMap && <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                         <div className="max-w-md lg:min-h-24">
                             <p className="flex items-center gap-2 text-lg font-bold">{stop.name} <HardcodedIndicator label="Maklumat mercu tanda statik" /></p>
@@ -111,6 +116,7 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
                         {[klangOverview, ...klangLandmarks].map((landmark) => <button aria-pressed={landmark.id === activeId} className="min-h-11 shrink-0 rounded-lg border border-white/25 bg-[#13262a]/80 px-3.5 text-sm font-semibold text-slate-100 lg:px-3 hover:border-white/60 aria-pressed:border-diraja-300 aria-pressed:bg-diraja-300 aria-pressed:text-royal-950" key={landmark.id} onClick={() => selectLandmark(landmark.id)} type="button">{landmark.name}</button>)}
                     </div>}
                     <p className="mt-3 text-xs leading-5 text-slate-300"><a className="underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>{hasMap && <> · <a className="underline" href="https://openmaptiles.org/">OpenMapTiles</a> · <a className="underline" href="https://openfreemap.org/">OpenFreeMap</a></>}</p>
+                    <PublicPopulationCards />
                 </div>
             </div>
         </section>
