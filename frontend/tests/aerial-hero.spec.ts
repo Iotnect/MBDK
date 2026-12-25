@@ -152,6 +152,104 @@ test('the city around the landmarks is downloaded before anyone asks for it', as
     }
 });
 
+/** Share of building-coloured pixels right of the headline, or at the top of a phone once a landmark button is in view. The mocked tiles are empty, so only the ready-made buildings count. */
+async function buildingShare(page: Page): Promise<number> {
+    const { width, height } = page.viewportSize()!;
+    const clip = width >= 1024 ? { x: width * 0.6, y: height * 0.4, width: width * 0.4, height: height * 0.45 } : { x: 0, y: 0, width, height: height * 0.22 };
+    const image = (await page.screenshot({ clip, style: '.klang-pin, header, .portal-hero > :not([aria-hidden]) { visibility: hidden !important }' })).toString('base64');
+    return page.evaluate(async (data) => {
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+        context.drawImage(bitmap, 0, 0);
+        const { data: pixels } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+        let count = 0;
+        for (let index = 0; index < pixels.length; index += 4) {
+            const [red, green, blue] = pixels.subarray(index, index + 3);
+            if (red > 115 && green > 110 && blue > 90 && Math.abs(red - green) < 30 && red < 225) { count += 1; }
+        }
+        return count / (pixels.length / 4);
+    }, image);
+}
+
+test('landmark buildings stay up while the map has no tiles to draw them from', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const file = page.waitForResponse(/landmarks\/buildings\.bin$/);
+    await page.goto('/');
+    await expect(hero(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    expect(await (await file).finished()).toBeNull();
+    for (const name of ['Little India', 'Pulau Ketam', 'Jambatan Kota']) {
+        await landmarks(page).getByRole('button', { name }).click();
+        await expect.poll(() => buildingShare(page), { timeout: 5000 }).toBeGreaterThan(0.03);
+    }
+});
+
+test('the aerial map carries on when the ready-made buildings cannot be used', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    // What the live site answers for a missing file.
+    const file = page.waitForRequest(/landmarks\/buildings\.bin$/);
+    await page.route('**/landmarks/buildings.bin', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+    await page.goto('/');
+    await expect(hero(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    await file;
+    await landmarks(page).getByRole('button', { name: 'Little India' }).click();
+    const start = await pinPosition(page);
+    await expect.poll(() => pinPosition(page)).not.toBe(start);
+    expect(await buildingShare(page)).toBeLessThan(0.02);
+    await expect(hero(page)).toHaveAttribute('data-map-state', 'ready');
+    expect(errors).toEqual([]);
+});
+
+/** A vector tile filled by one building. */
+function buildingTile(): Buffer {
+    const varint = (value: number): number[] => value > 127 ? [(value & 127) | 128, ...varint(value >> 7)] : [value];
+    const field = (tag: number, bytes: number[]) => [(tag << 3) | 2, ...varint(bytes.length), ...bytes];
+    const outline = [9, 20, 20, 26, 8152, 0, 0, 8152, 8151, 0, 15].flatMap(varint);
+    const layer = [...field(1, [...Buffer.from('building')]), ...field(2, [24, 3, ...field(4, outline)]), 40, ...varint(4096), 120, 2];
+    return Buffer.from(field(3, layer));
+}
+
+for (const refusal of ['shader', 'allocation', 'upload'] as const) {
+    test(`the map keeps its own buildings when the graphics card refuses the ready-made ones (${refusal})`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.addInitScript((kind) => {
+            const gl = WebGL2RenderingContext.prototype;
+            const { getProgramParameter, createBuffer, bufferData, getError } = gl;
+            // Our two programs are linked right before our buffers are created and filled.
+            let linked = 0;
+            let refused = false;
+            gl.getProgramParameter = function (program, name) {
+                if (name !== this.LINK_STATUS || !this.getUniformLocation(program, 'u_presence')) { return getProgramParameter.call(this, program, name); }
+                linked += 1;
+                return kind === 'shader' ? false : getProgramParameter.call(this, program, name);
+            };
+            gl.createBuffer = function () {
+                if (kind === 'allocation' && linked === 2 && !refused) { refused = true; return null as unknown as WebGLBuffer; }
+                return createBuffer.call(this);
+            };
+            gl.bufferData = function (this: WebGL2RenderingContext, ...args: unknown[]) {
+                if (kind === 'upload' && linked === 2 && !refused) { refused = true; Object.assign(window, { outOfMemory: true }); return; }
+                (bufferData as (...values: unknown[]) => void).apply(this, args);
+            } as typeof gl.bufferData;
+            gl.getError = function () {
+                const state = window as unknown as { outOfMemory?: boolean };
+                if (state.outOfMemory) { state.outOfMemory = false; return this.OUT_OF_MEMORY; }
+                return getError.call(this);
+            };
+        }, refusal);
+        await page.route('https://tiles.openfreemap.org/test/**', (route) => route.fulfill({ contentType: 'application/x-protobuf', body: buildingTile() }));
+        const refused = page.waitForEvent('console', (message) => message.text().includes('Buildings:'));
+        await page.goto('/');
+        await expect(hero(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+        await refused;
+        for (const name of ['Little India', 'Pulau Ketam', 'Little India']) {
+            await landmarks(page).getByRole('button', { name }).click();
+            await page.waitForTimeout(1500);
+            expect(await buildingShare(page)).toBeGreaterThan(0.1);
+        }
+    });
+}
+
 test('a chosen landmark is reached within a few seconds', async ({ page }) => {
     await page.goto('/');
     await expect(hero(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });

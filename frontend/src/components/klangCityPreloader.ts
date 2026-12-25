@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap, VectorTileSource } from 'maplibre-gl';
+import { createStandingCity } from './klangStandingCity';
 
 type Position = [longitude: number, latitude: number];
 
@@ -22,6 +23,7 @@ function tileAt([longitude, latitude]: Position, zoom: number): { x: number; y: 
 export function createCityPreloader(map: MapLibreMap) {
     const requested = new Set<string>();
     const controller = new AbortController();
+    const city = createStandingCity(map, controller.signal);
     let queue: string[] = [];
     let active = 0;
     let idleTimer = 0;
@@ -61,6 +63,7 @@ export function createCityPreloader(map: MapLibreMap) {
     function load(position: Position): void {
         if (!tileTemplate()) { waiting = position; return; }
         waiting = null;
+        city.raise();
         const wanted = urlsAround(position).filter((url) => !requested.has(url) || queue.includes(url));
         wanted.forEach((url) => requested.add(url));
         queue = [...wanted, ...queue.filter((url) => !wanted.includes(url))];
@@ -79,6 +82,7 @@ export function createCityPreloader(map: MapLibreMap) {
             const { connection } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
             if (connection?.saveData || /2g|3g/.test(connection?.effectiveType ?? '')) { return; }
             idleTimer = window.setTimeout(() => {
+                city.raise();
                 for (const url of positions.flatMap(urlsAround)) {
                     if (!requested.has(url)) { requested.add(url); queue.push(url); }
                 }

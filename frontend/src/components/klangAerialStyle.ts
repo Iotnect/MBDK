@@ -24,7 +24,11 @@ const minorRoads: FilterSpecification = ['match', ['get', 'class'], ['secondary'
 export const aerialStyle: StyleSpecification = {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-    sources: { klang: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+    sources: {
+        klang: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+        // The same tiles, kept apart so klangStandingCity can take over the buildings near the landmarks.
+        outskirts: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+    },
     light: { anchor: 'map', position: [1.4, 215, 42], color: '#fff0d6', intensity: 0.55 },
     layers: [
         { id: 'land', type: 'background', paint: { 'background-color': '#16292d' } },
@@ -39,7 +43,7 @@ export const aerialStyle: StyleSpecification = {
         { id: 'rail', type: 'line', source: 'klang', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'rail'], paint: { 'line-color': '#7d8f8c', 'line-width': 1, 'line-opacity': 0.55 } },
         { id: 'major-roads-glow', type: 'line', source: 'klang', 'source-layer': 'transportation', filter: majorRoads, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#d8b27a', 'line-width': roadWidth(6), 'line-blur': 6, 'line-opacity': 0.26 } },
         { id: 'major-roads', type: 'line', source: 'klang', 'source-layer': 'transportation', filter: majorRoads, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e6bf82', 'line-width': roadWidth(1.7), 'line-opacity': 0.9 } },
-        { id: 'buildings', type: 'fill-extrusion', source: 'klang', 'source-layer': 'building', minzoom: 13, filter: visibleBuilding, paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5], 0, '#a3b8b4', 12, '#d3cdb8', 40, '#f3dcae'], 'fill-extrusion-height': risingFromGround('render_height', 5), 'fill-extrusion-base': risingFromGround('render_min_height', 0), 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } },
+        { id: 'buildings', type: 'fill-extrusion', source: 'outskirts', 'source-layer': 'building', minzoom: 13, filter: visibleBuilding, paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5], 0, '#a3b8b4', 12, '#d3cdb8', 40, '#f3dcae'], 'fill-extrusion-height': risingFromGround('render_height', 5), 'fill-extrusion-base': risingFromGround('render_min_height', 0), 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } },
         { id: 'water-names', type: 'symbol', source: 'klang', 'source-layer': 'waterway', minzoom: 12, filter: ['==', ['get', 'class'], 'river'], layout: { 'symbol-placement': 'line', 'symbol-spacing': 500, 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Italic'], 'text-size': 14, 'text-letter-spacing': 0.08 }, paint: { 'text-color': '#b9dcdc', 'text-halo-color': '#1f4f58', 'text-halo-width': 1.2 } },
     ],
 };

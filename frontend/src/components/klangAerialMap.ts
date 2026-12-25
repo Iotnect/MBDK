@@ -1,4 +1,4 @@
-import { Map as MapLibreMap, Marker } from 'maplibre-gl';
+import { Map as MapLibreMap, Marker, type VectorTileSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { klangLandmarks, klangOverview, type CameraStop } from '../data/klangLandmarks';
 import { aerialStyle, createLandmarkPin } from './klangAerialStyle';
@@ -58,6 +58,9 @@ export function createKlangAerialMap({ container, mapWindow, reducedMotion, onSt
         bearing: -18,
         pixelRatio: Math.min(window.devicePixelRatio, 1.5),
         fadeDuration: 0,
+        // Four levels above the most detailed tiles; any higher and the map cuts and rebuilds them on the way down.
+        maxZoom: 18,
+        maxTileCacheZoomLevels: 16,
         canvasContextAttributes: { failIfMajorPerformanceCaveat: true },
     });
     map.getCanvas().tabIndex = -1;
@@ -172,6 +175,11 @@ export function createKlangAerialMap({ container, mapWindow, reducedMotion, onSt
     document.addEventListener('visibilitychange', wake);
 
     map.on('resize', refit);
+    map.once('style.load', () => {
+        // One preparation serves every close zoom: only the river names would gain from another.
+        const ground = map.getSource<VectorTileSource>('klang');
+        if (ground) { ground.reparseOverscaled = false; }
+    });
     map.once('load', () => {
         ready = true;
         onReady();

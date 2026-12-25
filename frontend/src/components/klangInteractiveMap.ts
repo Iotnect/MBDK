@@ -5,6 +5,7 @@ import type { MapData, MapFeature } from '../data/klangGeography';
 import { klangLandmarks, type KlangLandmark } from '../data/klangLandmarks';
 import { aerialStyle, createLandmarkPin } from './klangAerialStyle';
 import { createCityPreloader } from './klangCityPreloader';
+import { CITY_LAYER } from './klangStandingCity';
 import { pinSymbol, type MonitoringPin, type PinMap } from './monitoringPins';
 import { cameraPopup, publicCameras } from './PublicCameraLayer';
 
@@ -39,7 +40,7 @@ const FAR_ZOOM = 12.5;
 const DISTRICT: [number, number, number, number] = [101.2168, 2.8848, 101.5723, 3.192];
 
 const layerIds: Record<Exclude<AerialLayer, 'landmark'>, string[]> = {
-    building: ['buildings'],
+    building: ['buildings', CITY_LAYER],
     boundary: ['boundary-glow', 'boundary'],
     road: ['minor-roads', 'rail', 'major-roads-glow', 'major-roads', 'road-names'],
     water: ['waterway', 'water-names'],
@@ -124,6 +125,7 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
         bearing: OVERVIEW_BEARING,
         minZoom: 9,
         maxZoom: 18,
+        maxTileCacheZoomLevels: 16,
         maxPitch: 65,
         maxBounds: [[DISTRICT[0] - 0.25, DISTRICT[1] - 0.25], [DISTRICT[2] + 0.25, DISTRICT[3] + 0.25]],
         pixelRatio: Math.min(window.devicePixelRatio, 1.5),
@@ -343,7 +345,7 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
                 if (!visible && landmarks.some(({ element }) => element.classList.contains('is-active'))) { closePopup(); }
                 return;
             }
-            layerIds[layer].forEach((id) => map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none'));
+            layerIds[layer].filter((id) => map.getLayer(id)).forEach((id) => map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none'));
             // Rivers and canals share a layer with the sea, which always stays.
             if (layer === 'water') { map.setFilter('water', visible ? null : ['==', ['get', 'class'], 'ocean']); }
         },
