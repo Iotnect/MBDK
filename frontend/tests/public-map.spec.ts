@@ -289,6 +289,33 @@ test('the 3D map turns slowly until it is paused or used', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Putar peta' })).toBeVisible();
 });
 
+test('dragging with the right button turns the 3D map gently', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chrome', 'Phones have no right button.');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/peta-interaktif');
+    await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    const angles = () => page.locator('.maplibregl-ctrl-compass .maplibregl-ctrl-icon').evaluate((icon) => {
+        const [, tilt, turn] = (icon as HTMLElement).style.transform.match(/rotateX\((-?[\d.]+)deg\) rotateZ\((-?[\d.]+)deg\)/)!;
+        return { tilt: Number(tilt), turn: Number(turn) };
+    });
+    const box = (await aerial(page).boundingBox())!;
+    // Below, beside and above the middle, where the map's default pace differs.
+    for (const height of [0.85, 0.55, 0.3]) {
+        const from = { x: box.x + box.width * 0.45, y: box.y + box.height * height };
+        const before = await angles();
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down({ button: 'right' });
+        await page.mouse.move(from.x + 100, from.y + 40, { steps: 10 });
+        await expect.poll(async () => Math.abs((await angles()).turn - before.turn)).toBeGreaterThan(10);
+        const after = await angles();
+        expect(Math.abs(after.turn - before.turn)).toBeLessThan(18);
+        expect(Math.abs(after.tilt - before.tilt)).toBeLessThan(10);
+        // Rest before letting go, so the map does not glide on.
+        await page.waitForTimeout(300);
+        await page.mouse.up({ button: 'right' });
+    }
+});
+
 test('an open monitoring popup follows refreshed data and returns focus to its pin', async ({ page }) => {
     await page.clock.install();
     const record = { id: '1', name: 'Simpang Ujian', status: 'active', latitude: 3.043, longitude: 101.449 };

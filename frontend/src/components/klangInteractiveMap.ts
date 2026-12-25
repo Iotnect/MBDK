@@ -127,6 +127,11 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
         maxZoom: 18,
         maxTileCacheZoomLevels: 16,
         maxPitch: 65,
+        // Right-button drag: the same gentle pace everywhere. The default circles the centre, which swings the map
+        // round quickly and ignores `rotateSpeed` away from the middle.
+        dragRotate: { around: 'center', movement: 'linear' },
+        rotateSpeed: 0.15,
+        pitchSpeed: -0.2,
         maxBounds: [[DISTRICT[0] - 0.25, DISTRICT[1] - 0.25], [DISTRICT[2] + 0.25, DISTRICT[3] + 0.25]],
         pixelRatio: Math.min(window.devicePixelRatio, 1.5),
         canvasContextAttributes: { failIfMajorPerformanceCaveat: true },
