@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowRight, Map as MapIcon } from 'lucide-react';
 import { klangLandmarks, klangOverview } from '../data/klangLandmarks';
 import type { AerialMap } from './klangAerialMap';
 import { KlangMapPreview } from './KlangMapPreview';
@@ -19,10 +19,9 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
     const mapWindow = useRef<HTMLDivElement>(null);
     const chips = useRef<HTMLDivElement>(null);
     const [mapState, setMapState] = useState<MapState>('loading');
-    const [playing, setPlaying] = useState(() => !prefersReducedMotion());
     const [activeId, setActiveId] = useState(klangOverview.id);
-    /** The visitor's latest choices, which may be made before the map module arrives. */
-    const choice = useRef({ playing, landmarkId: klangOverview.id });
+    /** The visitor's latest choice, which may be made before the map module arrives. */
+    const chosenId = useRef(klangOverview.id);
 
     useEffect(() => {
         let cancelled = false;
@@ -40,7 +39,6 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
             aerial.current = createKlangAerialMap({
                 container: container.current,
                 mapWindow: mapWindow.current,
-                playing: choice.current.playing,
                 reducedMotion: prefersReducedMotion(),
                 onStop: setActiveId,
                 onReady: () => {
@@ -49,7 +47,7 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
                 },
                 onError: fail,
             });
-            if (choice.current.landmarkId !== klangOverview.id) { aerial.current.goTo(choice.current.landmarkId); }
+            if (chosenId.current !== klangOverview.id) { aerial.current.goTo(chosenId.current); }
         }).catch(fail);
         return () => {
             cancelled = true;
@@ -67,15 +65,9 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
     }, [activeId]);
 
     const selectLandmark = (id: string) => {
-        choice.current.landmarkId = id;
+        chosenId.current = id;
         setActiveId(id);
         aerial.current?.goTo(id);
-    };
-
-    const togglePlaying = () => {
-        choice.current.playing = !playing;
-        aerial.current?.setPlaying(!playing);
-        setPlaying(!playing);
     };
 
     const active = klangLandmarks.find((landmark) => landmark.id === activeId);
@@ -105,12 +97,7 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
                             <p className="mt-1 text-sm leading-6 text-slate-100">{stop.fact}</p>
                             {active?.photo && <p className="mt-1 text-xs text-slate-300">Foto: <a className="underline" href={active.photo.source} rel="noopener noreferrer" target="_blank">{active.photo.author}, {active.photo.licence}</a></p>}
                         </div>
-                        <div className="flex items-center gap-3">
-                            <button aria-label={playing ? 'Jeda pergerakan peta' : 'Mainkan pergerakan peta'} className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-white/35 bg-[#13262a]/80 hover:bg-[#23444a]" onClick={togglePlaying} type="button">
-                                {playing ? <Pause aria-hidden="true" size={18} /> : <Play aria-hidden="true" size={18} />}
-                            </button>
-                            <InteractiveMapLink />
-                        </div>
+                        <div className="flex"><InteractiveMapLink /></div>
                     </div>}
                     {!hasMap && <div className="flex lg:justify-end"><InteractiveMapLink /></div>}
 
@@ -127,8 +114,8 @@ export function KlangAerialHero({ children }: { children: ReactNode }) {
 
 function InteractiveMapLink() {
     return (
-        <Link className="flex min-h-12 items-center gap-3 rounded-lg bg-white px-4 text-sm font-bold text-civic-700 hover:bg-diraja-300 hover:text-royal-950" title="Lampu isyarat, kamera banjir dan IPU dalam satu peta." to="/peta-interaktif">
-            Peta Interaktif Klang <ArrowRight aria-hidden="true" size={18} />
+        <Link className="group flex min-h-12 items-center gap-3 rounded-lg border border-diraja-300/60 bg-[#13262a]/90 px-4 text-sm font-bold text-white transition-colors hover:border-diraja-300 hover:bg-[#23444a]" title="Lampu isyarat, kamera banjir dan IPU dalam satu peta." to="/peta-interaktif">
+            <MapIcon aria-hidden="true" className="text-diraja-300" size={18} /> Peta Interaktif Klang <ArrowRight aria-hidden="true" className="text-diraja-300 transition-transform group-hover:translate-x-1" size={18} />
         </Link>
     );
 }

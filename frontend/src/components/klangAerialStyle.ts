@@ -1,8 +1,10 @@
-import { setWorkerUrl, type ExpressionSpecification, type FilterSpecification, type StyleSpecification } from 'maplibre-gl';
+import { setWorkerCount, setWorkerUrl, type ExpressionSpecification, type FilterSpecification, type StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { KlangLandmark } from '../data/klangLandmarks';
 
 setWorkerUrl(workerUrl);
+/** Buildings are prepared off the main thread; one worker, the default, leaves them seconds behind the camera. */
+setWorkerCount(Math.max(1, Math.min(3, Math.floor((navigator.hardwareConcurrency || 2) / 2))));
 
 const visibleBuilding: ExpressionSpecification = ['!=', ['get', 'hide_3d'], true];
 /** Buildings rise out of the ground as the camera comes down, ending taller than life so they read from the air. */

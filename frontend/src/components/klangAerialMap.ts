@@ -2,6 +2,7 @@ import { Map as MapLibreMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { klangLandmarks, klangOverview, type CameraStop } from '../data/klangLandmarks';
 import { aerialStyle, createLandmarkPin } from './klangAerialStyle';
+import { createCityPreloader } from './klangCityPreloader';
 
 interface Pose {
     lng: number;
@@ -14,7 +15,6 @@ interface AerialMapOptions {
     container: HTMLElement;
     /** The gap left open for the map on narrow screens. */
     mapWindow: HTMLElement;
-    playing: boolean;
     reducedMotion: boolean;
     onStop: (id: string) => void;
     onReady: () => void;
@@ -23,7 +23,6 @@ interface AerialMapOptions {
 
 export interface AerialMap {
     goTo: (id: string) => void;
-    setPlaying: (playing: boolean) => void;
     destroy: () => void;
 }
 
@@ -47,7 +46,7 @@ function cameraPadding(container: HTMLElement, mapWindow: HTMLElement) {
     return { top: Math.max(0, offset), right: 0, bottom: Math.max(0, -offset), left: 0 };
 }
 
-export function createKlangAerialMap({ container, mapWindow, playing: initiallyPlaying, reducedMotion, onStop, onReady, onError }: AerialMapOptions): AerialMap {
+export function createKlangAerialMap({ container, mapWindow, reducedMotion, onStop, onReady, onError }: AerialMapOptions): AerialMap {
     const map = new MapLibreMap({
         container,
         style: aerialStyle,
@@ -72,9 +71,7 @@ export function createKlangAerialMap({ container, mapWindow, playing: initiallyP
         return { lng: stop.position[0], lat: stop.position[1], zoom: stop.zoom + pullBack, pitch: stop.pitch };
     }
 
-    let playing = initiallyPlaying;
-    /** A landmark was chosen while paused: fly there, then stop. */
-    let flyingToChoice = false;
+    const preloader = createCityPreloader(map);
     let onScreen = true;
     let ready = false;
     let destroyed = false;
@@ -107,13 +104,14 @@ export function createKlangAerialMap({ container, mapWindow, playing: initiallyP
         applyPose();
     }
 
-    function beginStop(index: number): void {
+    function beginStop(index: number, chosen = false): void {
         stopIndex = index;
         const target = stops[index];
         from = { ...pose };
         elapsed = 0;
         const kilometres = Math.hypot((target.position[0] - from.lng) * 111, (target.position[1] - from.lat) * 111);
-        travelSeconds = Math.min(11, 4.5 + kilometres * 0.45);
+        // The tour glides; a visitor who asked for a place should not have to wait for it.
+        travelSeconds = chosen ? Math.min(3.2, 2 + kilometres * 0.1) : Math.min(11, 4.5 + kilometres * 0.45);
         hop = Math.max(0, Math.min(from.zoom, target.zoom) - 11.8) * Math.min(1, kilometres / 9);
         pins.forEach((element, id) => element.classList.toggle('is-active', id === target.id));
         onStop(target.id);
@@ -133,11 +131,10 @@ export function createKlangAerialMap({ container, mapWindow, playing: initiallyP
             pitch: mix(from.pitch, target.pitch, eased),
         };
         applyPose();
-        if (progress === 1) { flyingToChoice = false; }
-        if (playing && dwell >= DWELL_SECONDS) { beginStop((stopIndex + 1) % stops.length); }
+        if (dwell >= DWELL_SECONDS) { beginStop((stopIndex + 1) % stops.length); }
     }
 
-    const shouldRun = () => ready && !destroyed && onScreen && !document.hidden && (playing || flyingToChoice);
+    const shouldRun = () => ready && !destroyed && onScreen && !document.hidden && !reducedMotion;
 
     function tick(time: number): void {
         frame = 0;
@@ -156,14 +153,14 @@ export function createKlangAerialMap({ container, mapWindow, playing: initiallyP
     function goTo(id: string): void {
         const index = stops.findIndex((stop) => stop.id === id);
         if (index < 0) { return; }
-        beginStop(index);
-        if (reducedMotion && !playing) {
+        preloader.load(stops[index].position);
+        beginStop(index, true);
+        if (reducedMotion) {
             travelSeconds = 0;
             pose = poseOf(stops[index]);
             applyPose();
             return;
         }
-        flyingToChoice = !playing;
         wake();
     }
 
@@ -178,6 +175,7 @@ export function createKlangAerialMap({ container, mapWindow, playing: initiallyP
     map.once('load', () => {
         ready = true;
         onReady();
+        preloader.loadWhenIdle(klangLandmarks.map((landmark) => landmark.position));
         wake();
     });
     map.getCanvas().addEventListener('webglcontextlost', onError);
@@ -185,13 +183,9 @@ export function createKlangAerialMap({ container, mapWindow, playing: initiallyP
 
     return {
         goTo,
-        setPlaying(next) {
-            playing = next;
-            flyingToChoice = false;
-            wake();
-        },
         destroy() {
             destroyed = true;
+            preloader.stop();
             cancelAnimationFrame(frame);
             visibility.disconnect();
             document.removeEventListener('visibilitychange', wake);

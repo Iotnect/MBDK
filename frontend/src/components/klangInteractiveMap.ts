@@ -4,6 +4,7 @@ import type { Position } from 'geojson';
 import type { MapData, MapFeature } from '../data/klangGeography';
 import { klangLandmarks, type KlangLandmark } from '../data/klangLandmarks';
 import { aerialStyle, createLandmarkPin } from './klangAerialStyle';
+import { createCityPreloader } from './klangCityPreloader';
 import { pinSymbol, type MonitoringPin, type PinMap } from './monitoringPins';
 import { cameraPopup, publicCameras } from './PublicCameraLayer';
 
@@ -139,6 +140,7 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
     map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left');
 
+    const preloader = createCityPreloader(map);
     let rotating = initiallyRotating;
     let ready = false;
     let destroyed = false;
@@ -205,8 +207,9 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
     }
 
     /** Brings a point into the lower half so its popup has room above. */
-    function flyTo(position: LngLatLike, minimumZoom: number, offsetShare = 0.2): void {
+    function flyTo(position: [number, number], minimumZoom: number, offsetShare = 0.2): void {
         stopRotation();
+        preloader.load(position);
         map.easeTo({ center: position, zoom: Math.max(map.getZoom(), minimumZoom), offset: [0, container.clientHeight * offsetShare], duration: 1400 });
     }
 
@@ -288,6 +291,7 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
     map.once('load', () => {
         ready = true;
         onReady();
+        preloader.loadWhenIdle(klangLandmarks.map((landmark) => landmark.position));
         startRotation();
     });
     showAll(false);
@@ -349,6 +353,7 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
         },
         destroy() {
             destroyed = true;
+            preloader.stop();
             cancelAnimationFrame(frame);
             map.getCanvas().removeEventListener('webglcontextlost', onUnavailable);
             closePopup();
