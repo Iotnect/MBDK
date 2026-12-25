@@ -108,3 +108,9 @@
 .klang-map--aerial .klang-map--far .klang-pin:not(.is-active, [data-district]) .klang-pin__name { display: none; }
 .klang-map--aerial .klang-pin[hidden] { display: none; }
 .klang-map--aerial .klang-pin:focus-visible { outline: 3px solid var(--map-selection); outline-offset: 3px; }
+.public-monitoring-camera { width: min(18rem, calc(100vw - 7.5rem)); }
+.public-monitoring-camera .public-camera-image { margin: 0.5rem 0; }
+/* Narrow enough on phones to stay clear of the 2D map's zoom buttons. */
+.leaflet-popup .public-monitoring-camera { width: min(16rem, calc(100vw - 9.25rem)); }
+.leaflet-popup .public-monitoring-camera p { margin: 0.125rem 0; }
+.leaflet-popup .public-monitoring-camera .public-camera-image { margin: 0.375rem 0; }

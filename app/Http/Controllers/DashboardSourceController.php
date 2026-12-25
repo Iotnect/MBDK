@@ -165,7 +165,10 @@ class DashboardSourceController extends Controller
 
     public function floodCameras(): JsonResponse
     {
-        return $this->sourceResponse('flood-cameras-klang-v2', 'Info Banjir JPS Selangor', function (): array {
+        // JPS prohibits republishing its images without authorization, so they stay off until it is granted.
+        $showImages = config('services.jps.camera_images') === true;
+
+        return $this->sourceResponse('flood-cameras-klang-v3-'.($showImages ? 'images' : 'details'), 'Info Banjir JPS Selangor', function () use ($showImages): array {
             $rows = $this->fetch('https://infobanjirjps.selangor.gov.my/JPSAPI/api/CCTVS/GetCCTVsByDistrict/6');
             abort_unless(array_is_list($rows), 502, 'Format respons kamera JPS tidak dikenali.');
 
@@ -180,10 +183,14 @@ class DashboardSourceController extends Controller
                     continue;
                 }
                 $online = $row['isOnline'] ?? null;
+                $river = $row['mainRiverBasin'] ?? null;
                 $cameras[$id] = [
                     'id' => (string) $id,
                     'name' => trim($name),
                     'online' => is_bool($online) ? $online : null,
+                    'river' => is_string($river) && trim($river) !== '' ? trim($river) : null,
+                    'updatedAt' => $this->localTimestamp($row['lastUpdate'] ?? null),
+                    'imageUrl' => $showImages ? $this->floodCameraImage((string) $id, $row['imageUrl'] ?? null) : null,
                     'latitude' => $this->coordinate($row['latitude'] ?? null, 90),
                     'longitude' => $this->coordinate($row['longitude'] ?? null, 180),
                 ];
@@ -234,6 +241,25 @@ class DashboardSourceController extends Controller
 
             return [];
         });
+    }
+
+    private function localTimestamp(mixed $value): ?string
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/', $value, $match)) {
+            return null;
+        }
+        $format = 'Y-m-d\TH:i:s';
+        $timestamp = DateTimeImmutable::createFromFormat($format, $match[0], new DateTimeZone('Asia/Kuala_Lumpur'));
+
+        return $timestamp !== false && $timestamp->format($format) === $match[0] ? $timestamp->format(DATE_ATOM) : null;
+    }
+
+    /** Accepts only the camera's own picture on the JPS host, and always over HTTPS. */
+    private function floodCameraImage(string $id, mixed $url): ?string
+    {
+        $address = 'infobanjirjps.selangor.gov.my/InfoBanjir.WebAdmin/CCTV_Image/'.$id.'.jpg';
+
+        return ctype_digit($id) && in_array($url, ['http://'.$address, 'https://'.$address], true) ? 'https://'.$address : null;
     }
 
     private function coordinate(mixed $value, int $limit): ?float

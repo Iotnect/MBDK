@@ -319,3 +319,98 @@ test('an open monitoring popup follows refreshed data and returns focus to its p
     await expect(popup).toHaveCount(0);
     await expect(pin).toHaveCount(0);
 });
+
+test('a flood camera popup shows its details, and its picture only when the source provides one', async ({ page }) => {
+    const url = 'https://infobanjirjps.selangor.gov.my/InfoBanjir.WebAdmin/CCTV_Image/233.jpg';
+    let imageAvailable = false;
+    await page.route(`${url}*`, (route) => imageAvailable ? route.fulfill({ contentType: 'image/png', body: tile }) : route.fulfill({ status: 503 }));
+    const camera = { online: true, river: 'Sungai Kapar Besar', updatedAt: '2026-12-24T18:09:38+08:00' };
+    await page.route('**/api/v1/public/monitoring/flood-cameras', (route) => route.fulfill({ json: { data: [
+        { ...camera, id: '233', name: 'Pekan Meru', latitude: 3.136342, longitude: 101.437494, imageUrl: url },
+        { ...camera, id: '17', name: 'Bandar Klang', latitude: 3.04816, longitude: 101.445012, imageUrl: null },
+    ], meta: { receivedAt: '2026-12-24T18:10:00+08:00' } } }));
+    await page.goto('/peta-interaktif');
+    await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    const popup = page.locator('.maplibregl-popup-content');
+
+    await page.getByRole('button', { name: 'Kamera banjir Klang: Bandar Klang', exact: true }).press('Enter');
+    await expect(popup).toContainText('Dalam talian');
+    await expect(popup).toContainText('Lembangan sungai: Sungai Kapar Besar');
+    await expect(popup).toContainText(/Kemas kini JPS: 24\/12\/26/);
+    await expect(popup.locator('img')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Kamera banjir Klang: Pekan Meru', exact: true }).press('Enter');
+    await expect(popup.getByRole('alert')).toHaveText('Imej kamera tidak dapat dimuatkan.');
+    imageAvailable = true;
+    await popup.getByRole('button', { name: 'Cuba semula gambar' }).click();
+    const picture = popup.getByRole('img', { name: 'Imej terkini kamera Pekan Meru' });
+    await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(popup.getByRole('alert')).toHaveCount(0);
+});
+
+test('a camera picture opened straight from its pin fits inside the 2D map', async ({ page }) => {
+    await withoutWebGl(page);
+    const url = 'https://infobanjirjps.selangor.gov.my/InfoBanjir.WebAdmin/CCTV_Image/233.jpg';
+    await page.route(`${url}*`, (route) => route.fulfill({ contentType: 'image/png', body: tile }));
+    await page.route('**/api/v1/public/monitoring/flood-cameras', (route) => route.fulfill({ json: { data: [
+        { id: '233', name: 'Pekan Meru', online: true, river: 'Sungai Kapar Besar', updatedAt: '2026-12-24T18:09:38+08:00', latitude: 3.136342, longitude: 101.437494, imageUrl: url },
+    ], meta: { receivedAt: '2026-12-24T18:10:00+08:00' } } }));
+    await page.goto('/peta-interaktif');
+    const map = page.locator('.klang-map--public');
+    await expect(map).toHaveClass(/has-osm-tiles/, { timeout: 20000 });
+    await page.getByRole('button', { name: 'Kamera banjir Klang: Pekan Meru', exact: true }).press('Enter');
+
+    const popup = map.locator('.leaflet-popup');
+    await expect(popup.getByRole('img', { name: 'Imej terkini kamera Pekan Meru' })).toBeVisible();
+    const close = popup.locator('.leaflet-popup-close-button');
+    // The centre of each part must be what a visitor would actually touch.
+    for (const part of [popup.getByText('Pekan Meru', { exact: true }), popup.locator('.public-camera-image'), popup.getByRole('link', { name: /Lihat portal sumber/ }), close]) {
+        await expect.poll(() => part.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+            return element.contains(top);
+        })).toBe(true);
+    }
+    await page.screenshot({ path: test.info().outputPath('flat-camera.png') });
+    await close.click();
+    await expect(popup).toHaveCount(0);
+});
+
+test('a 2D camera card stays usable when the map changes size before or while it is open', async ({ page }) => {
+    await withoutWebGl(page);
+    const url = 'https://infobanjirjps.selangor.gov.my/InfoBanjir.WebAdmin/CCTV_Image/233.jpg';
+    await page.route(`${url}*`, (route) => route.fulfill({ contentType: 'image/png', body: tile }));
+    await page.route('**/api/v1/public/monitoring/flood-cameras', (route) => route.fulfill({ json: { data: [
+        { id: '233', name: 'Pekan Meru', online: true, river: 'Sungai Kapar Besar', updatedAt: '2026-12-24T18:09:38+08:00', latitude: 3.136342, longitude: 101.437494, imageUrl: url },
+    ], meta: { receivedAt: '2026-12-24T18:10:00+08:00' } } }));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/peta-interaktif');
+    const map = page.locator('.klang-map--public');
+    await expect(map).toHaveClass(/has-osm-tiles/, { timeout: 20000 });
+    const pin = page.getByRole('button', { name: 'Kamera banjir Klang: Pekan Meru', exact: true });
+    await expect(pin).toHaveCount(1);
+    const popup = map.locator('.leaflet-popup');
+    const link = popup.getByRole('link', { name: /Lihat portal sumber/ });
+    const expectUsable = async () => {
+        await expect.poll(async () => {
+            const frame = (await map.boundingBox())!;
+            const box = (await popup.locator('.leaflet-popup-content-wrapper').boundingBox())!;
+            return box.y >= frame.y && box.y + box.height <= frame.y + frame.height;
+        }).toBe(true);
+        await expect.poll(() => link.evaluate((element) => {
+            element.scrollIntoView({ block: 'nearest' });
+            const box = element.getBoundingClientRect();
+            return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        })).toBe(true);
+    };
+
+    await page.setViewportSize({ width: 390, height: 568 });
+    await pin.press('Enter');
+    await expect(popup.locator('.leaflet-popup-scrolled')).toHaveCount(1);
+    await expectUsable();
+    for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
+        await page.setViewportSize(size);
+        await expectUsable();
+    }
+    await expect(popup.locator('.leaflet-popup-scrolled')).toHaveCount(0);
+});

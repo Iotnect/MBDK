@@ -52,4 +52,8 @@ return [
         ],
     ],
 
+    'jps' => [
+        'camera_images' => (bool) env('JPS_CAMERA_IMAGES_ENABLED', false),
+    ],
+
 ];

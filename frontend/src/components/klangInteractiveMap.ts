@@ -252,7 +252,7 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
         if (!target) { return; }
         const position: [number, number] = [target.pin.longitude, target.pin.latitude];
         onPinOpen();
-        flyTo(position, minimumZoom);
+        flyTo(position, minimumZoom, target.pin.tallPopup ? 0.34 : 0.2);
         openPopup(position, target.pin.popup(), { key, opener: target.marker.getElement() });
     }
 

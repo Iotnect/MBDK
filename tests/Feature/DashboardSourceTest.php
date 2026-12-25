@@ -173,7 +173,32 @@ class DashboardSourceTest extends TestCase
         ])]);
 
         $this->getJson('/api/v1/dashboard/flood-cameras')->assertOk()
-            ->assertJsonPath('data', [['id' => '1', 'name' => 'Kamera Klang', 'online' => false, 'latitude' => 3.04816, 'longitude' => 101.445012]]);
+            ->assertJsonPath('data', [['id' => '1', 'name' => 'Kamera Klang', 'online' => false, 'river' => null, 'updatedAt' => null, 'imageUrl' => null, 'latitude' => 3.04816, 'longitude' => 101.445012]]);
+    }
+
+    public function test_flood_camera_images_are_withheld_until_jps_authorizes_them(): void
+    {
+        Http::preventStrayRequests();
+        $image = '://infobanjirjps.selangor.gov.my/InfoBanjir.WebAdmin/CCTV_Image/';
+        $camera = ['districtId' => 6, 'isEnabled' => true, 'isOnline' => true, 'cameraName' => 'Pekan Meru', 'mainRiverBasin' => 'Sungai Kapar Besar ', 'lastUpdate' => '2026-12-24T18:09:38'];
+        Http::fake(['https://infobanjirjps.selangor.gov.my/JPSAPI/api/CCTVS/GetCCTVsByDistrict/6' => Http::response([
+            [...$camera, 'id' => 233, 'imageUrl' => 'http'.$image.'233.jpg'],
+            [...$camera, 'id' => 17, 'imageUrl' => 'http'.$image.'18.jpg', 'lastUpdate' => '2026-02-31T18:09:38'],
+            [...$camera, 'id' => 18, 'imageUrl' => 'https://example.test/18.jpg'],
+        ])]);
+
+        $this->getJson('/api/v1/public/monitoring/flood-cameras')->assertOk()
+            ->assertJsonPath('data.0.river', 'Sungai Kapar Besar')
+            ->assertJsonPath('data.0.updatedAt', '2026-12-24T18:09:38+08:00')
+            ->assertJsonPath('data.0.imageUrl', null)
+            ->assertJsonPath('data.1.updatedAt', null);
+
+        config(['services.jps.camera_images' => true]);
+
+        $this->getJson('/api/v1/public/monitoring/flood-cameras')->assertOk()
+            ->assertJsonPath('data.0.imageUrl', 'https'.$image.'233.jpg')
+            ->assertJsonPath('data.1.imageUrl', null)
+            ->assertJsonPath('data.2.imageUrl', null);
     }
 
     public function test_public_flood_cameras_keep_records_without_valid_coordinates_in_the_list(): void

@@ -5,6 +5,47 @@ export const publicCameras = [
     { id: 'DEMO-02', location: 'Pelabuhan Klang', coordinates: [3.0027625, 101.3966735], image: 'public-camera-02.png', width: 822, height: 404 },
 ] as const;
 
+interface CameraImageOptions {
+    source: string;
+    alt: string;
+    width: number;
+    height: number;
+    loadingText: string;
+    errorText: string;
+}
+
+/** A camera picture that keeps its space while loading and can be retried when it fails. */
+export function cameraImage({ source, alt, width, height, loadingText, errorText }: CameraImageOptions): HTMLElement {
+    const frame = document.createElement('div');
+    frame.className = 'public-camera-image';
+    frame.style.aspectRatio = `${width} / ${height}`;
+    const image = document.createElement('img');
+    image.alt = alt;
+    image.width = width;
+    image.height = height;
+    image.referrerPolicy = 'no-referrer';
+    const loading = document.createElement('p');
+    loading.className = 'public-camera-loading';
+    loading.setAttribute('role', 'status');
+    loading.textContent = loadingText;
+    const error = document.createElement('div');
+    error.className = 'public-camera-error';
+    error.hidden = true;
+    const errorMessage = document.createElement('p');
+    errorMessage.setAttribute('role', 'alert');
+    errorMessage.textContent = errorText;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Cuba semula gambar';
+    retry.addEventListener('click', () => { error.hidden = true; loading.hidden = false; image.src = source; });
+    error.append(errorMessage, retry);
+    image.addEventListener('load', () => { loading.hidden = true; image.hidden = false; error.hidden = true; });
+    image.addEventListener('error', () => { loading.hidden = true; image.hidden = true; error.hidden = false; });
+    image.src = source;
+    frame.append(image, loading, error);
+    return frame;
+}
+
 export function cameraPopup(camera: typeof publicCameras[number]): HTMLElement {
     const content = document.createElement('article');
     content.className = 'public-camera-info';
@@ -22,33 +63,14 @@ export function cameraPopup(camera: typeof publicCameras[number]): HTMLElement {
     const category = document.createElement('p');
     category.textContent = 'Kategori: Pemantauan jalan (demo)';
     const figure = document.createElement('figure');
-    const frame = document.createElement('div');
-    frame.className = 'public-camera-image';
-    frame.style.aspectRatio = `${camera.width} / ${camera.height}`;
-    const image = document.createElement('img');
-    image.alt = `Gambar kamera ${camera.id}, demonstrasi pemantauan jalan`;
-    image.width = camera.width;
-    image.height = camera.height;
-    const source = `${import.meta.env.BASE_URL}cctv_demo/${camera.image}`;
-    const loading = document.createElement('p');
-    loading.className = 'public-camera-loading';
-    loading.setAttribute('role', 'status');
-    loading.textContent = 'Memuatkan gambar demo…';
-    const error = document.createElement('div');
-    error.className = 'public-camera-error';
-    error.hidden = true;
-    const errorMessage = document.createElement('p');
-    errorMessage.setAttribute('role', 'alert');
-    errorMessage.textContent = 'Gambar demo tidak dapat dimuatkan.';
-    const retry = document.createElement('button');
-    retry.type = 'button';
-    retry.textContent = 'Cuba semula gambar';
-    retry.addEventListener('click', () => { error.hidden = true; loading.hidden = false; image.src = source; });
-    error.append(errorMessage, retry);
-    image.addEventListener('load', () => { loading.hidden = true; image.hidden = false; error.hidden = true; });
-    image.addEventListener('error', () => { loading.hidden = true; image.hidden = true; error.hidden = false; });
-    image.src = source;
-    frame.append(image, loading, error);
+    const frame = cameraImage({
+        source: `${import.meta.env.BASE_URL}cctv_demo/${camera.image}`,
+        alt: `Gambar kamera ${camera.id}, demonstrasi pemantauan jalan`,
+        width: camera.width,
+        height: camera.height,
+        loadingText: 'Memuatkan gambar demo…',
+        errorText: 'Gambar demo tidak dapat dimuatkan.',
+    });
     const caption = document.createElement('figcaption');
     caption.textContent = 'Gambar demo statik. Bukan siaran langsung; lokasi penanda ialah contoh.';
     figure.append(frame, caption);

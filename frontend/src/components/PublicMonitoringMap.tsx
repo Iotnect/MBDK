@@ -5,14 +5,14 @@ import { Camera, TrafficCone, Wind } from 'lucide-react';
 import { MapVisual } from './MapVisual';
 import { createLeafletPinMap, type MonitoringPin, type PinMap } from './monitoringPins';
 import { PublicAerialMap } from './PublicAerialMap';
-import { addPublicCameraLayer } from './PublicCameraLayer';
+import { addPublicCameraLayer, cameraImage } from './PublicCameraLayer';
 import { isDemoAuth } from '../auth';
 import { isWithinMapBoundary } from '../data/mapCoverage';
 
 type SourceId = 'traffic' | 'flood-cameras' | 'air-quality';
 type MapView = '3d' | '2d';
 type MapLayerId = Exclude<SourceId, 'air-quality'>;
-interface MapRecord { id: string; name: string; details: string[]; latitude: number | null; longitude: number | null; color: string }
+interface MapRecord { id: string; name: string; details: string[]; latitude: number | null; longitude: number | null; color: string; image?: { url: string; version: string } }
 interface SourceState { rows?: MapRecord[]; receivedAt?: string; error?: string; loading?: boolean }
 
 const sources = [
@@ -43,7 +43,8 @@ function normalizeRows(id: SourceId, rows: Record<string, unknown>[]): MapRecord
             return { ...coordinates, id: String(row.id ?? index), name: String(row.name ?? 'Persimpangan'), color: row.status === 'active' ? '#047857' : row.status === 'inactive' ? '#b91c1c' : '#64748b', details: [status, `Alarm: ${alarm}`, ...(typeof row.alarmDate === 'string' ? [`Waktu alarm: ${row.alarmDate}`] : [])] };
         }
         if (id === 'flood-cameras') {
-            return { ...coordinates, id: String(row.id ?? index), name: String(row.name ?? 'Kamera banjir'), color: '#0369a1', details: [row.online === true ? 'Dalam talian' : row.online === false ? 'Luar talian' : 'Status tidak diketahui'] };
+            const updatedAt = formatTime(row.updatedAt);
+            return { ...coordinates, id: String(row.id ?? index), name: String(row.name ?? 'Kamera banjir'), color: '#0369a1', details: [row.online === true ? 'Dalam talian' : row.online === false ? 'Luar talian' : 'Status tidak diketahui', ...(typeof row.river === 'string' ? [`Lembangan sungai: ${row.river}`] : []), ...(updatedAt ? [`Kemas kini JPS: ${updatedAt}`] : [])], ...(typeof row.imageUrl === 'string' && row.imageUrl.startsWith('https://') ? { image: { url: row.imageUrl, version: String(row.updatedAt ?? '') } } : {}) };
         }
         return { ...coordinates, id: String(row.station ?? index), name: `Stesen ${String(row.station ?? 'IPU')}`, color: '#7e22ce', details: [`IPU ${row.index}`, ...(typeof row.category === 'string' ? [row.category] : []), ...(formatTime(row.observedAt) ? [`Waktu bacaan: ${formatTime(row.observedAt)}`] : [])] };
     });
@@ -54,6 +55,12 @@ function popupFor(row: MapRecord, source: typeof sources[number]): HTMLElement {
     const title = document.createElement('strong');
     title.textContent = row.name;
     popup.append(title);
+    if (row.image) {
+        popup.classList.add('public-monitoring-camera');
+        const image = new URL(row.image.url);
+        image.searchParams.set('ts', row.image.version);
+        popup.append(cameraImage({ source: image.href, alt: `Imej terkini kamera ${row.name}`, width: 1280, height: 720, loadingText: 'Memuatkan imej kamera…', errorText: 'Imej kamera tidak dapat dimuatkan.' }));
+    }
     for (const text of [...row.details, `Sumber: ${source.source}`]) {
         const line = document.createElement('p');
         line.textContent = text;
@@ -118,6 +125,7 @@ export function PublicMonitoringMap() {
         color: row.color,
         symbol: source.symbol,
         popup: () => popupFor(row, source),
+        tallPopup: !!row.image,
     }))), [states, visible, hasMapLocation]);
 
     useEffect(() => { map?.showPins(pins); }, [map, pins]);
