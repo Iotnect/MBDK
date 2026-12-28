@@ -7,6 +7,7 @@ import { MapVisual } from './MapVisual';
 import { createLeafletPinMap, trafficLightSymbol, type MonitoringPin, type PinMap } from './monitoringPins';
 import { addPublicCameraLayer, cameraImage } from './PublicCameraLayer';
 import { isDemoAuth } from '../auth';
+import { retryDelay, retryNote } from '../services/automaticRetry';
 import { isWithinMapBoundary } from '../data/mapCoverage';
 
 type SourceId = 'traffic' | 'flood-cameras' | 'air-quality';
@@ -82,7 +83,6 @@ export function PublicMonitoringMap() {
     const [boundaries, setBoundaries] = useState<Geometry[]>([]);
     const [states, setStates] = useState<Partial<Record<SourceId, SourceState>>>({});
     const [visible, setVisible] = useState<Record<MapLayerId, boolean>>({ traffic: true, 'flood-cameras': true });
-    const [attempt, setAttempt] = useState(0);
     const onFlatMapReady = useCallback((instance: L.Map, mapBoundaries: Geometry[]) => {
         if (isDemoAuth) { addPublicCameraLayer(instance); }
         setMap(createLeafletPinMap(instance));
@@ -97,25 +97,26 @@ export function PublicMonitoringMap() {
 
     useEffect(() => {
         const controller = new AbortController();
-        const timers: ReturnType<typeof setTimeout>[] = [];
-        async function load(id: SourceId) {
+        const timers = new Map<SourceId, ReturnType<typeof setTimeout>>();
+        async function load(id: SourceId, failures = 0) {
+            let nextFailures = 0;
             setStates((current) => ({ ...current, [id]: { ...current[id], loading: true } }));
             try {
                 const response = await fetch('/api/v1/public/monitoring/' + id, { headers: { Accept: 'application/json' }, signal: controller.signal, cache: 'no-store' });
-                if (!response.ok) { throw new Error(response.status === 429 ? 'Had permintaan dicapai. Cuba sebentar lagi.' : 'Data sumber tidak dapat dimuatkan.'); }
+                if (!response.ok) { throw new Error(response.status === 429 ? 'Had permintaan dicapai.' : 'Data sumber tidak dapat dimuatkan.'); }
                 const result = await response.json() as { data?: Record<string, unknown>[]; meta?: { receivedAt?: string } };
                 if (!Array.isArray(result.data) || result.data.some((row) => !row || typeof row !== 'object') || !formatTime(result.meta?.receivedAt)) { throw new Error('Format data sumber tidak dikenali.'); }
                 const rows = normalizeRows(id, result.data);
                 if (!controller.signal.aborted) { setStates((current) => ({ ...current, [id]: { rows, receivedAt: result.meta!.receivedAt } })); }
             } catch (cause) {
-                if (!controller.signal.aborted) { setStates((current) => ({ ...current, [id]: { ...current[id], loading: false, error: cause instanceof Error ? cause.message : 'Sambungan sumber gagal.' } })); }
+                if (!controller.signal.aborted) { nextFailures = failures + 1; setStates((current) => ({ ...current, [id]: { ...current[id], loading: false, error: cause instanceof Error ? cause.message : 'Sambungan sumber gagal.' } })); }
             } finally {
-                if (!controller.signal.aborted) { timers.push(setTimeout(() => void load(id), 300_000)); }
+                if (!controller.signal.aborted) { timers.set(id, setTimeout(() => void load(id, nextFailures), nextFailures ? retryDelay(nextFailures) : 300_000)); }
             }
         }
         sources.forEach(({ id }) => void load(id));
         return () => { controller.abort(); timers.forEach(clearTimeout); };
-    }, [attempt]);
+    }, []);
 
     const pins = useMemo<MonitoringPin[]>(() => mapSources.filter(({ id }) => visible[id]).flatMap((source) => (states[source.id]?.rows ?? []).filter(hasMapLocation).map((row) => ({
         key: `${source.id}:${row.id}`,
@@ -152,7 +153,7 @@ export function PublicMonitoringMap() {
                 </label>
                 {id === 'traffic' && <p className="mb-2 flex flex-wrap gap-x-3 gap-y-1">{[['#047857', 'Aktif'], ['#b91c1c', 'Tidak aktif'], ['#64748b', 'Tidak diketahui']].map(([tone, text]) => <span className="flex items-center gap-1" key={text}><span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: tone }} />{text}</span>)}</p>}
                 {!state?.rows && !state?.error && <p role="status">Memuatkan…</p>}
-                {state?.error && <p role="status">{state.error}{state.rows && ' Data terakhir dipaparkan.'}</p>}
+                {state?.error && <p role="status">{state.error}{state.rows && ' Data terakhir dipaparkan.'} {retryNote}</p>}
                 {state?.rows && <>
                     <p>{located} penanda{unlocated > 0 && ` · ${unlocated} tanpa koordinat`}{outside > 0 && ` · ${outside} lokasi perlu disahkan`}</p>
                     {!state.rows.length && <p className="mt-1">Tiada rekod daripada sumber.</p>}
@@ -173,7 +174,6 @@ export function PublicMonitoringMap() {
                 {!state?.rows?.length && <a className="mt-1 inline-flex min-h-11 items-center underline underline-offset-2" href={url} target="_blank" rel="noopener noreferrer">{source}<span className="sr-only"> (tab baharu)</span></a>}
             </fieldset>;
         })}
-        {mapSources.some(({ id }) => states[id]?.error) && <button className="min-h-11 rounded border border-current/50 px-3 text-xs font-semibold disabled:opacity-60" disabled={sources.some(({ id }) => states[id]?.loading)} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula data pemantauan</button>}
     </div>;
 
     const air = states['air-quality'];
@@ -184,7 +184,7 @@ export function PublicMonitoringMap() {
             {reading && <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><strong className="text-2xl font-bold tabular-nums">{reading.details[0]}</strong><span className="text-xs text-slate-200">{reading.details.slice(1).join(' · ')}</span></div>}
             {!air?.rows && !air?.error && <p className="text-xs" role="status">Memuatkan bacaan IPU…</p>}
             {air?.rows && !reading && <p className="text-xs">Tiada bacaan IPU daripada stesen Klang.</p>}
-            {air?.error && <div className="flex flex-wrap items-center gap-2 text-xs"><p role="status">{air.error}{reading && ' Bacaan terakhir dipaparkan.'}</p><button className="min-h-11 rounded border border-white/40 px-3 font-semibold disabled:opacity-60" disabled={air.loading} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula IPU</button></div>}
+            {air?.error && <p className="text-xs" role="status">{air.error}{reading && ' Bacaan terakhir dipaparkan.'} {retryNote}</p>}
             <a className="inline-flex min-h-11 items-center text-xs text-slate-100 underline underline-offset-2" href="https://eqms.doe.gov.my/APIMS/main" target="_blank" rel="noopener noreferrer">Sumber: APIMS<span className="sr-only"> (tab baharu)</span></a>
         </section>
         {fellBack && <p className="mx-3 mb-2 text-xs text-slate-100 sm:mx-4" role="status">Peta 3D tidak dapat dimuatkan pada peranti ini. Peta 2D dipaparkan.</p>}

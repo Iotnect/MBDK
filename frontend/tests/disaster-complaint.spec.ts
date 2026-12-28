@@ -74,13 +74,47 @@ test('complaint list pages through records and recovers from a failed load', asy
 
     await page.goto('/disaster');
     const list = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Senarai aduan bencana' }) });
-    await expect(list.getByRole('alert')).toBeVisible();
+    await expect(list.getByRole('alert')).toContainText('Mencuba semula secara automatik');
     available = true;
-    await list.getByRole('button', { name: 'Cuba semula' }).click();
-    await expect(list.getByText('BCN-000001')).toBeVisible();
+    await expect(list.getByRole('button', { name: 'Cuba semula' })).toHaveCount(0);
+    await expect(list.getByText('BCN-000001')).toBeVisible({ timeout: 15_000 });
     await list.getByRole('button', { name: 'Seterusnya' }).click();
     await expect(list.getByText('BCN-000002')).toBeVisible();
     await expect(list.getByRole('button', { name: 'Seterusnya' })).toBeDisabled();
     await list.getByRole('button', { name: 'Sebelumnya' }).click();
     await expect(list.getByText('BCN-000001')).toBeVisible();
+});
+
+test('automatic retries continue when every attempt fails instantly', async ({ page }) => {
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'csrf-test',
+        user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'it' }, permissions: [],
+    } } }));
+    await page.route('**/api/v1/dashboard/**', (route) => route.fulfill({ status: 503, json: {} }));
+    await page.addInitScript(() => {
+        const original = window.fetch.bind(window);
+        let reads = 0;
+        window.fetch = async (input, init) => {
+            if (!String(input).includes('/api/v1/disaster-complaints')) { return original(input, init); }
+            // Development mode starts every load twice and cancels the first one at once.
+            await Promise.resolve();
+            init?.signal?.throwIfAborted();
+            reads++;
+            document.documentElement.dataset.reads = String(reads);
+            return reads < 4
+                ? new Response('{}', { status: 500 })
+                : new Response(JSON.stringify({ data: [], meta: { page: 1, hasMore: false } }), { status: 200 });
+        };
+    });
+    await page.clock.install();
+    await page.goto('/disaster');
+    const list = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Senarai aduan bencana' }) });
+    await expect(list.getByRole('alert')).toBeVisible();
+    // Each wait is longer than the last, up to a minute.
+    for (const [reads, wait] of [[2, 12_000], [3, 23_000], [4, 45_000]]) {
+        await page.clock.fastForward(wait);
+        await expect(page.locator('html')).toHaveAttribute('data-reads', String(reads));
+    }
+    await expect(list.getByText('Belum ada aduan direkodkan.')).toBeVisible();
+    await expect(list.getByRole('alert')).toHaveCount(0);
 });

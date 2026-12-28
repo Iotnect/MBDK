@@ -80,27 +80,27 @@ test('staff can search the 3D map by place and coordinates', async ({ page }) =>
     await expect(map.getByRole('status')).toContainText('Tiada padanan');
 });
 
-test('a 3D map that cannot load says so and can be retried', async ({ page }) => {
+test('a 3D map that cannot load says so and recovers by itself', async ({ page }) => {
     test.skip(sessionMode, 'Requires demo mode.');
     let unavailable = true;
     await page.route('https://tiles.openfreemap.org/planet', (route) => unavailable ? route.abort() : route.fallback());
     await page.goto('/drone');
     await expect(page.getByRole('alert')).toContainText('Peta 3D tidak dapat dimuatkan', { timeout: 20000 });
     await expect(page.locator('.leaflet-container')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cuba semula' })).toHaveCount(0);
     unavailable = false;
-    await page.getByRole('button', { name: 'Cuba semula' }).click();
-    await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 25000 });
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('missing district data can be loaded again', async ({ page }) => {
+test('missing district data loads again by itself', async ({ page }) => {
     test.skip(sessionMode, 'Requires demo mode.');
     let unavailable = true;
     await page.route('**/klang.geojson', (route) => unavailable ? route.fulfill({ status: 503, body: 'unavailable' }) : route.continue());
     await page.goto('/traffic');
     await expect(page.getByRole('alert')).toContainText('Data peta tidak dapat dimuatkan', { timeout: 20000 });
+    await expect(page.getByRole('button', { name: 'Cuba semula' })).toHaveCount(0);
     unavailable = false;
-    await page.getByRole('button', { name: 'Cuba semula' }).click();
     await expect(page.getByRole('textbox', { name: 'Cari lokasi atau koordinat pada peta' })).toBeEnabled({ timeout: 20000 });
 });
 
@@ -149,6 +149,7 @@ test('GIS layers can be read, switched off and refreshed on the 3D map', async (
         if (id === 'signals' && !name) { return route.fulfill({ json: { data: [], meta: { receivedAt } } }); }
         return route.fulfill({ json: { data: [{ type: 'Feature', properties: id === 'signals' ? { LOKASI: name } : {}, geometry }], meta: { receivedAt } } });
     });
+    await page.clock.install();
     await page.goto('/gis');
     await expect(aerial(page)).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
     const signal = () => findColor(page, [234, 179, 8]);
@@ -170,10 +171,9 @@ test('GIS layers can be read, switched off and refreshed on the 3D map', async (
     await controls.getByRole('checkbox', { name: 'Lampu isyarat', exact: true }).check();
     await legend(page).click();
 
-    const retry = page.getByRole('button', { name: 'Cuba semula lapisan GIS' });
     const refresh = async () => {
         const answered = page.waitForResponse('**/gis-features/signals');
-        await retry.click();
+        await page.clock.fastForward(300_000);
         await answered;
     };
     const openSignal = async () => {
@@ -184,7 +184,7 @@ test('GIS layers can be read, switched off and refreshed on the 3D map', async (
     await expect(popup).toContainText('Simpang Lama');
     await legend(page).click();
     await refresh();
-    await expect(retry).toBeEnabled();
+    await expect(controls.getByText('Memuatkan…')).toHaveCount(0);
     await expect(popup).toContainText('Simpang Lama');
 
     // Details of a record that changed or disappeared must not linger.
@@ -200,14 +200,14 @@ test('GIS layers can be read, switched off and refreshed on the 3D map', async (
     await expect(popup).toHaveCount(0);
     await expect.poll(signal).toBeNull();
 
-    // A layer that failed recovers.
+    // A layer that failed recovers by itself, well before the next regular refresh.
     const hotspot = () => findColor(page, [239, 68, 68]);
-    await expect(controls.getByText('Lapisan GIS tidak dapat dimuatkan.')).toBeVisible();
+    await expect(controls.getByText('Lapisan GIS tidak dapat dimuatkan. Mencuba semula secara automatik…')).toBeVisible();
     expect(await hotspot()).toBeNull();
     hotspotsAvailable = true;
-    await refresh();
-    await expect(retry).toHaveCount(0);
-    await expect(controls.getByText('Lapisan GIS tidak dapat dimuatkan.')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Cuba semula/ })).toHaveCount(0);
+    await page.clock.fastForward(70_000);
+    await expect(controls.getByText('Lapisan GIS tidak dapat dimuatkan. Mencuba semula secara automatik…')).toHaveCount(0);
     await legend(page).click();
     await expect.poll(hotspot).not.toBeNull();
 

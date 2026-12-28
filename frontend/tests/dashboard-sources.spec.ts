@@ -260,3 +260,34 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await expect(page.getByText('Data belum tersedia', { exact: true })).toBeVisible();
     await expect(page.getByText('Data demonstrasi', { exact: true })).toHaveCount(0);
 });
+
+test('a failed panel recovers by itself, and an ended session is not retried', async ({ page }) => {
+    let status = 500;
+    let requests = 0;
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'test-token', user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'it' }, permissions: [],
+    } } }));
+    await page.route('**/api/v1/dashboard/flood-cameras', (route) => {
+        requests++;
+        return status === 200
+            ? route.fulfill({ json: { data: [{ id: '17', name: 'Bandar Klang', online: true }], meta: { receivedAt: '2026-11-30T04:00:00Z' } } })
+            : route.fulfill({ status, json: {} });
+    });
+    await page.clock.install();
+    await page.goto('/disaster');
+    const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Kamera banjir daerah Klang' }) });
+    await expect(panel.getByRole('status')).toHaveText('Ralat pelayan HTTP 500. Mencuba semula secara automatik…');
+    await expect(page.getByRole('button', { name: /Cuba semula/ })).toHaveCount(0);
+
+    status = 200;
+    await page.clock.fastForward(12_000);
+    await expect(panel.getByText('1 kamera, 1 dalam talian')).toBeVisible();
+    await expect(panel.getByRole('status')).toHaveCount(0);
+
+    status = 401;
+    await page.clock.fastForward(300_000);
+    await expect(panel.getByRole('status')).toHaveText('Sesi telah tamat. Sila log masuk semula.');
+    const before = requests;
+    await page.clock.fastForward(60_000);
+    expect(requests).toBe(before);
+});

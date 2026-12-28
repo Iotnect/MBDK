@@ -4,6 +4,7 @@ import { trafficLightSymbol, type MonitoringPin } from './monitoringPins';
 import { OperationsMap } from './OperationsMap';
 import { isDemoAuth } from '../auth';
 import type { ApiEnvelope } from '../services/api';
+import { retryDelay, retryNote } from '../services/automaticRetry';
 import { Panel, SourceFooter, StatusBadge } from './ui';
 
 const sources = {
@@ -33,13 +34,15 @@ function SourcePanel<T>({ resource, empty, children, showLink = true }: {
     const Icon = source.icon;
     const [result, setResult] = useState<ApiEnvelope<T[]> | null>(null);
     const [error, setError] = useState('');
-    const [attempt, setAttempt] = useState(0);
+    const [retrying, setRetrying] = useState(false);
 
     useEffect(() => {
         if (isDemoAuth) { return; }
         const controller = new AbortController();
         let timer: ReturnType<typeof setTimeout>;
+        let failures = 0;
         async function load() {
+            let retryable = true;
             try {
                 const response = await fetch('/api/v1/dashboard/' + resource, {
                     headers: { Accept: 'application/json' }, signal: controller.signal, cache: 'no-store',
@@ -48,12 +51,12 @@ function SourcePanel<T>({ resource, empty, children, showLink = true }: {
                     401: 'Sesi telah tamat. Sila log masuk semula.',
                     403: 'Akaun ini tiada akses kepada sumber ini.',
                     404: 'Endpoint dashboard belum tersedia pada pelayan.',
-                    429: 'Had permintaan dicapai. Cuba lagi sebentar.',
+                    429: 'Had permintaan dicapai.',
                     502: 'Pelayan gagal mendapatkan data daripada penyedia.',
                     503: 'Perkhidmatan data belum tersedia.',
                 };
                 if (!response.ok) {
-                    if (response.status === 401 || response.status === 403) { setResult(null); }
+                    if (response.status === 401 || response.status === 403) { setResult(null); retryable = false; }
                     throw new Error(messages[response.status] ?? 'Ralat pelayan HTTP ' + response.status + '.');
                 }
                 if (!response.headers.get('content-type')?.includes('application/json')) {
@@ -61,29 +64,27 @@ function SourcePanel<T>({ resource, empty, children, showLink = true }: {
                 }
                 const data = await response.json() as ApiEnvelope<T[]>;
                 if (!Array.isArray(data.data)) { throw new Error('Format data tidak dikenali.'); }
-                if (!controller.signal.aborted) { setResult(data); setError(''); }
+                if (!controller.signal.aborted) { setResult(data); setError(''); failures = 0; }
             } catch (cause) {
                 if (controller.signal.aborted) { return; }
+                failures = retryable ? failures + 1 : 0;
+                setRetrying(retryable);
                 if (cause instanceof TypeError) { setError('Sambungan rangkaian ke dashboard gagal.'); }
                 else { setError(cause instanceof Error ? cause.message : 'Permintaan data gagal.'); }
             } finally {
-                if (!controller.signal.aborted) { timer = setTimeout(load, 300_000); }
+                if (!controller.signal.aborted) { timer = setTimeout(load, failures ? retryDelay(failures) : 300_000); }
             }
         }
         void load();
         return () => { controller.abort(); clearTimeout(timer); };
-    }, [resource, attempt]);
+    }, [resource]);
 
     const receivedAt = result?.meta?.receivedAt;
     return <Panel action={<Icon aria-hidden="true" className={source.iconColor} size={20} />} hardcoded={isDemoAuth} title={source.title}>
         {isDemoAuth && <p className={messageClass}>Data sumber tersedia dalam sesi kakitangan.</p>}
         {!isDemoAuth && !result && !error && <p className={messageClass} role="status">Memuatkan data sumber…</p>}
         {error && <div className={messageClass}>
-            <p role="status">{error} {result && 'Paparan menggunakan data terakhir yang diterima.'}</p>
-            <button className={linkClass} type="button" onClick={() => {
-                setError('');
-                setAttempt((previous) => previous + 1);
-            }}>Cuba semula</button>
+            <p role="status">{error} {result && 'Paparan menggunakan data terakhir yang diterima.'} {retrying && retryNote}</p>
         </div>}
         {result && (result.data.length ? children(result.data) : <div className="flex items-center gap-3 px-4 py-3"><Icon aria-hidden="true" className={`shrink-0 ${source.iconColor}`} size={28} /><p className="text-sm text-slate-300 light:text-slate-700">{empty}</p></div>)}
         {showLink && <div className="px-4"><SourceLink url={source.url}>{source.link}</SourceLink></div>}

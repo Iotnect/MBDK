@@ -74,7 +74,7 @@ async function indicatorRequest<T>(program: IndicatorProgram, query: string, opt
             419: 'Pengesahan sesi tamat. Sila cuba lagi.',
             429: 'Terlalu banyak permintaan. Sila cuba lagi sebentar lagi.',
         };
-        throw new Error(messages[response.status] ?? 'Rekod gagal diproses. Sila cuba semula.');
+        throw new Error(messages[response.status] ?? (options.method ? 'Rekod gagal diproses. Sila cuba semula.' : 'Rekod gagal dimuatkan.'));
     }
     return response.json() as Promise<T>;
 }

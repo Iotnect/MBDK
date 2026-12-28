@@ -3,6 +3,7 @@ import type { Geometry } from 'geojson';
 import { Layers3, LocateFixed, Pause, Play, Search, X } from 'lucide-react';
 import { isDemoAuth } from '../auth';
 import { loadGeography, parseCoordinates, searchGeography, type MapData, type MapFeature } from '../data/klangGeography';
+import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import type { AerialLayer, InteractiveMap } from './klangInteractiveMap';
 import { HardcodedIndicator } from './ui';
 import './MapVisual.css';
@@ -113,6 +114,8 @@ export function AerialMap({ publicView = false, compact = false, fullScreen = pu
         return () => { active = false; };
     }, [attempt, onGeography]);
 
+    useAutomaticRetry({ failed: error, loaded: !!data, retry: () => { setError(false); setAttempt((value) => value + 1); } });
+
     useEffect(() => { if (ready && data) { map.current?.setGeography(data); } }, [ready, data]);
 
     useEffect(() => {
@@ -189,7 +192,7 @@ export function AerialMap({ publicView = false, compact = false, fullScreen = pu
             </div>}
             {message && <p className="map-surface absolute left-3 top-20 z-[490] max-w-[calc(100%-72px)] rounded-lg px-3 py-2 text-xs" role="status">{message}</p>}
             {(error || !ready) && <div className="map-surface absolute inset-x-6 top-1/2 z-[600] mx-auto max-w-sm rounded-xl p-4 text-center text-xs" role={error ? 'alert' : 'status'}>{error
-                ? <><p>Data peta tidak dapat dimuatkan.</p><button className="mt-3 rounded border border-current px-3 py-2" onClick={() => { setError(false); setAttempt(attempt + 1); }} type="button">Cuba semula</button></>
+                ? <p>Data peta tidak dapat dimuatkan. {retryNote}</p>
                 : 'Memuatkan peta 3D daerah Klang…'}</div>}
         </div>
     );

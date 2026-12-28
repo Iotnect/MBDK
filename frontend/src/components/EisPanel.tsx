@@ -3,6 +3,7 @@ import { Panel, SourceFooter, StatusBadge } from './ui';
 import { isDemoAuth, useAuth } from '../auth';
 import { eisDemo } from '../data/eisDemo';
 import { CompoundMonthChart, monthLabels } from './Charts';
+import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import { readStaffSession } from '../services/session';
 
 interface EisRow { type: string; department: string; month: number; year: number; count: number; amount?: string }
@@ -53,6 +54,7 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
+    const [loadFailed, setLoadFailed] = useState(false);
     const requestRef = useRef<AbortController | null>(null);
     const loadingRef = useRef(false);
     const candidate = canView ? demo ? eisDemo : snapshot : null;
@@ -70,7 +72,9 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
         setBusy(true);
         loadingRef.current = true;
         setError('');
+        setLoadFailed(false);
         setMessage('');
+        let retryable = !refresh;
         try {
             const session = refresh ? await readStaffSession(signal) : null;
             if (signal.aborted) { return; }
@@ -81,8 +85,8 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
             });
             if (response.status === 401) { expireSession(); return; }
             if (!response.ok) {
-                if (response.status === 403) { setSnapshot(null); }
-                throw new Error(response.status === 403 ? 'Akses eKompaun tidak dibenarkan.' : response.status === 429 ? 'Penyegerakan terlalu kerap. Cuba semula selepas satu minit.' : 'Data eKompaun belum tersedia. Cuba semula atau hubungi pentadbir.');
+                if (response.status === 403) { setSnapshot(null); retryable = false; }
+                throw new Error(response.status === 403 ? 'Akses eKompaun tidak dibenarkan.' : response.status === 429 ? refresh ? 'Penyegerakan terlalu kerap. Cuba semula selepas satu minit.' : 'Had permintaan dicapai.' : 'Data eKompaun belum tersedia.');
             }
             const result = await response.json() as { data: EisData; meta: { degraded: boolean; freshness?: string; syncFailed?: boolean; syncPerformed?: boolean } };
             if (!signal.aborted) {
@@ -91,7 +95,7 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
                 else if (refresh) { setMessage(result.meta.syncPerformed ? 'Data baharu berjaya ditarik daripada sumber eKompaun.' : 'Sumber telah disegerakkan dalam seminit terakhir. Snapshot terkini digunakan.'); }
             }
         } catch (cause) {
-            if (!signal?.aborted) { setError(cause instanceof Error ? cause.message : 'Sambungan eKompaun gagal.'); }
+            if (!signal?.aborted) { setError(cause instanceof Error ? cause.message : 'Sambungan eKompaun gagal.'); setLoadFailed(retryable); }
         } finally {
             if (!signal.aborted) { setBusy(false); loadingRef.current = false; }
         }
@@ -104,6 +108,8 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
         const timer = setInterval(() => { if (!document.hidden && !loadingRef.current) { void load(); } }, 300_000);
         return () => { requestRef.current?.abort(); clearInterval(timer); };
     }, [canView, enabled, demo, year]);
+
+    useAutomaticRetry({ failed: loadFailed, loaded: !!snapshot && !loadFailed && !busy, retry: () => void load() });
 
     if (!canView) { return parking ? <Panel title="Kompaun parkir"><p className="p-4 text-sm">Akaun ini tiada akses eKompaun.</p></Panel> : null; }
     const months = data ? Array.from({ length: Math.max(data.paymentMonthsThrough, ...data.issued.map((row) => row.month)) }, (_, index) => index + 1) : [];
@@ -135,7 +141,7 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
             {demo && !data && <p>Tiada rekod demo eKompaun untuk tahun {year}. Rekod tahun lain tidak dipaparkan.</p>}
             {year !== undefined && <p className="text-xs">eKompaun menggunakan agregat tahun {year}; tarikh liputan mengikut snapshot sumber.</p>}
             {!enabled && <p>Integrasi eKompaun belum diaktifkan untuk paparan ini.</p>}
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert">{error} {loadFailed && retryNote}</p>}
             {message && <p role="status">{message}</p>}
             {busy && <p role="status">Mendapatkan data eKompaun…</p>}
             {data && <>

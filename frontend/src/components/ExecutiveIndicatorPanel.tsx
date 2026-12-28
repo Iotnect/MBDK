@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FileInput } from 'lucide-react';
 import { isDemoAuth } from '../auth';
+import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import {
     readIndicatorReport, type IndicatorCatalog, type IndicatorProgram, type IndicatorRecord, type IndicatorReport,
     type LowCarbonMeasurement, type SafeCityCrimeRecord, type SmartCityInitiative,
@@ -111,12 +112,11 @@ function IndicatorYear({ program, year }: { program: IndicatorProgram; year: num
         return () => controller.abort();
     }, [program, year, attempt]);
 
+    useAutomaticRetry({ failed: !!loadError, loaded: !!report, retry: () => { setLoadError(''); setAttempt((value) => value + 1); } });
+
     if (loadError) {
         return <Panel className="col-span-2" title="Rekod indikator">
-            <div className="flex flex-wrap items-center gap-3 p-4 text-sm">
-                <p role="alert">{loadError}</p>
-                <button className="panel px-3 py-2" onClick={() => { setLoadError(''); setAttempt((value) => value + 1); }} type="button">Cuba semula</button>
-            </div>
+            <p className="p-4 text-sm" role="alert">{loadError} {retryNote}</p>
         </Panel>;
     }
     if (!report) { return <p className="col-span-2 px-1 text-sm" role="status">Memuatkan rekod indikator…</p>; }

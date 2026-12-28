@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { readLocalCameras, startDssCamera, type LocalCamera } from '../services/cctv';
+import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import { Panel } from './ui';
 import { canAccessModule, isDemoAuth, useAuth } from '../auth';
-
-const buttonClass = 'min-h-11 cursor-pointer rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 disabled:cursor-wait disabled:opacity-50 light:border-slate-300 light:text-slate-800 light:hover:bg-slate-100';
 
 function HlsVideo({ source, name, revision, onReconnect, fill = false }: { source: string; name: string; revision: number; onReconnect?: () => void; fill?: boolean }) {
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -237,6 +236,8 @@ export function LocalCctvPanel({ staff = !isDemoAuth && import.meta.env.VITE_DSS
         return () => controller.abort();
     }, [attempt, staff, allowed, enabled]);
 
+    useAutomaticRetry({ failed: !!error, loaded: !!cameras && !error, retry: () => setAttempt((value) => value + 1) });
+
     if (!allowed) { return <p className="p-4 text-sm text-slate-300 light:text-slate-700" role="status">Akses CCTV memerlukan kebenaran pemantauan kamera.</p>; }
     if (!enabled) { return <p className="p-4 text-sm text-slate-300 light:text-slate-700" role="status">Sambungan CCTV langsung belum diaktifkan.</p>; }
     const selectedCameras = cameras?.slice(0, limit);
@@ -246,7 +247,7 @@ export function LocalCctvPanel({ staff = !isDemoAuth && import.meta.env.VITE_DSS
 
     return <section aria-label="CCTV DSS langsung" className={carousel ? 'flex flex-col' : compactLayout ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-col gap-4'}>
         {!compactLayout && <p className="max-w-3xl text-sm leading-6 text-slate-300 light:text-slate-700">Suapan langsung {selectedCameras?.length ? `${selectedCameras.length} kamera berbeza ` : ''}daripada DSS Pro. Video dimainkan secara automatik tanpa audio.</p>}
-        {error ? <div className="panel flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p><button className={buttonClass} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula</button></div>
+        {error ? <p className="panel p-4 text-sm text-red-300 light:text-red-700" role="alert">{error} {retryNote}</p>
             : selectedCameras?.length ? carousel ? <div className="relative aspect-video min-h-44 overflow-hidden bg-black [&>article]:h-full">
                 <CameraCard automatic={automatic} camera={selectedCameras[currentCameraIndex]} compact index={0} key={selectedCameras[currentCameraIndex].id} staff={staff} />
                 <span aria-live="polite" className="absolute right-3 top-3 rounded bg-slate-950/80 px-2 py-1 text-xs font-semibold text-white">{currentCameraIndex + 1} / {cameraCount}</span>

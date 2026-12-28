@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Download, LayoutGrid, Search } from 'lucide-react';
 import { fallbackDomainIcon, smartCityDomains } from '../data/smartCityDomains';
@@ -82,6 +83,8 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
         });
         return () => controller.abort();
     }, [year, attempt, manage]);
+
+    useAutomaticRetry({ failed: !!error, loaded: !!report, retry: () => setAttempt((value) => value + 1) });
 
     // Fade the existing panel instead of remounting it, which would discard an unsaved staff draft.
     const loaded = report !== null;
@@ -187,7 +190,7 @@ export function SmartCityCatalog({ manage = false }: { manage?: boolean }) {
 
     if (error || !report || !catalog) {
         return <section aria-labelledby={`${id}-title`} className="grid gap-5 text-slate-100 light:text-slate-900" data-theme={theme}>
-            {heading}{error ? <div className={`${frame} flex flex-wrap items-center gap-3 p-4`}><p role="alert">{error}</p><button className={control} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula</button></div> : <p className={`text-sm ${muted}`} role="status">Memuatkan domain dan indikator…</p>}
+            {heading}{error ? <p className={`${frame} p-4`} role="alert">{error} {retryNote}</p> : <p className={`text-sm ${muted}`} role="status">Memuatkan domain dan indikator…</p>}
         </section>;
     }
 

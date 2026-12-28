@@ -167,7 +167,7 @@ test('back and forward bring the restored indicator into view with focus', async
     await expect(title).toBeInViewport();
 });
 
-test('a missing API falls back to the published catalog and a complete failure can be retried', async ({ page }) => {
+test('a missing API falls back to the published catalog and a complete failure recovers by itself', async ({ page }) => {
     await mockCatalog(page);
     await page.route('**/api/v1/smart-city/catalog?*', (route) => route.fulfill({ status: 503 }));
     await page.goto('/#bandar-pintar');
@@ -177,8 +177,8 @@ test('a missing API falls back to the published catalog and a complete failure c
     await page.goto('/');
     await expect(region(page).getByRole('alert')).toBeVisible();
     await page.route('**/api/v1/smart-city/catalog?*', (route) => route.fulfill({ json: source }));
-    await region(page).getByRole('button', { name: 'Cuba semula' }).click();
-    await expect(domainButton(page, 'Smart Economy')).toBeVisible();
+    await expect(region(page).getByRole('button', { name: 'Cuba semula' })).toHaveCount(0);
+    await expect(domainButton(page, 'Smart Economy')).toBeVisible({ timeout: 15_000 });
 });
 
 test('staff see what blocks JPB confirmation, confirm the rest and download a review sheet', async ({ page }, info) => {

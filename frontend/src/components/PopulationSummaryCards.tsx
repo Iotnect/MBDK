@@ -1,6 +1,7 @@
 import type { StatMetric } from '../types';
 import { useEffect, useState } from 'react';
 import { isDemoAuth } from '../auth';
+import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import type { DistrictYear } from './DistrictPopulationPanel';
 import type { PopulationProfile } from './PopulationProfilePanel';
 import { MetricCard } from './ui';
@@ -28,7 +29,8 @@ function latestWithValue<T extends { year: number }>(records: T[], value: (recor
 
 export function PopulationSummaryCards({ districtYears }: { districtYears: DistrictYear[] }) {
     const [profiles, setProfiles] = useState<PopulationProfile[] | null>(null);
-    const [error, setError] = useState('');
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -54,14 +56,16 @@ export function PopulationSummaryCards({ districtYears }: { districtYears: Distr
                 if (!controller.signal.aborted) { setProfiles(data); }
             } catch {
                 if (!controller.signal.aborted) {
-                    setProfiles([]);
-                    setError('Data pelengkap tidak dapat dimuatkan. Muat semula halaman untuk mencuba lagi.');
+                    setProfiles((current) => current ?? []);
+                    setFailed(true);
                 }
             }
         }
         void loadProfiles();
         return () => controller.abort();
-    }, []);
+    }, [attempt]);
+
+    useAutomaticRetry({ failed, loaded: !!profiles?.length, retry: () => { setFailed(false); setAttempt((value) => value + 1); } });
 
     const cards: StatMetric[] = [];
 
@@ -106,7 +110,7 @@ export function PopulationSummaryCards({ districtYears }: { districtYears: Distr
     const districtChart = (record: DistrictYear, values: PopulationChartData['values']): PopulationChartData => ({ year: record.year, scope: 'Daerah Klang', sourceUrl: record.source_url, values });
 
     return <div className="flex flex-col gap-3">
-        {error && <p className="text-sm text-amber-300 light:text-amber-800" role="alert">{error}</p>}
+        {failed && <p className="text-sm text-amber-300 light:text-amber-800" role="alert">Data pelengkap tidak dapat dimuatkan. {retryNote}</p>}
         {cards.length === 0 && <p className="text-sm text-slate-400 light:text-slate-600">Belum ada rekod populasi. Tambah rekod melalui butang Key in data tahun baharu.</p>}
         <div className={`grid gap-2 sm:grid-cols-2 ${cards.length > 4 ? 'lg:grid-cols-3 xl:grid-cols-5' : 'lg:grid-cols-4'}`}>
             {cards.map((metric) => <MetricCard key={metric.label} metric={metric} wrapText compact />)}

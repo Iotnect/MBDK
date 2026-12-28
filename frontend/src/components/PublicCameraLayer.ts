@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { retryDelay, retryNote } from '../services/automaticRetry';
 
 export const publicCameras = [
     { id: 'DEMO-01', location: 'Pusat bandar Klang', coordinates: [3.0448394, 101.4447363], image: 'public-camera-01.png', width: 830, height: 392 },
@@ -14,7 +15,7 @@ interface CameraImageOptions {
     errorText: string;
 }
 
-/** A camera picture that keeps its space while loading and can be retried when it fails. */
+/** A camera picture that keeps its space while loading and loads again by itself when it fails. */
 export function cameraImage({ source, alt, width, height, loadingText, errorText }: CameraImageOptions): HTMLElement {
     const frame = document.createElement('div');
     frame.className = 'public-camera-image';
@@ -28,19 +29,18 @@ export function cameraImage({ source, alt, width, height, loadingText, errorText
     loading.className = 'public-camera-loading';
     loading.setAttribute('role', 'status');
     loading.textContent = loadingText;
-    const error = document.createElement('div');
+    const error = document.createElement('p');
     error.className = 'public-camera-error';
     error.hidden = true;
-    const errorMessage = document.createElement('p');
-    errorMessage.setAttribute('role', 'alert');
-    errorMessage.textContent = errorText;
-    const retry = document.createElement('button');
-    retry.type = 'button';
-    retry.textContent = 'Cuba semula gambar';
-    retry.addEventListener('click', () => { error.hidden = true; loading.hidden = false; image.src = source; });
-    error.append(errorMessage, retry);
+    error.setAttribute('role', 'alert');
+    error.textContent = `${errorText} ${retryNote}`;
+    let failures = 0;
     image.addEventListener('load', () => { loading.hidden = true; image.hidden = false; error.hidden = true; });
-    image.addEventListener('error', () => { loading.hidden = true; image.hidden = true; error.hidden = false; });
+    image.addEventListener('error', () => { loading.hidden = true; image.hidden = true; error.hidden = false;
+        failures += 1;
+        // Nobody is looking any more once the popup is closed.
+        setTimeout(() => { if (frame.isConnected) { image.src = source; } }, retryDelay(failures));
+    });
     image.src = source;
     frame.append(image, loading, error);
     return frame;

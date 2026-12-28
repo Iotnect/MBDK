@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Feature, Geometry } from 'geojson';
+import { retryDelay, retryNote } from '../services/automaticRetry';
 import type { MapOverlay } from './mapOverlays';
 import { OperationsMap } from './OperationsMap';
 
 type LayerId = 'district' | 'council' | 'signals' | 'flood-hotspots';
 type GisFeature = Feature<Geometry, Record<string, unknown>>;
 interface LayerData { features: GisFeature[]; receivedAt: string }
-interface LayerState { data?: LayerData; error?: string; loading?: boolean }
+interface LayerState { data?: LayerData; error?: string; retrying?: boolean; loading?: boolean }
 
 const layers: { id: LayerId; label: string; color: string; description: string }[] = [
     { id: 'district', label: 'Sempadan Daerah Klang', color: '#3b82f6', description: 'Sempadan daerah rasmi GIS MBDK' },
@@ -19,12 +20,12 @@ const mapLayers = [...layers.filter(({ id }) => id !== 'signals'), ...layers.fil
 export function GisMap({ controlsInMap = false, fillHeight = false }: { controlsInMap?: boolean; fillHeight?: boolean }) {
     const [states, setStates] = useState<Partial<Record<LayerId, LayerState>>>({});
     const [visible, setVisible] = useState<Record<LayerId, boolean>>({ district: true, council: true, signals: true, 'flood-hotspots': true });
-    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         const controller = new AbortController();
-        const timers: ReturnType<typeof setTimeout>[] = [];
-        async function load(id: LayerId) {
+        const timers = new Map<LayerId, ReturnType<typeof setTimeout>>();
+        async function load(id: LayerId, failures = 0) {
+            let nextFailures = 0;
             setStates((current) => ({ ...current, [id]: { ...current[id], loading: true } }));
             try {
                 const response = await fetch('/api/v1/dashboard/gis-features/' + id, {
@@ -38,21 +39,24 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
                 }
             } catch (cause) {
                 if (!controller.signal.aborted) {
+                    const denied = cause instanceof Error && cause.message === 'Sesi atau akses tidak sah.';
+                    nextFailures = denied ? 0 : failures + 1;
                     setStates((current) => ({
                         ...current,
                         [id]: {
-                            data: cause instanceof Error && cause.message === 'Sesi atau akses tidak sah.' ? undefined : current[id]?.data,
+                            data: denied ? undefined : current[id]?.data,
+                            retrying: !denied,
                             error: cause instanceof Error ? cause.message : 'Sambungan GIS gagal.',
                         },
                     }));
                 }
             } finally {
-                if (!controller.signal.aborted) { timers.push(setTimeout(() => void load(id), 300_000)); }
+                if (!controller.signal.aborted) { timers.set(id, setTimeout(() => void load(id, nextFailures), nextFailures ? retryDelay(nextFailures) : 300_000)); }
             }
         }
         layers.forEach(({ id }) => void load(id));
         return () => { controller.abort(); timers.forEach(clearTimeout); };
-    }, [attempt]);
+    }, []);
 
     const overlays = useMemo<MapOverlay[]>(() => mapLayers.flatMap(({ id, color, label, description }) => {
         const features = states[id]?.data?.features;
@@ -88,11 +92,10 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
                 </label>
                 <p className="opacity-80" role={state?.error ? 'status' : undefined}>
                     {state?.data ? `${state.data.features.length} rekod · diterima ${new Date(state.data.receivedAt).toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' })}` : state?.loading || !state?.error ? 'Memuatkan…' : ''}
-                    {state?.error && ` ${state.error}${state.data && visible[id] ? ' Data terakhir dipaparkan.' : ''}`}
+                    {state?.error && ` ${state.error}${state.data && visible[id] ? ' Data terakhir dipaparkan.' : ''}${state.retrying ? ` ${retryNote}` : ''}`}
                 </p>
             </div>;
         })}
-        {layers.some(({ id }) => states[id]?.error) && <button className="min-h-11 w-fit rounded border border-current px-3 py-2 text-xs disabled:opacity-60" disabled={layers.some(({ id }) => states[id]?.error && states[id]?.loading)} type="button" onClick={() => setAttempt((value) => value + 1)}>Cuba semula lapisan GIS</button>}
         {controlsInMap && <p className="border-t border-slate-500/40 pt-2 text-xs">Sumber GIS MBDK · Hotspot menunjukkan rekod kawasan, status banjir semasa perlu disahkan dengan JPS.</p>}
     </fieldset>;
 

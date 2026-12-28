@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import type { Geometry } from 'geojson';
 import { Layers3, LocateFixed, Search, X } from 'lucide-react';
+import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import { loadGeography, parseCoordinates, searchGeography, type Kind, type MapData, type MapFeature } from '../data/klangGeography';
 import { HardcodedIndicator } from './ui';
 import 'leaflet/dist/leaflet.css';
@@ -148,6 +149,9 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
         };
     }, [attempt, publicView, fullScreen, onMapReady]);
 
+    useAutomaticRetry({ failed: error, loaded: !!data, retry: () => { setError(false); setAttempt((value) => value + 1); } });
+    useAutomaticRetry({ failed: basemapError, loaded: basemapLoaded, retry: () => setBasemapError(false) });
+
     useEffect(() => {
         const map = mapRef.current;
         if (!map || !data || !basemapEnabled || basemapError) { return; }
@@ -223,8 +227,7 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
     }
 
     const basemapNotice = basemapError && data && <div className={layerControls && !publicView ? 'py-2 text-xs' : 'map-surface absolute inset-x-3 top-28 z-[480] max-w-sm rounded-lg p-3 text-xs'} role="note" aria-live="polite">
-        <p>Peta asas OSM tidak dapat dimuatkan. Peta tempatan masih boleh digunakan.</p>
-        <button className="mt-2 rounded border px-3 py-2" onClick={() => { setBasemapError(false); setBasemapEnabled(true); }} type="button">Muat semula peta asas</button>
+        <p>Peta asas OSM tidak dapat dimuatkan. Peta tempatan masih boleh digunakan. {retryNote}</p>
     </div>;
 
     return (
@@ -263,7 +266,7 @@ export function MapVisual({ compact = false, focusRoad, focusRequest = 0, public
             </div>
             {(!layerControls || publicView) && !layerMenu && basemapNotice}
             {message && <p className="map-surface absolute left-3 top-16 z-[490] max-w-[calc(100%-24px)] rounded-lg px-3 py-2 text-xs" role="status">{message}</p>}
-            {!data && <div className="map-surface absolute inset-x-6 top-1/2 z-[600] mx-auto max-w-sm rounded-xl p-4 text-center text-xs" role={error ? 'alert' : 'status'}>{error ? <><p>Data peta tidak dapat dimuatkan.</p><button className="mt-3 rounded border border-cyan-500 px-3 py-2" onClick={() => { setError(false); setAttempt(attempt + 1); }} type="button">Cuba semula</button></> : 'Memuatkan peta daerah Klang…'}</div>}
+            {!data && <div className="map-surface absolute inset-x-6 top-1/2 z-[600] mx-auto max-w-sm rounded-xl p-4 text-center text-xs" role={error ? 'alert' : 'status'}>{error ? <p>Data peta tidak dapat dimuatkan. {retryNote}</p> : 'Memuatkan peta daerah Klang…'}</div>}
         </div>
     );
 }

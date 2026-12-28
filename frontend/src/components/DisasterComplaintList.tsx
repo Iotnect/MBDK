@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { disasterCategories, disasterSeverities, readDisasterComplaints, type DisasterComplaint, type DisasterComplaintPage } from '../services/disasterComplaints';
+import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import type { Severity } from '../types';
 import { Panel, StatusBadge } from './ui';
 
@@ -59,13 +60,12 @@ export function DisasterComplaintList() {
         return () => controller.abort();
     }, [page, attempt]);
 
+    useAutomaticRetry({ failed: !!error, loaded: !!result, retry: () => setAttempt((value) => value + 1) });
+
     return <Panel title="Senarai aduan bencana">
         <div aria-busy={loading}>
             {loading && !result && <p className="p-4 text-sm" role="status">Memuatkan senarai aduan…</p>}
-            {error && <div className="flex flex-wrap items-center gap-3 p-4">
-                <p className="text-sm text-red-300 light:text-red-700" role="alert">{error}</p>
-                <button className={buttonClass} onClick={() => setAttempt((value) => value + 1)} type="button">Cuba semula</button>
-            </div>}
+            {error && <p className="p-4 text-sm text-red-300 light:text-red-700" role="alert">{error} {retryNote}</p>}
             {result?.data.length === 0 && <p className="p-4 text-sm text-slate-400 light:text-slate-600">Belum ada aduan direkodkan.</p>}
             {result && result.data.length > 0 && <ul className="divide-y divide-slate-700/50 light:divide-slate-300/50">
                 {result.data.map((complaint) => <ComplaintRow complaint={complaint} key={complaint.id} />)}

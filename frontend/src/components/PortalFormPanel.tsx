@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import { readStaffSession } from '../services/session';
 import { Panel } from './ui';
 
@@ -7,6 +8,7 @@ interface SourceLinks { form: string | null; workbook?: boolean; carbon?: boolea
 export function PortalFormPanel({ parking = false }: { parking?: boolean }) {
     const [links, setLinks] = useState<SourceLinks>();
     const [error, setError] = useState('');
+    const [linksFailed, setLinksFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [portal, setPortal] = useState<'workbook' | 'carbon' | 'safe' | null>(null);
     const [email, setEmail] = useState('');
@@ -14,7 +16,7 @@ export function PortalFormPanel({ parking = false }: { parking?: boolean }) {
     const [busy, setBusy] = useState(false);
     useEffect(() => {
         const controller = new AbortController();
-        setError('');
+        setLinksFailed(false);
         async function load() {
             try {
                 const response = await fetch('/api/v1/portal-forms/' + (parking ? 'parking-warta' : 'smart-city'), { signal: controller.signal, headers: { Accept: 'application/json' } });
@@ -23,12 +25,14 @@ export function PortalFormPanel({ parking = false }: { parking?: boolean }) {
                 if (!result.data || !('form' in result.data)) { throw new Error(); }
                 setLinks(result.data);
             } catch {
-                if (!controller.signal.aborted) { setError('Pautan portal gagal dimuatkan.'); }
+                if (!controller.signal.aborted) { setLinksFailed(true); }
             }
         }
         void load();
         return () => controller.abort();
     }, [attempt, parking]);
+
+    useAutomaticRetry({ failed: linksFailed, loaded: !!links, retry: () => setAttempt((value) => value + 1) });
 
     async function openPortal(event: FormEvent) {
         event.preventDefault();
@@ -73,7 +77,8 @@ export function PortalFormPanel({ parking = false }: { parking?: boolean }) {
             <label className="grid gap-1">Kata laluan<input autoComplete="current-password" className="rounded border border-slate-500 bg-transparent p-2" required type="password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
             <div className="flex gap-3"><button className="rounded bg-cyan-700 px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={busy} type="submit">{busy ? 'Mengesahkan…' : 'Sahkan dan buka portal'}</button><button type="button" disabled={busy} onClick={() => { setPortal(null); setPassword(''); setError(''); }}>Batal</button></div>
         </form>}
-        {error && <div role="status">{error} <button className="underline" type="button" onClick={() => setAttempt((value) => value + 1)}>Cuba semula</button></div>}
-        {!links && !error && <p role="status">Memuatkan pautan…</p>}
+        {error && <p role="status">{error}</p>}
+        {linksFailed && <p role="status">Pautan portal gagal dimuatkan. {retryNote}</p>}
+        {!links && !linksFailed && <p role="status">Memuatkan pautan…</p>}
     </div></Panel>;
 }

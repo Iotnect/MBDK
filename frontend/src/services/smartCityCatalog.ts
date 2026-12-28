@@ -56,7 +56,7 @@ export async function readSmartCityCatalog(year: number, signal: AbortSignal): P
     } catch (error) {
         if (signal.aborted) { throw error; }
         const response = await fetch(`${import.meta.env.BASE_URL}smart-city-catalog.json`, { signal, cache: 'no-store' });
-        if (!response.ok) { throw new Error('Maklumat Bandar Pintar tidak dapat dimuatkan. Sila cuba semula.'); }
+        if (!response.ok) { throw new Error('Maklumat Bandar Pintar tidak dapat dimuatkan.'); }
         return response.json() as Promise<SmartCityCatalogReport>;
     }
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AerialMap } from './AerialMap';
+import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import type { InteractiveMap } from './klangInteractiveMap';
 import type { MapOverlay } from './mapOverlays';
 import type { MonitoringPin } from './monitoringPins';
@@ -26,6 +27,8 @@ export function OperationsMap({ compact = false, fullScreen = false, focusRoad, 
         setFailed(true);
     }, []);
 
+    useAutomaticRetry({ failed, loaded: map !== null, retry: () => setFailed(false) });
+
     useEffect(() => { if (overlays) { map?.showOverlays(overlays); } }, [map, overlays]);
 
     useEffect(() => {
@@ -38,9 +41,8 @@ export function OperationsMap({ compact = false, fullScreen = false, focusRoad, 
     }, [map, pins]);
 
     if (failed) {
-        return <div className={`flex flex-col items-center justify-center gap-3 p-4 text-center text-sm text-slate-300 light:text-slate-700 ${fullScreen ? 'h-full min-h-80' : compact ? 'h-72' : 'h-[420px] sm:h-[480px]'}`} role="alert">
-            <p>Peta 3D tidak dapat dimuatkan. Semak sambungan internet dan pastikan pelayar ini menyokong WebGL.</p>
-            <button className="min-h-11 rounded border border-current px-4 text-xs font-semibold" onClick={() => setFailed(false)} type="button">Cuba semula</button>
+        return <div className={`flex items-center justify-center p-4 text-center text-sm text-slate-300 light:text-slate-700 ${fullScreen ? 'h-full min-h-80' : compact ? 'h-72' : 'h-[420px] sm:h-[480px]'}`} role="alert">
+            <p>Peta 3D tidak dapat dimuatkan. Semak sambungan internet dan pastikan pelayar ini menyokong WebGL. {retryNote}</p>
         </div>;
     }
 

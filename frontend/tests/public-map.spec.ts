@@ -83,7 +83,7 @@ test('public monitoring legend maps coordinates and keeps unlocated cameras in i
     expect(requests).toEqual([]);
 });
 
-test('a failed monitoring source can retry while other layers remain usable', async ({ page }) => {
+test('a failed monitoring source recovers by itself while other layers remain usable', async ({ page }) => {
     let unavailable = true;
     await page.route('**/api/v1/public/monitoring/air-quality', (route) => unavailable
         ? route.fulfill({ status: 502, json: { message: 'Source unavailable' } })
@@ -92,11 +92,11 @@ test('a failed monitoring source can retry while other layers remain usable', as
     await expect(page.getByRole('textbox')).toBeEnabled({ timeout: 20000 });
     await page.getByRole('button', { name: 'Pilih lapisan peta' }).click();
     const air = page.getByRole('region', { name: 'Indeks Pencemar Udara Klang', exact: true });
-    await expect(air.getByRole('status')).toHaveText('Data sumber tidak dapat dimuatkan.');
+    await expect(air.getByRole('status')).toHaveText('Data sumber tidak dapat dimuatkan. Mencuba semula secara automatik…');
     await expect(page.getByRole('checkbox', { name: 'Status lampu isyarat', exact: true })).toBeEnabled();
     unavailable = false;
-    await page.getByRole('button', { name: 'Cuba semula IPU' }).click();
-    await expect(air.getByText('IPU 31', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Cuba semula/ })).toHaveCount(0);
+    await expect(air.getByText('IPU 31', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(air.getByRole('status')).toHaveCount(0);
     await expect(page.locator('.public-monitoring-pin')).toHaveCount(0);
 });
@@ -150,7 +150,7 @@ test('the homepage map link opens the full public map without requesting operati
     expect(errors).toEqual([]);
 });
 
-test('without WebGL the 2D map is shown with distinct road classes and retries when OSM tiles fail', async ({ page }) => {
+test('without WebGL the 2D map is shown with distinct road classes and recovers by itself when OSM tiles fail', async ({ page }) => {
     await withoutWebGl(page);
     let unavailable = true;
     await page.route('https://tile.openstreetmap.org/**', (route) => unavailable ? route.abort() : route.fulfill({ contentType: 'image/png', body: tile }));
@@ -168,9 +168,8 @@ test('without WebGL the 2D map is shown with distinct road classes and retries w
         return [...roadColors];
     }), { message: 'The canvas should render the colors for major, connecting and local roads' }).toEqual([]);
     unavailable = false;
-    await page.getByRole('button', { name: 'Muat semula peta asas' }).click();
-    await expect(map).toHaveClass(/has-osm-tiles/);
     await expect(page.getByRole('button', { name: 'Muat semula peta asas' })).toHaveCount(0);
+    await expect(map).toHaveClass(/has-osm-tiles/, { timeout: 15_000 });
 });
 
 test('two public demo camera pins open different supplied images with keyboard access', async ({ page }, testInfo) => {
@@ -197,28 +196,26 @@ test('two public demo camera pins open different supplied images with keyboard a
     }
 });
 
-test('a failed demo camera image can be retried', async ({ page }) => {
+test('a failed demo camera image loads again by itself', async ({ page }) => {
     test.skip(process.env.E2E_SESSION_MODE === 'true', 'Demo markers are only shown in demo mode.');
     let unavailable = true;
     await page.route('**/cctv_demo/public-camera-01.png', (route) => unavailable ? route.fulfill({ status: 503, body: 'unavailable' }) : route.continue());
     await page.goto('/peta-interaktif');
     await page.getByRole('button', { name: 'Kamera demo DEMO-01', exact: true }).click();
-    await expect(page.getByRole('alert')).toHaveText('Gambar demo tidak dapat dimuatkan.');
+    await expect(page.getByRole('alert')).toHaveText('Gambar demo tidak dapat dimuatkan. Mencuba semula secara automatik…');
     unavailable = false;
-    await page.getByRole('button', { name: 'Cuba semula gambar' }).click();
     const snapshot = page.getByRole('img', { name: /Gambar kamera DEMO-01/ });
-    await expect(snapshot).toBeVisible();
+    await expect(snapshot).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => snapshot.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('public map reports invalid geography and recovers after retry', async ({ page }) => {
+test('public map reports invalid geography and recovers by itself', async ({ page }) => {
     let unavailable = true;
     await page.route('**/klang.geojson', (route) => unavailable ? route.fulfill({ json: { type: 'FeatureCollection', features: [] } }) : route.continue());
     await page.goto('/peta-interaktif');
     await expect(page.getByRole('alert')).toContainText('Data peta tidak dapat dimuatkan.');
     unavailable = false;
-    await page.getByRole('button', { name: 'Cuba semula', exact: true }).click();
     await expect(page.getByRole('textbox')).toBeEnabled({ timeout: 20000 });
 });
 
@@ -367,10 +364,10 @@ test('a flood camera popup shows its details, and its picture only when the sour
     await expect(popup.locator('img')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Kamera banjir Klang: Pekan Meru', exact: true }).press('Enter');
-    await expect(popup.getByRole('alert')).toHaveText('Imej kamera tidak dapat dimuatkan.');
+    await expect(popup.getByRole('alert')).toHaveText('Imej kamera tidak dapat dimuatkan. Mencuba semula secara automatik…');
     imageAvailable = true;
-    await popup.getByRole('button', { name: 'Cuba semula gambar' }).click();
     const picture = popup.getByRole('img', { name: 'Imej terkini kamera Pekan Meru' });
+    await expect(picture).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
     await expect(popup.getByRole('alert')).toHaveCount(0);
 });
