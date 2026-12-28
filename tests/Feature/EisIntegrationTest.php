@@ -6,6 +6,8 @@ use App\Mail\EisLoginCode;
 use App\Models\User;
 use App\Services\EisClient;
 use App\Services\EisSnapshot;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Auth;
@@ -112,6 +114,32 @@ class EisIntegrationTest extends TestCase
         } finally {
             $lock->release();
         }
+    }
+
+    public function test_an_interrupted_sync_blocks_the_next_ones_for_ten_minutes_at_most(): void
+    {
+        Http::preventStrayRequests();
+        $free = [];
+        Http::fake([EisClient::ENDPOINT.'/*' => function () use (&$free) {
+            if ($free === []) {
+                foreach ([9, 11] as $minutes) {
+                    $this->travel($minutes)->minutes();
+                    $lock = Cache::lock('eis-sync-2026', 60);
+                    $free[$minutes] = $lock->get();
+                    $lock->release();
+                    $this->travelBack();
+                }
+            }
+
+            return Http::response([]);
+        }]);
+
+        $this->artisan('eis:sync 2026');
+
+        $this->assertSame([9 => false, 11 => true], $free);
+        $event = collect(app(Schedule::class)->events())->first(fn (Event $event): bool => str_contains((string) $event->command, 'eis:sync'));
+        $this->assertTrue($event->withoutOverlapping);
+        $this->assertSame(10, $event->expiresAt);
     }
 
     public function test_guest_cannot_read_snapshots_even_with_a_demo_role(): void

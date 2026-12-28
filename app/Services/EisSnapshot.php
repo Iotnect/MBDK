@@ -9,12 +9,15 @@ use RuntimeException;
 
 class EisSnapshot
 {
+    /** A sync takes about a minute; one cut off by a server update must not block the next ones for long. */
+    public const LOCK_MINUTES = 10;
+
     public function __construct(private EisClient $client) {}
 
     /** @return array<string, mixed> */
     public function sync(int $year, bool $details = false): array
     {
-        $lock = Cache::lock('eis-sync-'.$year, 1800);
+        $lock = Cache::lock('eis-sync-'.$year, self::LOCK_MINUTES * 60);
         if (! $lock->get()) {
             throw new RuntimeException('EIS sync is already running for this year.');
         }
