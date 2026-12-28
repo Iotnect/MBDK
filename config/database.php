@@ -45,7 +45,8 @@ return [
             'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 5000),
             'journal_mode' => env('DB_JOURNAL_MODE', 'WAL'),
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // Takes the write lock up front, so simultaneous requests wait for each other instead of failing. Needs PHP 8.4.
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [
