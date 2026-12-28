@@ -8,6 +8,9 @@ import { readStaffSession } from '../services/session';
 
 interface EisRow { type: string; department: string; month: number; year: number; count: number; amount?: string }
 interface EisData { hasDetails?: boolean; issuedDetails?: (EisRow & { actDescription: string })[]; paidDetails?: (EisRow & { actDescription: string })[]; year: number; paymentMonthsThrough: number; receivedAt: string; issued: EisRow[]; paid: EisRow[] }
+interface EisResponse { data: EisData; meta: { degraded: boolean; freshness?: string } }
+
+const currentYear = () => Number(new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date()));
 
 function totalCents(rows: EisRow[]): bigint {
     return rows.reduce((total, row) => total + BigInt((row.amount ?? '0.00').replace('.', '')), 0n);
@@ -42,8 +45,6 @@ function CompoundSummaryCards({ data, lastIssuedMonth }: { data: EisData; lastIs
     </dl>;
 }
 
-const buttonClass = 'min-h-11 cursor-pointer rounded-md border border-slate-500 px-3 py-2 text-xs text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:cursor-wait disabled:opacity-50 light:text-slate-900 light:hover:bg-slate-200';
-
 export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly = false, cardsOnly = false }: { parking?: boolean; chartOnly?: boolean; cardsOnly?: boolean; year?: number; cutoff?: string; skbAmount?: number | null } = {}) {
     const demo = isDemoAuth && import.meta.env.VITE_EIS_DEMO === 'true';
     const enabled = demo || (!isDemoAuth && import.meta.env.VITE_EIS_ENABLED === 'true');
@@ -53,7 +54,6 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
     const [stale, setStale] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const [message, setMessage] = useState('');
     const [loadFailed, setLoadFailed] = useState(false);
     const requestRef = useRef<AbortController | null>(null);
     const loadingRef = useRef(false);
@@ -64,7 +64,7 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
     const parkingLaw = (row: { actDescription: string }) => row.actDescription.trim().toUpperCase() === 'PPJ TLK 2007';
     const data = parking ? hasParkingBreakdown && selected ? { ...selected, issued: selected.issuedDetails!.filter(parkingLaw), paid: selected.paidDetails!.filter(parkingLaw) } : null : selected;
 
-    async function load(refresh = false) {
+    async function load() {
         requestRef.current?.abort();
         const controller = new AbortController();
         requestRef.current = controller;
@@ -73,26 +73,32 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
         loadingRef.current = true;
         setError('');
         setLoadFailed(false);
-        setMessage('');
-        let retryable = !refresh;
+        let retryable = true;
         try {
-            const session = refresh ? await readStaffSession(signal) : null;
-            if (signal.aborted) { return; }
-            const response = await fetch(refresh ? '/api/v1/eis/refresh' : `/api/v1/eis/dashboard${year === undefined ? '' : `?year=${year}`}`, {
-                method: refresh ? 'POST' : 'GET',
-                credentials: 'same-origin', headers: { Accept: 'application/json', ...(session ? { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': session.csrfToken } : {}) }, signal,
-                body: refresh ? JSON.stringify(year === undefined ? {} : { year }) : undefined,
+            const show = ({ data, meta }: EisResponse) => { setSnapshot(data); setStale(meta.freshness ? meta.freshness === 'stale' : meta.degraded); };
+            let response = await fetch(`/api/v1/eis/dashboard${year === undefined ? '' : `?year=${year}`}`, {
+                credentials: 'same-origin', headers: { Accept: 'application/json' }, signal,
             });
+            const saved = response.ok ? await response.json() as EisResponse : null;
+            if (signal.aborted) { return; }
+            if (saved) { show(saved); }
+            // The scheduled sync covers the current year only; earlier years are fetched when someone opens them.
+            if (year !== undefined && year < currentYear() && (saved ? saved.meta.freshness === 'stale' : response.status === 503)) {
+                const { csrfToken } = await readStaffSession(signal);
+                response = await fetch('/api/v1/eis/refresh', {
+                    method: 'POST', credentials: 'same-origin', signal, body: JSON.stringify({ year }),
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                });
+                if (response.ok) {
+                    const fetched = await response.json() as EisResponse;
+                    if (!signal.aborted) { show(fetched); }
+                } else if (saved && response.status !== 401 && response.status !== 403) { return; }
+            }
+            if (signal.aborted) { return; }
             if (response.status === 401) { expireSession(); return; }
             if (!response.ok) {
                 if (response.status === 403) { setSnapshot(null); retryable = false; }
-                throw new Error(response.status === 403 ? 'Akses eKompaun tidak dibenarkan.' : response.status === 429 ? refresh ? 'Penyegerakan terlalu kerap. Cuba semula selepas satu minit.' : 'Had permintaan dicapai.' : 'Data eKompaun belum tersedia.');
-            }
-            const result = await response.json() as { data: EisData; meta: { degraded: boolean; freshness?: string; syncFailed?: boolean; syncPerformed?: boolean } };
-            if (!signal.aborted) {
-                setSnapshot(result.data); setStale(result.meta.freshness ? result.meta.freshness === 'stale' : result.meta.degraded);
-                if (result.meta.syncFailed) { setError('Penyegerakan sumber eKompaun gagal atau sedang berjalan. Snapshot terakhir dikekalkan.'); }
-                else if (refresh) { setMessage(result.meta.syncPerformed ? 'Data baharu berjaya ditarik daripada sumber eKompaun.' : 'Sumber telah disegerakkan dalam seminit terakhir. Snapshot terkini digunakan.'); }
+                throw new Error(response.status === 403 ? 'Akses eKompaun tidak dibenarkan.' : response.status === 429 ? 'Had permintaan dicapai.' : 'Data eKompaun belum tersedia.');
             }
         } catch (cause) {
             if (!signal?.aborted) { setError(cause instanceof Error ? cause.message : 'Sambungan eKompaun gagal.'); setLoadFailed(retryable); }
@@ -142,7 +148,6 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
             {year !== undefined && <p className="text-xs">eKompaun menggunakan agregat tahun {year}; tarikh liputan mengikut snapshot sumber.</p>}
             {!enabled && <p>Integrasi eKompaun belum diaktifkan untuk paparan ini.</p>}
             {error && <p role="alert">{error} {loadFailed && retryNote}</p>}
-            {message && <p role="status">{message}</p>}
             {busy && <p role="status">Mendapatkan data eKompaun…</p>}
             {data && <>
                 {summary}
@@ -165,7 +170,7 @@ export function EisPanel({ year, cutoff, skbAmount, parking = false, chartOnly =
                     <p>Perbezaan jumlah: {formatCents(totalCents(data.paid) - BigInt(Math.round(skbAmount * 100)))}. Liputan tarikh harian SKB tidak boleh disamakan dengan agregat bulanan eKompaun. Perbezaan ini bukan nilai tunggakan atau bukti ralat kutipan.</p>
                 </div>}
             </>}
-            {enabled && !demo && <><button className={buttonClass} disabled={busy} onClick={() => void load(true)} type="button">{busy ? 'Menyegerakkan…' : 'Segerakkan sumber eKompaun'}</button><p className="text-xs">Semakan snapshot setiap 5 minit. Penyegerakan berjadual setiap 5 minit; butang ini menarik data terus daripada sumber. Snapshot yang berusia kurang seminit digunakan semula.</p></>}
+            {enabled && !demo && <p className="text-xs">{year !== undefined && year < currentYear() ? 'Data tahun terdahulu dikemas kini secara automatik apabila dibuka.' : 'Data disegerakkan secara automatik daripada sumber eKompaun setiap 5 minit.'}</p>}
         </div>
         <SourceFooter source={demo ? 'eKompaun · data sintetik demo' : 'eKompaun · agregat bulanan'} updated={data ? new Date(data.receivedAt).toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' }) : 'Tiada snapshot dipaparkan'} />
     </Panel>;

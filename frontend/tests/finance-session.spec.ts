@@ -103,33 +103,75 @@ test('IT administrator can view financial reports without key-in permission', as
     await expect(page.getByRole('status').filter({ hasText: 'Akses kewangan tidak dibenarkan.' })).toHaveCount(0);
 });
 
-test('source refresh uses csrf and selected year, labels reconciliation and retains data on failure', async ({ page }) => {
+test('eKompaun updates by itself, labels reconciliation and retains data on failure', async ({ page }) => {
     await session(page);
     let refreshed = false;
-    let posts = 0;
+    let unavailable = false;
     const snapshot = () => ({ year: 2026, paymentMonthsThrough: 11, receivedAt: refreshed ? new Date().toISOString() : '2026-10-30T23:04:00Z', issued: [], paid: [{ type: 'TRAFIK', department: 'Ujian', month: 10, year: 2026, count: 1, amount: refreshed ? '110.00' : '120.00' }] });
-    await page.route('**/api/v1/eis/dashboard**', (route) => route.fulfill({ json: { data: snapshot(), meta: { freshness: refreshed ? 'recent' : 'stale', degraded: !refreshed } } }));
+    await page.route('**/api/v1/eis/dashboard**', (route) => unavailable ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { data: snapshot(), meta: { freshness: refreshed ? 'recent' : 'stale', degraded: !refreshed } } }));
     await page.route('**/api/v1/skb/**', (route) => route.fulfill({ json: { data: route.request().url().includes('/summary?') ? [{ anggaranJumlahHasil: [{ json: [{ total: 130, allocation: 170 }] }], anggaranJumlahBelanja: [{ json: [{ total_expenditure: 70, total_budget: 110 }] }] }] : route.request().url().includes('/compound?') ? [{ dataCard: [{ total: 100 }] }] : [] } }));
-    await page.route('**/api/v1/eis/refresh', (route) => {
-        expect(route.request().method()).toBe('POST');
-        expect(route.request().headers()['x-csrf-token']).toBe('csrf-test');
-        expect(route.request().postDataJSON()).toEqual({ year: 2026 });
-        posts++;
-        refreshed = true;
-        return route.fulfill({ json: { data: snapshot(), meta: { freshness: 'recent', degraded: posts > 1, syncPerformed: posts === 1, syncFailed: posts > 1 } } });
-    });
+    await page.clock.install();
     await page.goto('/executive?tab=finance');
     await page.getByLabel('Data sehingga', { exact: true }).fill('2026-11-01');
     await expect(page.getByText('Perbandingan sumber belum direkonsiliasi', { exact: true })).toBeVisible();
     await expect(page.getByText('Perbezaan jumlah: RM 20.00.', { exact: false })).toBeVisible();
     await expect(page.getByText('Paparan gabungan', { exact: false })).toBeVisible();
     await expect(page.getByText('Data operasi sintetik', { exact: false })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Segerakkan sumber eKompaun', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Data baharu berjaya ditarik' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Segerakkan sumber eKompaun' })).toHaveCount(0);
+    refreshed = true;
+    await page.clock.fastForward(300_000);
     await expect(page.getByText('Perbezaan jumlah: RM 10.00.', { exact: false })).toBeVisible();
-    await page.getByRole('button', { name: 'Segerakkan sumber eKompaun', exact: true }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Snapshot terakhir dikekalkan' })).toBeVisible();
+    unavailable = true;
+    await page.clock.fastForward(300_000);
+    await expect(page.getByRole('alert').filter({ hasText: 'Data eKompaun belum tersedia. Mencuba semula secara automatik…' })).toBeVisible();
     await expect(page.getByText('Kemas kini gagal', { exact: true })).toBeVisible();
     await expect(page.getByText('Perbezaan jumlah: RM 10.00.', { exact: false })).toBeVisible();
-    expect(posts).toBe(2);
+    unavailable = false;
+    await page.clock.fastForward(12_000);
+    await expect(page.getByText('Kemas kini gagal', { exact: true })).toHaveCount(0);
+});
+
+test('an earlier year of eKompaun data is fetched from the source when it is missing or old', async ({ page }) => {
+    await session(page);
+    let saved: { amount: string; freshness: string } | null = null;
+    let refreshStatus = 503;
+    const posts: unknown[] = [];
+    const reply = ({ amount, freshness }: { amount: string; freshness: string }) => ({
+        data: { year: 2025, paymentMonthsThrough: 12, receivedAt: '2026-11-01T00:00:00Z', issued: [], paid: [{ type: 'TRAFIK', department: 'Ujian', month: 10, year: 2025, count: 1, amount }] },
+        meta: { freshness, degraded: freshness === 'stale' },
+    });
+    await page.route('**/api/v1/skb/**', (route) => route.fulfill({ json: { data: [] } }));
+    await page.route('**/api/v1/eis/dashboard**', (route) => saved ? route.fulfill({ json: reply(saved) }) : route.fulfill({ status: 503, json: {} }));
+    await page.route('**/api/v1/eis/refresh', (route) => {
+        expect(route.request().headers()['x-csrf-token']).toBe('csrf-test');
+        posts.push(route.request().postDataJSON());
+        if (refreshStatus !== 200) { return route.fulfill({ status: refreshStatus, json: {} }); }
+        saved = { amount: '120.00', freshness: 'recent' };
+        return route.fulfill({ json: reply(saved) });
+    });
+    await page.clock.install();
+    await page.goto('/executive?tab=finance');
+    const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: /^Kompaun (2025|dan bayaran)$/ }) }).last();
+    await expect(panel.getByRole('alert')).toBeVisible();
+    expect(posts).toEqual([]);
+
+    await page.getByLabel('Data sehingga', { exact: true }).fill('2025-11-01');
+    await expect.poll(() => posts).toEqual([{ year: 2025 }]);
+    await expect(panel.getByRole('alert')).toContainText('Data eKompaun belum tersedia. Mencuba semula secara automatik…');
+    refreshStatus = 200;
+    await page.clock.fastForward(25_000);
+    await expect(panel.getByText('RM 120.00', { exact: false }).first()).toBeVisible();
+    await expect(panel.getByRole('alert')).toHaveCount(0);
+    await expect(panel.getByText('Data tahun terdahulu dikemas kini secara automatik apabila dibuka.')).toBeVisible();
+    expect(posts).toHaveLength(2);
+
+    // Recent data is reused; old data stays on screen when the source cannot be reached.
+    await page.clock.fastForward(300_000);
+    expect(posts).toHaveLength(2);
+    saved = { amount: '110.00', freshness: 'stale' };
+    refreshStatus = 503;
+    await page.clock.fastForward(300_000);
+    await expect.poll(() => posts.length).toBe(3);
+    await expect(panel.getByText('RM 110.00', { exact: false }).first()).toBeVisible();
+    await expect(panel.getByText('Kemas kini melebihi 2 jam.', { exact: false })).toBeVisible();
 });

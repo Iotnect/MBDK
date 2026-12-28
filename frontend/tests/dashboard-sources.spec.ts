@@ -46,7 +46,8 @@ test('Dashboard Utama shows eKompaun cards, Command Centre its chart and Dashboa
     await expect(detailPanel.getByRole('table')).toBeVisible();
     await detailPanel.screenshot({ path: testInfo.outputPath('eis-detail.png') });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await expect(detailPanel.getByRole('button', { name: 'Segerakkan sumber eKompaun' })).toBeVisible();
+    await expect(detailPanel.getByText('Data disegerakkan secara automatik daripada sumber eKompaun setiap 5 minit.')).toBeVisible();
+    await expect(detailPanel.getByRole('button', { name: 'Segerakkan sumber eKompaun' })).toHaveCount(0);
 });
 
 test('staff dashboard groups current weather and IPU with the Command Centre GIS legend', async ({ page }, testInfo) => {
