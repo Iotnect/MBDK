@@ -1,11 +1,12 @@
-import { GeoJSONSource, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, ScaleControl, type GeoJSONSourceSpecification, type LayerSpecification, type LngLatLike, type PositionAnchor, type StyleSpecification } from 'maplibre-gl';
+import { GeoJSONSource, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, ScaleControl, type FilterSpecification, type GeoJSONSourceSpecification, type LayerSpecification, type LngLatLike, type PositionAnchor, type StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { Position } from 'geojson';
+import type { Feature, Position } from 'geojson';
 import type { MapData, MapFeature } from '../data/klangGeography';
 import { klangLandmarks, type KlangLandmark } from '../data/klangLandmarks';
 import { aerialStyle, createLandmarkPin } from './klangAerialStyle';
 import { createCityPreloader } from './klangCityPreloader';
 import { CITY_LAYER } from './klangStandingCity';
+import type { MapOverlay } from './mapOverlays';
 import { pinSymbol, type MonitoringPin, type PinMap } from './monitoringPins';
 import { cameraPopup, publicCameras } from './PublicCameraLayer';
 
@@ -15,6 +16,8 @@ interface InteractiveMapOptions {
     container: HTMLElement;
     rotating: boolean;
     demoCameras: boolean;
+    /** Whether landmarks are shown from the start. */
+    landmarks: boolean;
     onReady: () => void;
     onUnavailable: () => void;
     onRotationEnd: () => void;
@@ -22,6 +25,10 @@ interface InteractiveMapOptions {
 }
 
 export interface InteractiveMap extends PinMap {
+    /** Brings every pin into view. */
+    fitPins: () => void;
+    /** Replaces everything shown before; later overlays lie on top. */
+    showOverlays: (overlays: MapOverlay[]) => void;
     setGeography: (data: MapData) => void;
     showAll: () => void;
     selectFeatures: (features: MapFeature[]) => void;
@@ -69,6 +76,19 @@ function interactiveStyle(): StyleSpecification {
     };
 }
 
+/** Areas and lines lie on the ground, points above the buildings where they can be found. */
+function overlayLayers({ key, color, lineWidth, fillOpacity, dashed }: MapOverlay): { onGround: boolean; layer: LayerSpecification }[] {
+    const source = overlaySource(key);
+    const point: FilterSpecification = ['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false];
+    return [
+        { onGround: true, layer: { id: `${source}-area`, type: 'fill', source, filter: ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], true, false], paint: { 'fill-color': color, 'fill-opacity': fillOpacity } } },
+        { onGround: true, layer: { id: `${source}-line`, type: 'line', source, filter: ['!', point], layout: { 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': lineWidth, ...(dashed ? { 'line-dasharray': [2.5, 2] } : {}) } } },
+        { onGround: false, layer: { id: `${source}-point`, type: 'circle', source, filter: point, paint: { 'circle-radius': 7, 'circle-color': color, 'circle-stroke-color': '#1e293b', 'circle-stroke-width': 2 } } },
+    ];
+}
+
+const overlaySource = (key: string) => `overlay-${key}`;
+
 function landmarkPopup(landmark: KlangLandmark): HTMLElement {
     const popup = document.createElement('article');
     const title = document.createElement('strong');
@@ -114,7 +134,7 @@ function eachPosition(coordinates: unknown, visit: (position: Position) => void)
     coordinates.forEach((part) => eachPosition(part, visit));
 }
 
-export function createInteractiveMap({ container, rotating: initiallyRotating, demoCameras, onReady, onUnavailable, onRotationEnd, onPinOpen }: InteractiveMapOptions): InteractiveMap {
+export function createInteractiveMap({ container, rotating: initiallyRotating, demoCameras, landmarks: landmarksAtFirst, onReady, onUnavailable, onRotationEnd, onPinOpen }: InteractiveMapOptions): InteractiveMap {
     const district = new LngLatBounds(DISTRICT);
     const map = new MapLibreMap({
         container,
@@ -157,6 +177,8 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
     let popupContent: HTMLElement | null = null;
     let openKey: string | null = null;
     let monitoring: { pin: MonitoringPin; marker: Marker }[] = [];
+    let shownOverlays: MapOverlay[] = [];
+    let openOverlay: { key: string; feature: Feature } | null = null;
 
     function tick(time: number): void {
         frame = 0;
@@ -239,6 +261,7 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
         });
         element.setAttribute('type', 'button');
         element.setAttribute('aria-label', `Mercu tanda: ${landmark.name}`);
+        element.hidden = !landmarksAtFirst;
         const marker = new Marker({ element, anchor: 'bottom', opacityWhenCovered: '1' }).setLngLat(landmark.position).addTo(map);
         return { element, marker };
     });
@@ -282,6 +305,31 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
         if (hadFocus) { popupContent.querySelector('a')?.focus({ preventScroll: true }); }
     }
 
+    const overlayLayerIds = () => shownOverlays.flatMap((overlay) => overlayLayers(overlay).map(({ layer }) => layer.id));
+
+    function overlayAt({ x, y }: { x: number; y: number }): { overlay: MapOverlay; feature: Feature } | null {
+        if (!shownOverlays.length) { return null; }
+        const [hit] = map.queryRenderedFeatures([[x - 5, y - 5], [x + 5, y + 5]], { layers: overlayLayerIds() });
+        const overlay = shownOverlays.find(({ key }) => overlaySource(key) === hit?.source);
+        // Until new data is drawn, a hit can belong to a record that is already gone.
+        const feature = overlay?.features[hit.properties.index as number];
+        return overlay && feature ? { overlay, feature } : null;
+    }
+
+    map.on('click', ({ point, lngLat, originalEvent }) => {
+        // Pins and their popups sit inside the map and answer for themselves.
+        if (originalEvent.target !== map.getCanvas()) { return; }
+        const hit = overlayAt(point);
+        if (!hit) { return; }
+        onPinOpen();
+        const { geometry } = hit.feature;
+        openPopup(geometry.type === 'Point' ? [geometry.coordinates[0], geometry.coordinates[1]] : lngLat, hit.overlay.popup(hit.feature), { offset: 12, onClose: () => { openOverlay = null; } });
+        openOverlay = { key: hit.overlay.key, feature: hit.feature };
+    });
+    map.on('mousemove', ({ point }) => {
+        if (shownOverlays.length) { map.getCanvas().style.cursor = overlayAt(point) ? 'pointer' : ''; }
+    });
+
     const updateDistance = () => container.classList.toggle('klang-map--far', map.getZoom() < FAR_ZOOM);
     map.on('zoom', updateDistance);
     for (const interaction of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const) {
@@ -298,7 +346,7 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
     map.once('load', () => {
         ready = true;
         onReady();
-        preloader.loadWhenIdle(klangLandmarks.map((landmark) => landmark.position));
+        preloader.loadWhenIdle(landmarksAtFirst ? klangLandmarks.map((landmark) => landmark.position) : []);
         startRotation();
     });
     showAll(false);
@@ -306,6 +354,35 @@ export function createInteractiveMap({ container, rotating: initiallyRotating, d
 
     return {
         openPin: (key) => openPin(key),
+        fitPins() {
+            if (!monitoring.length) { return; }
+            const bounds = new LngLatBounds();
+            monitoring.forEach(({ marker }) => bounds.extend(marker.getLngLat()));
+            stopRotation();
+            map.fitBounds(bounds, { pitch: map.getPitch(), bearing: map.getBearing(), padding: 60, maxZoom: 15, duration: 1400 });
+        },
+        showOverlays(overlays) {
+            const kept = new Set(overlays.map(({ key }) => key));
+            for (const overlay of shownOverlays) {
+                overlayLayers(overlay).forEach(({ layer }) => map.removeLayer(layer.id));
+                if (!kept.has(overlay.key)) { map.removeSource(overlaySource(overlay.key)); }
+            }
+            // Open details stay only while their exact record is still shown.
+            if (openOverlay) {
+                const { key, feature } = openOverlay;
+                const features = overlays.find((overlay) => overlay.key === key)?.features ?? [];
+                const record = JSON.stringify(feature);
+                if (!features.includes(feature) && !features.some((candidate) => JSON.stringify(candidate) === record)) { closePopup(); }
+            }
+            shownOverlays = overlays;
+            for (const overlay of overlays) {
+                // The map hands back clipped copies on a click, so each one carries the place of its original.
+                const data = { type: 'FeatureCollection' as const, features: overlay.features.map(({ geometry }, index) => ({ type: 'Feature' as const, geometry, properties: { index } })) };
+                const source = map.getSource<GeoJSONSource>(overlaySource(overlay.key));
+                if (source) { source.setData(data); } else { map.addSource(overlaySource(overlay.key), { type: 'geojson', data }); }
+                overlayLayers(overlay).forEach(({ onGround, layer }) => map.addLayer(layer, onGround ? 'selected-lines' : undefined));
+            }
+        },
         showPins(pins) {
             const open = pins.find(({ key }) => key === openKey);
             if (openKey && !open) { closePopup(); }

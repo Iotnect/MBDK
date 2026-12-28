@@ -4,7 +4,6 @@ import { Layers3, LocateFixed, Pause, Play, Search, X } from 'lucide-react';
 import { isDemoAuth } from '../auth';
 import { loadGeography, parseCoordinates, searchGeography, type MapData, type MapFeature } from '../data/klangGeography';
 import type { AerialLayer, InteractiveMap } from './klangInteractiveMap';
-import type { PinMap } from './monitoringPins';
 import { HardcodedIndicator } from './ui';
 import './MapVisual.css';
 
@@ -21,15 +20,25 @@ const layerLabels: [AerialLayer, string][] = [
 
 const everyLayer: Record<AerialLayer, boolean> = { building: true, landmark: true, boundary: true, road: true, water: true, place: true };
 
-interface PublicAerialMapProps {
-    layerControls: ReactNode;
-    onMapReady: (map: PinMap) => void;
-    onGeography: (boundaries: Geometry[]) => void;
+interface AerialMapProps {
+    publicView?: boolean;
+    compact?: boolean;
+    fullScreen?: boolean;
+    /** Whether landmarks are shown from the start; they can always be switched on. */
+    landmarks?: boolean;
+    focusRoad?: string;
+    /** Increases when the same road should be shown again. */
+    focusRequest?: number;
+    layerControls?: ReactNode;
+    onMapReady: (map: InteractiveMap) => void;
+    onGeography?: (boundaries: Geometry[]) => void;
     onUnavailable: () => void;
 }
 
-export function PublicAerialMap({ layerControls, onMapReady, onGeography, onUnavailable }: PublicAerialMapProps) {
+export function AerialMap({ publicView = false, compact = false, fullScreen = publicView, landmarks = true, focusRoad, focusRequest = 0, layerControls, onMapReady, onGeography, onUnavailable }: AerialMapProps) {
+    const wrapper = useRef<HTMLDivElement>(null);
     const container = useRef<HTMLDivElement>(null);
+    const scrollableLayers = useRef<HTMLDivElement>(null);
     const map = useRef<InteractiveMap | null>(null);
     const [ready, setReady] = useState(false);
     const [data, setData] = useState<MapData>();
@@ -38,8 +47,8 @@ export function PublicAerialMap({ layerControls, onMapReady, onGeography, onUnav
     const [query, setQuery] = useState('');
     const [message, setMessage] = useState('');
     const [layerMenu, setLayerMenu] = useState(false);
-    const [visible, setVisible] = useState(everyLayer);
-    const [rotating, setRotating] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const [visible, setVisible] = useState({ ...everyLayer, landmark: landmarks });
+    const [rotating, setRotating] = useState(() => publicView && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const wantsRotation = useRef(rotating);
 
     useEffect(() => {
@@ -56,7 +65,8 @@ export function PublicAerialMap({ layerControls, onMapReady, onGeography, onUnav
             const created = createInteractiveMap({
                 container: container.current,
                 rotating: wantsRotation.current,
-                demoCameras: isDemoAuth,
+                demoCameras: publicView && isDemoAuth,
+                landmarks,
                 onReady: () => {
                     window.clearTimeout(deadline);
                     setReady(true);
@@ -78,19 +88,38 @@ export function PublicAerialMap({ layerControls, onMapReady, onGeography, onUnav
             map.current = null;
             setReady(false);
         };
-    }, [onMapReady, onUnavailable]);
+    }, [publicView, landmarks, onMapReady, onUnavailable]);
+
+    // The page behind a staff map scrolls; over the map's own buttons the wheel should still zoom.
+    useEffect(() => {
+        const element = wrapper.current;
+        if (!element) { return; }
+        const zoomFromOverlay = (event: WheelEvent) => {
+            if (event.target instanceof Node && (container.current?.contains(event.target) || scrollableLayers.current?.contains(event.target))) { return; }
+            event.preventDefault();
+            container.current?.querySelector('.maplibregl-canvas')?.dispatchEvent(new WheelEvent('wheel', event));
+        };
+        element.addEventListener('wheel', zoomFromOverlay, { passive: false });
+        return () => element.removeEventListener('wheel', zoomFromOverlay);
+    }, []);
 
     useEffect(() => {
         let active = true;
         loadGeography().then((dataset) => {
             if (!active) { return; }
             setData(dataset);
-            onGeography(dataset.features.filter((feature) => feature.properties.kind === 'boundary').map((feature) => feature.geometry));
+            onGeography?.(dataset.features.filter((feature) => feature.properties.kind === 'boundary').map((feature) => feature.geometry));
         }).catch(() => { if (active) { setError(true); } });
         return () => { active = false; };
     }, [attempt, onGeography]);
 
     useEffect(() => { if (ready && data) { map.current?.setGeography(data); } }, [ready, data]);
+
+    useEffect(() => {
+        if (!focusRoad || !ready || !data) { return; }
+        const matches = data.features.filter((feature) => feature.properties.kind === 'road' && feature.properties.name.toLowerCase() === focusRoad.toLowerCase());
+        if (matches.length) { selectFeatures(matches[0].properties.name, matches); } else { setMessage(`${focusRoad} tiada dalam snapshot OSM.`); }
+    }, [focusRoad, focusRequest, ready, data]);
 
     const searchable = ready && !!data;
     const results = searchGeography(data, query);
@@ -127,7 +156,7 @@ export function PublicAerialMap({ layerControls, onMapReady, onGeography, onUnav
     }
 
     return (
-        <div className="klang-map klang-map--public klang-map--aerial relative isolate h-full min-h-80 min-w-0" data-map-state={ready ? 'ready' : 'loading'}>
+        <div className={`klang-map ${publicView ? 'klang-map--public' : 'klang-map--operations'} klang-map--aerial relative isolate min-w-0 ${fullScreen ? 'h-full min-h-80' : compact ? 'h-72' : 'h-[420px] sm:h-[480px]'}`} data-map-state={ready ? 'ready' : 'loading'} ref={wrapper}>
             <div className="absolute inset-0"><div className="size-full" ref={container} /></div>
             <div className="map-search absolute left-3 top-3 z-[500] w-[min(280px,calc(100%-72px))]">
                 <form className="map-surface flex items-center gap-2 rounded-lg p-2" onSubmit={(event) => { event.preventDefault(); submitSearch(); }}>
@@ -143,9 +172,9 @@ export function PublicAerialMap({ layerControls, onMapReady, onGeography, onUnav
                 <button aria-label="Papar seluruh daerah Klang" className="map-surface flex size-11 items-center justify-center rounded-lg" disabled={!ready} onClick={() => { map.current?.showAll(); setMessage(''); setQuery(''); }} type="button"><LocateFixed aria-hidden="true" size={16} /></button>
                 <button aria-label={rotating ? 'Jeda putaran peta' : 'Putar peta'} className="map-surface flex size-11 items-center justify-center rounded-lg" onClick={toggleRotation} type="button">{rotating ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}</button>
             </div>
-            {layerMenu && <div className="map-surface absolute bottom-24 left-3 z-[500] max-h-[min(28rem,calc(100%-11rem))] w-[min(18rem,calc(100vw-64px))] overflow-y-auto overscroll-contain rounded-lg p-3" onKeyDown={(event) => { if (event.key === 'Escape') { setLayerMenu(false); } }}>
+            {layerMenu && <div className={`map-surface absolute bottom-24 left-3 z-[500] w-[min(18rem,calc(100vw-64px))] overflow-y-auto overscroll-contain rounded-lg p-3 ${compact ? 'max-h-[calc(100%-7rem)]' : 'max-h-[min(28rem,calc(100%-11rem))]'}`} onKeyDown={(event) => { if (event.key === 'Escape') { setLayerMenu(false); } }} ref={scrollableLayers}>
                 {layerControls}
-                <fieldset className="mt-3 border-t border-current/25 pt-2">
+                <fieldset className={layerControls ? 'mt-3 border-t border-current/25 pt-2' : undefined}>
                     <legend className="sr-only">Lapisan peta asas</legend>
                     {layerLabels.map(([layer, label]) => <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs" key={layer}><input checked={visible[layer]} disabled={!ready} onChange={() => toggleLayer(layer)} type="checkbox" />{label}</label>)}
                 </fieldset>
@@ -153,7 +182,7 @@ export function PublicAerialMap({ layerControls, onMapReady, onGeography, onUnav
             {data && <div className="map-surface absolute bottom-12 right-3 z-[400] flex items-center gap-2 rounded-lg p-1.5 text-[10px] sm:px-3 sm:py-2">
                 <HardcodedIndicator label="Sempadan, nama tempat dan mercu tanda daripada data statik" />
                 <div className="hidden sm:block">
-                    <p className="font-semibold">Peta Awam 3D · Daerah Klang</p>
+                    <p className="font-semibold">{publicView ? 'Peta Awam 3D' : 'Peta Operasi 3D'} · Daerah Klang</p>
                     <p className="mt-1">Warna jalan bukan status trafik</p>
                     <p className="mt-1">Ketinggian bangunan dibesarkan</p>
                 </div>

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import L from 'leaflet';
+import { useEffect, useMemo, useState } from 'react';
 import type { Feature, Geometry } from 'geojson';
-import { MapVisual } from './MapVisual';
+import type { MapOverlay } from './mapOverlays';
+import { OperationsMap } from './OperationsMap';
 
 type LayerId = 'district' | 'council' | 'signals' | 'flood-hotspots';
 type GisFeature = Feature<Geometry, Record<string, unknown>>;
@@ -17,11 +17,9 @@ const layers: { id: LayerId; label: string; color: string; description: string }
 const mapLayers = [...layers.filter(({ id }) => id !== 'signals'), ...layers.filter(({ id }) => id === 'signals')];
 
 export function GisMap({ controlsInMap = false, fillHeight = false }: { controlsInMap?: boolean; fillHeight?: boolean }) {
-    const [map, setMap] = useState<L.Map | null>(null);
     const [states, setStates] = useState<Partial<Record<LayerId, LayerState>>>({});
     const [visible, setVisible] = useState<Record<LayerId, boolean>>({ district: true, council: true, signals: true, 'flood-hotspots': true });
     const [attempt, setAttempt] = useState(0);
-    const onMapReady = useCallback((instance: L.Map) => setMap(instance), []);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -56,34 +54,27 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
         return () => { controller.abort(); timers.forEach(clearTimeout); };
     }, [attempt]);
 
-    useEffect(() => {
-        if (!map) { return; }
-        const overlays: L.GeoJSON[] = [];
-        mapLayers.forEach(({ id, color, label, description }) => {
-            const features = states[id]?.data?.features;
-            if (!visible[id] || !features) { return; }
-            const overlay = L.geoJSON(features, {
-                style: (feature) => {
-                    const geometry = feature?.geometry.type;
-                    if (geometry === 'Point' || geometry === 'MultiPoint') { return {}; }
-                    return { color, weight: id === 'flood-hotspots' ? 2 : 3, fillOpacity: id === 'flood-hotspots' ? 0.25 : 0.02, dashArray: id === 'district' ? '7 6' : undefined };
-                },
-                pointToLayer: (_feature, latlng) => L.circleMarker(latlng, { radius: 7, color: '#1e293b', weight: 2, fillColor: color, fillOpacity: 1 }),
-                onEachFeature: (feature, element) => {
-                    const popup = document.createElement('div');
-                    const title = document.createElement('strong');
-                    const name = feature.properties?.LOKASI || feature.properties?.nam || label;
-                    title.textContent = String(name);
-                    const details = document.createElement('p');
-                    details.textContent = description;
-                    popup.append(title, details);
-                    element.bindPopup(popup);
-                },
-            }).addTo(map);
-            overlays.push(overlay);
-        });
-        return () => { overlays.forEach((layer) => layer.remove()); };
-    }, [map, states, visible]);
+    const overlays = useMemo<MapOverlay[]>(() => mapLayers.flatMap(({ id, color, label, description }) => {
+        const features = states[id]?.data?.features;
+        if (!visible[id] || !features) { return []; }
+        return [{
+            key: id,
+            features,
+            color,
+            lineWidth: id === 'flood-hotspots' ? 2 : 3,
+            fillOpacity: id === 'flood-hotspots' ? 0.25 : 0.02,
+            dashed: id === 'district',
+            popup: ({ properties }) => {
+                const popup = document.createElement('div');
+                const title = document.createElement('strong');
+                title.textContent = String(properties?.LOKASI || properties?.nam || label);
+                const details = document.createElement('p');
+                details.textContent = description;
+                popup.append(title, details);
+                return popup;
+            },
+        }];
+    }), [states, visible]);
 
     const controls = <fieldset className={controlsInMap ? 'grid gap-2' : 'grid gap-2 sm:grid-cols-2'}>
         <legend className={controlsInMap ? 'mb-2 text-xs font-semibold' : 'sr-only'}>Lapisan GIS MBDK</legend>
@@ -106,7 +97,7 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
     </fieldset>;
 
     return <div className={fillHeight ? 'flex min-h-0 flex-1 flex-col' : 'grid gap-3'}>
-        <MapVisual fullScreen={fillHeight} onMapReady={onMapReady} layerControls={controlsInMap ? controls : undefined} />
+        <OperationsMap fullScreen={fillHeight} layerControls={controlsInMap ? controls : undefined} overlays={overlays} />
         {!controlsInMap && <div className="px-4 pb-3">{controls}</div>}
         {!controlsInMap && <p className="px-4 pb-3 text-xs text-slate-400 light:text-slate-600">Sumber GIS MBDK · Hotspot menunjukkan rekod kawasan, status banjir semasa perlu disahkan dengan JPS.</p>}
     </div>;

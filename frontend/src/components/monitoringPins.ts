@@ -19,6 +19,8 @@ export interface PinMap {
     openPin: (key: string) => void;
 }
 
+export const trafficLightSymbol = '<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="17" r="1"/>';
+
 export function pinSymbol(symbol: string): string {
     return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${symbol}</svg>`;
 }

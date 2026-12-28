@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import L from 'leaflet';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CloudSun, TrafficCone, Waves, Wind } from 'lucide-react';
-import { MapVisual } from './MapVisual';
+import { trafficLightSymbol, type MonitoringPin } from './monitoringPins';
+import { OperationsMap } from './OperationsMap';
 import { isDemoAuth } from '../auth';
 import type { ApiEnvelope } from '../services/api';
 import { Panel, SourceFooter, StatusBadge } from './ui';
@@ -112,20 +112,23 @@ export function KlangWeatherPanel() {
     </SourcePanel>;
 }
 
+const junctionColors = { active: '#047857', inactive: '#b91c1c', unknown: '#64748b' } as const;
+
 function JunctionMap({ rows }: { rows: Junction[] }) {
-    const addMarkers = useCallback((map: L.Map) => {
-        const points: L.LatLngExpression[] = [];
-        rows.forEach((junction) => {
-            if (junction.latitude == null || junction.longitude == null) { return; }
-            const point: L.LatLngExpression = [junction.latitude, junction.longitude];
-            points.push(point);
+    const pins = useMemo<MonitoringPin[]>(() => rows.flatMap(({ id, name, status, latitude, longitude }) => latitude == null || longitude == null ? [] : [{
+        key: id,
+        label: `Lampu isyarat: ${name}`,
+        latitude,
+        longitude,
+        color: junctionColors[status],
+        symbol: trafficLightSymbol,
+        popup: () => {
             const popup = document.createElement('div');
-            popup.textContent = junction.name + ' · ' + junctionStatus[junction.status].label;
-            L.circleMarker(point, { radius: 8, color: junction.status === 'active' ? '#059669' : '#dc2626', fillOpacity: 0.85 }).addTo(map).bindPopup(popup);
-        });
-        if (points.length) { map.fitBounds(L.latLngBounds(points), { maxZoom: 15, padding: [35, 35] }); }
-    }, [rows]);
-    return <MapVisual compact onMapReady={addMarkers} />;
+            popup.textContent = name + ' · ' + junctionStatus[status].label;
+            return popup;
+        },
+    }]), [rows]);
+    return <OperationsMap compact pins={pins} />;
 }
 
 export function TrafficStatusPanel({ detailed = false }: { detailed?: boolean }) {

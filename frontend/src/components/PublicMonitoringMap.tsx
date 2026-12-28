@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type L from 'leaflet';
 import type { Geometry } from 'geojson';
 import { Camera, TrafficCone, Wind } from 'lucide-react';
+import { AerialMap } from './AerialMap';
 import { MapVisual } from './MapVisual';
-import { createLeafletPinMap, type MonitoringPin, type PinMap } from './monitoringPins';
-import { PublicAerialMap } from './PublicAerialMap';
+import { createLeafletPinMap, trafficLightSymbol, type MonitoringPin, type PinMap } from './monitoringPins';
 import { addPublicCameraLayer, cameraImage } from './PublicCameraLayer';
 import { isDemoAuth } from '../auth';
 import { isWithinMapBoundary } from '../data/mapCoverage';
@@ -16,7 +16,7 @@ interface MapRecord { id: string; name: string; details: string[]; latitude: num
 interface SourceState { rows?: MapRecord[]; receivedAt?: string; error?: string; loading?: boolean }
 
 const sources = [
-    { id: 'traffic', label: 'Status lampu isyarat', source: 'PPK Technology', color: '#047857', icon: TrafficCone, symbol: '<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="17" r="1"/>', url: 'https://mbdk.ppktechnology.org/' },
+    { id: 'traffic', label: 'Status lampu isyarat', source: 'PPK Technology', color: '#047857', icon: TrafficCone, symbol: trafficLightSymbol, url: 'https://mbdk.ppktechnology.org/' },
     { id: 'flood-cameras', label: 'Kamera banjir Klang', source: 'JPS Selangor', color: '#0369a1', icon: Camera, symbol: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3z"/>', url: 'https://infobanjirjps.selangor.gov.my/camera-district.html?districtId=6&lang=en' },
     { id: 'air-quality', label: 'Indeks Pencemar Udara', source: 'APIMS · Jabatan Alam Sekitar', color: '#7e22ce', icon: Wind, symbol: '<path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h5a3 3 0 1 1-3 3"/>', url: 'https://eqms.doe.gov.my/APIMS/main' },
 ] as const;
@@ -189,7 +189,7 @@ export function PublicMonitoringMap() {
         </section>
         {fellBack && <p className="mx-3 mb-2 text-xs text-slate-100 sm:mx-4" role="status">Peta 3D tidak dapat dimuatkan pada peranti ini. Peta 2D dipaparkan.</p>}
         <div className="min-h-0 flex-1">{view === '3d'
-            ? <PublicAerialMap layerControls={controls} onGeography={setBoundaries} onMapReady={setMap} onUnavailable={onAerialUnavailable} />
+            ? <AerialMap publicView layerControls={controls} onGeography={setBoundaries} onMapReady={setMap} onUnavailable={onAerialUnavailable} />
             : <MapVisual fullScreen publicView onMapReady={onFlatMapReady} layerControls={controls} />}</div>
     </div>;
 }

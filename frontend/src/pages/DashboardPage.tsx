@@ -4,7 +4,7 @@ import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { AppShell } from '../components/AppShell';
 import { FloodCamerasPanel, TrafficStatusPanel } from '../components/DashboardSources';
 import { EnvironmentOverviewPanel } from '../components/EnvironmentOverviewPanel';
-import { MapVisual } from '../components/MapVisual';
+import { OperationsMap } from '../components/OperationsMap';
 import { GisMap } from '../components/GisMap';
 import { EisPanel } from '../components/EisPanel';
 import { SkbPanel } from '../components/SkbPanel';
@@ -17,7 +17,7 @@ export function DashboardPage() {
             <div className="flex flex-col gap-4">
                 <div className="grid gap-4 xl:grid-cols-[1.6fr_.8fr]">
                     <Panel action={<StatusBadge tone="info">GIS MBDK</StatusBadge>} className="flex min-h-[480px] flex-col xl:min-h-0" eyebrow="Peta" hardcoded={isDemoAuth} title={isDemoAuth ? 'Situasi bandar semasa' : 'Peta GIS Bandar Klang'}>
-                        {isDemoAuth ? <><div className="min-h-0 flex-1"><MapVisual fullScreen /></div><SourceFooter source="OpenStreetMap · GeoJSON tempatan" updated="Peta asas · tanpa data langsung" /></> : <GisMap controlsInMap fillHeight />}
+                        {isDemoAuth ? <><div className="min-h-0 flex-1"><OperationsMap fullScreen /></div><SourceFooter source="OpenStreetMap · GeoJSON tempatan" updated="Peta asas · tanpa data langsung" /></> : <GisMap controlsInMap fillHeight />}
                     </Panel>
                     <div className="flex min-w-0 flex-col gap-4">
                         <Panel action={<Link className="text-[10px] font-semibold text-cyan-300 light:text-cyan-700" to="/cctv">Lihat semua</Link>} eyebrow="CCTV" title="Paparan CCTV langsung">

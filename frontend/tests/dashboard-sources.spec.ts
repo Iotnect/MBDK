@@ -71,6 +71,8 @@ test('staff dashboard groups current weather and IPU with the Command Centre GIS
     await expect(environment.getByText('API belum tersedia')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Ramalan cuaca Klang' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Indeks Pencemar Udara Klang' })).toHaveCount(0);
+    // The clock must not run past the map's loading limit while it still loads.
+    await expect(page.locator('[data-map-state]')).toHaveAttribute('data-map-state', 'ready', { timeout: 20_000 });
     forecastUnavailable = false;
     await page.clock.fastForward(300_000);
     await expect(environment.getByText('24–31°C')).toBeVisible();
