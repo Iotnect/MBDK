@@ -11,6 +11,18 @@ use Illuminate\Support\Facades\DB;
 
 class DisasterComplaintController extends Controller
 {
+    public function index(): JsonResponse
+    {
+        $complaints = DB::table('disaster_complaints')->join('users', 'users.id', '=', 'disaster_complaints.user_id')
+            ->orderByDesc('disaster_complaints.id')
+            ->simplePaginate(10, ['disaster_complaints.*', 'users.name as author']);
+
+        return response()->json([
+            'data' => array_map(fn (object $row): array => $this->complaint($row), $complaints->items()),
+            'meta' => ['page' => $complaints->currentPage(), 'hasMore' => $complaints->hasMorePages()],
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function store(SaveDisasterComplaintRequest $request): JsonResponse
     {
         $validated = $request->validated();
@@ -24,7 +36,27 @@ class DisasterComplaintController extends Controller
             'created_at' => now(),
         ]);
 
-        return response()->json(['data' => ['id' => $id, 'reference' => sprintf('BCN-%06d', $id)]], 201)
+        return response()->json(['data' => ['id' => $id, 'reference' => $this->reference($id)]], 201)
             ->header('Cache-Control', 'private, no-store');
+    }
+
+    private function reference(int $id): string
+    {
+        return sprintf('BCN-%06d', $id);
+    }
+
+    /** @return array<string, mixed> */
+    private function complaint(object $row): array
+    {
+        return [
+            ...json_decode(Crypt::decryptString($row->encrypted_payload), true, 8, JSON_THROW_ON_ERROR),
+            'id' => $row->id,
+            'reference' => $this->reference($row->id),
+            'category' => $row->category,
+            'severity' => $row->severity,
+            'occurred_at' => Carbon::parse($row->occurred_at, 'UTC')->toIso8601ZuluString(),
+            'created_at' => Carbon::parse($row->created_at, 'UTC')->toIso8601ZuluString(),
+            'author' => $row->author,
+        ];
     }
 }

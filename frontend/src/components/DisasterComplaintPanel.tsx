@@ -17,7 +17,7 @@ function options(labels: Record<string, string>) {
     return Object.entries(labels).map(([code, label]) => <option key={code} value={code}>{label}</option>);
 }
 
-export function DisasterComplaintPanel() {
+export function DisasterComplaintPanel({ onSaved }: { onSaved: () => void }) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const formRef = useRef<HTMLFormElement>(null);
     const [saving, setSaving] = useState(false);
@@ -44,6 +44,7 @@ export function DisasterComplaintPanel() {
         try {
             const reference = await saveDisasterComplaint(input);
             cancel();
+            onSaved();
             setMessage(isDemoAuth ? 'Mod demo: borang lengkap, tetapi aduan tidak disimpan.' : `Aduan disimpan. No. rujukan: ${reference}`);
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Aduan gagal disimpan. Sila cuba semula.');

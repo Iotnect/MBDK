@@ -9,15 +9,24 @@ test('staff key in a disaster complaint and keep their input when saving fails',
     } } }));
     await page.route('**/api/v1/dashboard/**', (route) => route.fulfill({ status: 503, json: {} }));
     let attempts = 0;
-    await page.route('**/api/v1/disaster-complaints', (route) => {
+    let saved = false;
+    const complaint = {
+        id: 7, reference: 'BCN-000007', category: 'flood', severity: 'high', occurred_at: '2026-11-30T23:30:00Z', created_at: '2026-12-01T00:00:00Z',
+        location: 'Taman Sri Muda', description: 'Air naik.', victims: 0, complainant_name: 'Pengadu Ujian', author: 'Pegawai Ujian',
+    };
+    await page.route('**/api/v1/disaster-complaints**', (route) => {
+        if (route.request().method() === 'GET') {
+            return route.fulfill({ json: { data: saved ? [complaint] : [], meta: { page: 1, hasMore: false } } });
+        }
         attempts++;
-        expect(route.request().method()).toBe('POST');
+        saved = attempts > 1;
         expect(route.request().headers()['x-csrf-token']).toBe('csrf-test');
         expect(route.request().postDataJSON()).toMatchObject({ category: 'flood', occurred_at: '2026-12-01T07:30', location: 'Taman Sri Muda', description: 'Air naik.' });
         return attempts === 1 ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ status: 201, json: { data: { id: 7, reference: 'BCN-000007' } } });
     });
 
     await page.goto('/disaster');
+    await expect(page.getByText('Belum ada aduan direkodkan.')).toBeVisible();
     await page.getByRole('button', { name: 'Aduan', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Borang Aduan Bencana' });
     await expect(dialog).toBeVisible();
@@ -36,6 +45,42 @@ test('staff key in a disaster complaint and keep their input when saving fails',
     await dialog.getByRole('button', { name: 'Simpan aduan' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('status').filter({ hasText: 'BCN-000007' })).toBeVisible();
+    const row = page.getByRole('listitem').filter({ hasText: 'BCN-000007' });
+    await expect(row).toContainText('Banjir · Taman Sri Muda');
+    await row.getByText('BCN-000007').click();
+    await expect(row.getByText('Pengadu Ujian')).toBeVisible();
+    await expect(row.getByText('0', { exact: true })).toBeVisible();
+    await expect(row.getByText(/1\/12\/26, 7:30/)).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('list.png') });
     await page.getByRole('button', { name: 'Aduan', exact: true }).click();
     await expect(dialog.getByLabel('Lokasi kejadian')).toHaveValue('');
+});
+
+test('complaint list pages through records and recovers from a failed load', async ({ page }) => {
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'csrf-test',
+        user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'it' }, permissions: [],
+    } } }));
+    await page.route('**/api/v1/dashboard/**', (route) => route.fulfill({ status: 503, json: {} }));
+    let available = false;
+    await page.route('**/api/v1/disaster-complaints**', (route) => {
+        if (!available) { return route.fulfill({ status: 500, json: {} }); }
+        const number = Number(new URL(route.request().url()).searchParams.get('page'));
+        return route.fulfill({ json: { data: [{
+            id: number, reference: `BCN-00000${number}`, category: 'storm', severity: null, occurred_at: '2026-12-01T00:00:00Z',
+            created_at: '2026-12-01T00:00:00Z', location: `Lokasi ${number}`, description: 'Ujian', author: 'Pegawai Ujian',
+        }], meta: { page: number, hasMore: number === 1 } } });
+    });
+
+    await page.goto('/disaster');
+    const list = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Senarai aduan bencana' }) });
+    await expect(list.getByRole('alert')).toBeVisible();
+    available = true;
+    await list.getByRole('button', { name: 'Cuba semula' }).click();
+    await expect(list.getByText('BCN-000001')).toBeVisible();
+    await list.getByRole('button', { name: 'Seterusnya' }).click();
+    await expect(list.getByText('BCN-000002')).toBeVisible();
+    await expect(list.getByRole('button', { name: 'Seterusnya' })).toBeDisabled();
+    await list.getByRole('button', { name: 'Sebelumnya' }).click();
+    await expect(list.getByText('BCN-000001')).toBeVisible();
 });

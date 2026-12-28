@@ -84,6 +84,8 @@ Route::get('api/v1/finance/entries', [FinancialEntryController::class, 'index'])
 Route::post('api/v1/finance/entries', [FinancialEntryController::class, 'store'])
     ->middleware(['auth', EnsureStaffSession::class, 'can:write-finance', 'throttle:finance-write'])->name('finance.entries.store');
 
+Route::get('api/v1/disaster-complaints', [DisasterComplaintController::class, 'index'])
+    ->middleware(['auth', EnsureStaffSession::class, 'can:record-disaster-complaints', 'throttle:disaster-complaints-read'])->name('disaster-complaints.index');
 Route::post('api/v1/disaster-complaints', [DisasterComplaintController::class, 'store'])
     ->middleware(['auth', EnsureStaffSession::class, 'can:record-disaster-complaints', 'throttle:disaster-complaints-write'])->name('disaster-complaints.store');
 

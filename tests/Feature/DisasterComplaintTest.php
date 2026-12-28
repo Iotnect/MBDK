@@ -71,6 +71,22 @@ class DisasterComplaintTest extends TestCase
         $this->assertDatabaseHas('disaster_complaints', ['category' => 'flood', 'severity' => null]);
     }
 
+    public function test_saved_complaints_are_listed_newest_first_in_pages(): void
+    {
+        $user = $this->signIn();
+        foreach (range(1, 11) as $number) {
+            $this->postJson('/api/v1/disaster-complaints', $this->complaint(['location' => "Lokasi {$number}"]))->assertCreated();
+        }
+
+        $this->getJson('/api/v1/disaster-complaints')->assertOk()->assertJsonCount(10, 'data')
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('data.0.location', 'Lokasi 11')->assertJsonPath('data.0.author', $user->name)
+            ->assertJsonPath('data.0.occurred_at', '2026-11-30T23:30:00Z')->assertJsonPath('data.0.created_at', '2026-12-28T02:00:00Z')
+            ->assertJsonPath('meta.hasMore', true)->assertJsonMissingPath('data.0.encrypted_payload');
+        $this->getJson('/api/v1/disaster-complaints?page=2')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.location', 'Lokasi 1')->assertJsonPath('meta.hasMore', false);
+    }
+
     #[DataProvider('invalidComplaints')]
     public function test_invalid_complaints_are_rejected(string $field, mixed $value): void
     {
@@ -88,13 +104,16 @@ class DisasterComplaintTest extends TestCase
         ];
     }
 
-    public function test_other_roles_and_unverified_sessions_cannot_submit(): void
+    public function test_other_roles_and_unverified_sessions_cannot_read_or_submit(): void
     {
+        $this->getJson('/api/v1/disaster-complaints')->assertUnauthorized();
         $this->postJson('/api/v1/disaster-complaints', $this->complaint())->assertUnauthorized();
         $this->signIn('management');
+        $this->getJson('/api/v1/disaster-complaints')->assertForbidden();
         $this->postJson('/api/v1/disaster-complaints', $this->complaint())->assertForbidden();
         $this->flushSession();
         $this->actingAs(User::factory()->create(['role' => 'enforcement']));
+        $this->getJson('/api/v1/disaster-complaints')->assertUnauthorized();
         $this->postJson('/api/v1/disaster-complaints', $this->complaint())->assertUnauthorized();
         $this->assertDatabaseCount('disaster_complaints', 0);
     }
