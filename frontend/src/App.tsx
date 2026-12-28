@@ -1,23 +1,25 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, canAccessModule, useAuth } from './auth';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { lazyPage } from './lazyPage';
 import type { UserRole } from './types';
 
-const PublicPortal = lazy(() => import('./pages/PublicPortal').then((module) => ({ default: module.PublicPortal })));
-const PublicMapPage = lazy(() => import('./pages/PublicMapPage').then((module) => ({ default: module.PublicMapPage })));
-const LoginPage = lazy(() => import('./pages/LoginPage').then((module) => ({ default: module.LoginPage })));
-const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })));
-const CommandCentrePage = lazy(() => import('./pages/ControlRoomPage').then((module) => ({ default: module.CommandCentrePage })));
-const ExecutivePage = lazy(() => import('./pages/ExecutivePage').then((module) => ({ default: module.ExecutivePage })));
-const CctvPage = lazy(() => import('./pages/OperationalPages').then((module) => ({ default: module.CctvPage })));
-const DronePage = lazy(() => import('./pages/OperationalPages').then((module) => ({ default: module.DronePage })));
-const TrafficPage = lazy(() => import('./pages/OperationalPages').then((module) => ({ default: module.TrafficPage })));
-const DisasterPage = lazy(() => import('./pages/OperationalPages').then((module) => ({ default: module.DisasterPage })));
-const GisPage = lazy(() => import('./pages/OperationalPages').then((module) => ({ default: module.GisPage })));
-const ParkingPage = lazy(() => import('./pages/OperationalPages').then((module) => ({ default: module.ParkingPage })));
-const SmartCityPage = lazy(() => import('./pages/StrategicPages').then((module) => ({ default: module.SmartCityPage })));
-const AiAnalyticsPage = lazy(() => import('./pages/StrategicPages').then((module) => ({ default: module.AiAnalyticsPage })));
-const AdminPage = lazy(() => import('./pages/StrategicPages').then((module) => ({ default: module.AdminPage })));
+const PublicPortal = lazyPage('PublicPortal', () => import('./pages/PublicPortal'));
+const PublicMapPage = lazyPage('PublicMapPage', () => import('./pages/PublicMapPage'));
+const LoginPage = lazyPage('LoginPage', () => import('./pages/LoginPage'));
+const DashboardPage = lazyPage('DashboardPage', () => import('./pages/DashboardPage'));
+const CommandCentrePage = lazyPage('CommandCentrePage', () => import('./pages/ControlRoomPage'));
+const ExecutivePage = lazyPage('ExecutivePage', () => import('./pages/ExecutivePage'));
+const CctvPage = lazyPage('CctvPage', () => import('./pages/OperationalPages'));
+const DronePage = lazyPage('DronePage', () => import('./pages/OperationalPages'));
+const TrafficPage = lazyPage('TrafficPage', () => import('./pages/OperationalPages'));
+const DisasterPage = lazyPage('DisasterPage', () => import('./pages/OperationalPages'));
+const GisPage = lazyPage('GisPage', () => import('./pages/OperationalPages'));
+const ParkingPage = lazyPage('ParkingPage', () => import('./pages/OperationalPages'));
+const SmartCityPage = lazyPage('SmartCityPage', () => import('./pages/StrategicPages'));
+const AiAnalyticsPage = lazyPage('AiAnalyticsPage', () => import('./pages/StrategicPages'));
+const AdminPage = lazyPage('AdminPage', () => import('./pages/StrategicPages'));
 
 function ProtectedRoute({ children, roles }: { children: ReactNode; roles?: UserRole[] }) {
     const { signedIn, role, ready } = useAuth();
@@ -65,5 +67,7 @@ function AppRoutes() {
 }
 
 export default function App() {
-    return <AuthProvider><AppRoutes /></AuthProvider>;
+    const { pathname } = useLocation();
+
+    return <AppErrorBoundary resetKey={pathname}><AuthProvider><AppRoutes /></AuthProvider></AppErrorBoundary>;
 }

@@ -5,7 +5,7 @@
       "has": [{ "type": "host", "value": "mbdk.vercel.app" }],
       "destination": "https://mbdk-demo-api-demo.up.railway.app/api/v1/:path*"
     },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
