@@ -23,6 +23,8 @@ test('keying in a new population year immediately updates all dashboard charts',
         ['Tahun rujukan', '2025'], ['Jumlah penduduk', '1200000'], ['Perempuan', '550000'], ['Lelaki', '650000'],
         ['Kepadatan (penduduk/km²)', '2000'], ['Pendapatan isi rumah penengah (RM)', '9000'], ['Pendapatan isi rumah purata (RM)', '11000'],
         ['Umur 0–14', '200000'], ['Umur 15–64', '900000'], ['Umur 65 ke atas', '100000'],
+        ['Melayu', '600000'], ['Bumiputera lain', '20000'], ['Cina', '250000'], ['India', '190000'],
+        ['Warganegara lain', '10000'], ['Bukan warganegara', '130000'], ['Kadar kemiskinan mutlak (%)', '1.5'],
     ]) { await page.getByRole('spinbutton', { name, exact: true }).fill(value); }
     await page.getByRole('textbox', { name: 'Pautan sumber' }).fill('https://example.test/population');
     await page.getByRole('button', { name: 'Simpan rekod', exact: true }).click();
@@ -35,6 +37,11 @@ test('keying in a new population year immediately updates all dashboard charts',
     await expect(page.getByText('Lelaki · 2025').locator('..')).toContainText('650,000');
     await expect(page.getByRole('region', { name: 'Pendapatan isi rumah', exact: true }).getByText('Purata · 2025').locator('..')).toContainText('RM 11,000');
     await expect(page.getByText('Pendapatan penengah · 2025').locator('..')).toContainText('RM 9,000');
+    const ethnicity = page.getByRole('region', { name: 'Komposisi etnik' });
+    await expect(ethnicity).toContainText('Daerah Klang · 2025');
+    await expect(ethnicity.getByText('Melayu · 2025').locator('..')).toContainText('600,00050%');
+    await expect(ethnicity.getByRole('link')).toHaveAttribute('href', 'https://example.test/population');
+    await expect(page.getByText('Kadar kemiskinan mutlak · 2025').locator('..')).toContainText('1.5%');
     await expect(page.getByRole('region', { name: 'Rekod pekerjaan' })).toContainText('Kawasan pentadbiran MBDK · 2020');
     await expect(page.getByRole('table')).toHaveCount(0);
     await page.reload();
@@ -53,11 +60,11 @@ test('executive population metrics and all charts fit in one desktop viewport', 
     await page.goto('/executive');
 
     const summary = page.getByRole('region', { name: 'Ringkasan populasi penduduk' });
-    await expect(summary.locator('article')).toHaveCount(4);
+    await expect(summary.locator('article')).toHaveCount(5);
     for (const viewport of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
         await page.setViewportSize(viewport);
         await page.evaluate(() => window.scrollTo(0, 0));
-        for (const title of ['Populasi mengikut umur', 'Pendapatan isi rumah', 'Komposisi jantina', 'Rekod pekerjaan']) {
+        for (const title of ['Populasi mengikut umur', 'Pendapatan isi rumah', 'Komposisi jantina', 'Komposisi etnik', 'Rekod pekerjaan']) {
             const chart = summary.getByRole('region', { name: title, exact: true });
             await expect(chart).toBeVisible();
             await expect.poll(async () => {
@@ -73,7 +80,7 @@ test('executive population metrics and all charts fit in one desktop viewport', 
     }
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.getByRole('button', { name: 'Aktifkan light mode' }).click();
-    for (const title of ['Populasi mengikut umur', 'Pendapatan isi rumah', 'Komposisi jantina', 'Rekod pekerjaan']) {
+    for (const title of ['Populasi mengikut umur', 'Pendapatan isi rumah', 'Komposisi jantina', 'Komposisi etnik', 'Rekod pekerjaan']) {
         await expect(summary.getByRole('region', { name: title, exact: true })).toBeInViewport({ ratio: 1 });
     }
     await page.screenshot({ path: testInfo.outputPath('population-1280x720-light.png') });
@@ -91,7 +98,7 @@ test('population report uses sourced records and saves demo key-in across reload
     await expect(page.getByRole('button', { name: 'Aduan', exact: true })).toHaveCount(0);
     await expect(page.getByText('Tahun rujukan terkini: 2024')).toBeVisible();
     const summary = page.getByRole('region', { name: 'Ringkasan populasi penduduk' });
-    await expect(summary.locator('article')).toHaveCount(4);
+    await expect(summary.locator('article')).toHaveCount(5);
     await expect(page.getByRole('region', { name: 'Profil sejarah kawasan MBDK' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Mukim utama' })).toHaveCount(0);
     const keyIn = page.getByRole('button', { name: 'Key in data tahun baharu', exact: true });
@@ -118,6 +125,13 @@ test('population report uses sourced records and saves demo key-in across reload
     await expect(page.getByText('Kepadatan penduduk · 2024').locator('..').getByText('1,852')).toBeVisible();
     await expect(page.getByText('Pendapatan penengah · 2024').locator('..').getByText('RM 8,837')).toBeVisible();
     await expect(summary.getByRole('region', { name: 'Pendapatan isi rumah', exact: true }).getByText('Purata · 2024').locator('..')).toContainText('RM 10,912');
+    const ethnicity = summary.getByRole('region', { name: 'Komposisi etnik' });
+    await expect(ethnicity).toContainText('Daerah Klang · 2024');
+    await expect(ethnicity.getByText('Melayu · 2024').locator('..')).toContainText('554,60047.22%');
+    await expect(ethnicity.getByText('Bukan warganegara · 2024').locator('..')).toContainText('154,100');
+    await expect(ethnicity.getByRole('link')).toHaveAttribute('href', 'https://open.dosm.gov.my/data-catalogue/population_district');
+    await expect(page.getByText('Kadar kemiskinan mutlak · 2024').locator('..')).toContainText('1.0%');
+    await expect(summary.getByRole('link', { name: 'open.dosm.gov.my', exact: true })).toHaveAttribute('href', 'https://open.dosm.gov.my/data-catalogue/hies_district');
     await expect(page.getByText('Jumlah penduduk · 2020')).toHaveCount(0);
     await expect(page.getByText('Kepadatan penduduk · 2020')).toHaveCount(0);
     await expect(page.getByText('Kadar penyertaan tenaga buruh · 2020')).toBeVisible();
@@ -137,7 +151,7 @@ test('population report uses sourced records and saves demo key-in across reload
     await expect(page.getByText('Jumlah penduduk · 2024').locator('..')).toContainText('1,174,901');
     await expect(page.getByText('Perempuan · 2024').locator('..').getByText('500,000')).toBeVisible();
     await expect(page.getByText('Lelaki · 2024').locator('..').getByText('674,901')).toBeVisible();
-    await expect(summary.locator('article')).toHaveCount(4);
+    await expect(summary.locator('article')).toHaveCount(5);
     await expect(gender).toContainText('Daerah Klang · 2024');
     await expect(page.getByText('Perempuan · 2020')).toHaveCount(0);
     await expect(page.getByText('Lelaki · 2020')).toHaveCount(0);

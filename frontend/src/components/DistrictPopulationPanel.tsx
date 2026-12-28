@@ -15,6 +15,15 @@ export interface DistrictYear {
     age_0_14: number | null;
     age_15_64: number | null;
     age_65_plus: number | null;
+    ethnic_malay: number | null;
+    ethnic_other_bumiputera: number | null;
+    ethnic_chinese: number | null;
+    ethnic_indian: number | null;
+    ethnic_other_citizen: number | null;
+    non_citizen: number | null;
+    ethnicity_source_url: string | null;
+    poverty_rate: number | null;
+    poverty_source_url: string | null;
     source_url: string;
 }
 
@@ -29,6 +38,15 @@ const fields: { key: keyof DistrictYear; label: string; optional?: boolean }[] =
     { key: 'age_0_14', label: 'Umur 0–14', optional: true },
     { key: 'age_15_64', label: 'Umur 15–64', optional: true },
     { key: 'age_65_plus', label: 'Umur 65 ke atas', optional: true },
+    { key: 'ethnic_malay', label: 'Melayu', optional: true },
+    { key: 'ethnic_other_bumiputera', label: 'Bumiputera lain', optional: true },
+    { key: 'ethnic_chinese', label: 'Cina', optional: true },
+    { key: 'ethnic_indian', label: 'India', optional: true },
+    { key: 'ethnic_other_citizen', label: 'Warganegara lain', optional: true },
+    { key: 'non_citizen', label: 'Bukan warganegara', optional: true },
+    { key: 'ethnicity_source_url', label: 'Sumber data etnik (pautan)', optional: true },
+    { key: 'poverty_rate', label: 'Kadar kemiskinan mutlak (%)', optional: true },
+    { key: 'poverty_source_url', label: 'Sumber kadar kemiskinan (pautan)', optional: true },
     { key: 'source_url', label: 'Pautan sumber' },
 ];
 
@@ -36,7 +54,10 @@ const inputClass = 'w-full rounded-lg border border-slate-700 bg-ink-950 px-3 py
 const blank: DistrictYear = {
     year: new Date().getFullYear(), residents: 0, women: null, men: null, density: 0,
     median_household_income: 0, mean_household_income: 0,
-    age_0_14: null, age_15_64: null, age_65_plus: null, source_url: '',
+    age_0_14: null, age_15_64: null, age_65_plus: null,
+    ethnic_malay: null, ethnic_other_bumiputera: null, ethnic_chinese: null, ethnic_indian: null,
+    ethnic_other_citizen: null, non_citizen: null, ethnicity_source_url: null,
+    poverty_rate: null, poverty_source_url: null, source_url: '',
 };
 
 export function DistrictPopulationPanel() {
@@ -134,7 +155,7 @@ export function DistrictPopulationPanel() {
         {message && <p className="text-sm text-emerald-300 light:text-emerald-700" role="status">{message}</p>}
         {form && <div className="scroll-mt-6" ref={formContainer}><Panel title={`Key-in daerah Klang · ${form.year}`}><form className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => void save(event)}>
             {fields.map(({ key, label, optional }) => <label className="grid gap-1 text-xs text-slate-300 light:text-slate-700" key={key}>{label}
-                <input className={inputClass} min={key === 'year' ? 2000 : 0} onChange={(event) => setForm((current) => current && ({ ...current, [key]: key === 'source_url' ? event.target.value : event.target.value === '' && optional ? null : Number(event.target.value) }))} required={!optional} step={key.includes('income') ? '0.01' : '1'} type={key === 'source_url' ? 'url' : 'number'} value={form[key] ?? ''} />
+                <input className={inputClass} min={key === 'year' ? 2000 : 0} max={key === 'poverty_rate' ? 100 : undefined} onChange={(event) => setForm((current) => current && ({ ...current, [key]: event.target.value === '' && optional ? null : key.endsWith('source_url') ? event.target.value : Number(event.target.value) }))} required={!optional} step={key.includes('income') || key === 'poverty_rate' ? '0.01' : '1'} type={key.endsWith('source_url') ? 'url' : 'number'} value={form[key] ?? ''} />
             </label>)}
             <div className="flex items-end gap-2 sm:col-span-2 xl:col-span-4"><button className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={saving} type="submit">Simpan rekod</button><button className="panel px-4 py-2 text-sm" onClick={() => setForm(null)} type="button">Batal</button></div>
         </form></Panel></div>}

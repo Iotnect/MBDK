@@ -58,6 +58,10 @@ class PopulationProfileTest extends TestCase
             ->assertJsonPath('data.0.residents', 1174900)
             ->assertJsonPath('data.0.women', null)
             ->assertJsonPath('data.0.men', null)
+            ->assertJsonPath('data.0.ethnic_malay', 554600)
+            ->assertJsonPath('data.0.non_citizen', 154100)
+            ->assertJsonPath('data.0.ethnicity_source_url', 'https://open.dosm.gov.my/data-catalogue/population_district')
+            ->assertJsonPath('data.0.poverty_source_url', 'https://open.dosm.gov.my/data-catalogue/hies_district')
             ->assertJsonCount(1, 'data');
 
         $user = User::factory()->create(['role' => 'management']);
@@ -66,6 +70,10 @@ class PopulationProfileTest extends TestCase
             'year' => 2024, 'residents' => 1175000, 'women' => 550000, 'men' => 625000, 'density' => 1852,
             'median_household_income' => 8837, 'mean_household_income' => 10912,
             'age_0_14' => 240900, 'age_15_64' => 838900, 'age_65_plus' => 95200,
+            'ethnic_malay' => 554700, 'ethnic_other_bumiputera' => 16000, 'ethnic_chinese' => 251200,
+            'ethnic_indian' => 190700, 'ethnic_other_citizen' => 8000, 'non_citizen' => 154400,
+            'ethnicity_source_url' => 'https://example.test/etnik',
+            'poverty_rate' => 1.25, 'poverty_source_url' => 'https://example.test/kemiskinan',
             'source_url' => 'https://dashboard.mbdk.gov.my/penduduk',
         ];
 
@@ -74,6 +82,12 @@ class PopulationProfileTest extends TestCase
             ->assertJsonPath('data.women', 550000)
             ->assertJsonPath('data.men', 625000);
         $this->assertDatabaseHas('district_population_years', ['year' => 2024, 'residents' => 1175000, 'women' => 550000, 'men' => 625000]);
+        $this->assertDatabaseHas('district_population_years', [
+            'year' => 2024, 'ethnic_malay' => 554700, 'ethnic_other_bumiputera' => 16000, 'ethnic_chinese' => 251200,
+            'ethnic_indian' => 190700, 'ethnic_other_citizen' => 8000, 'non_citizen' => 154400,
+            'ethnicity_source_url' => 'https://example.test/etnik', 'poverty_rate' => 1.25,
+            'poverty_source_url' => 'https://example.test/kemiskinan',
+        ]);
         $this->assertDatabaseCount('district_population_years', 1);
         $this->assertDatabaseHas('population_profiles', ['year' => 2020, 'residents' => 1021300]);
     }
@@ -84,7 +98,7 @@ class PopulationProfileTest extends TestCase
 
         $user = User::factory()->create(['role' => 'it']);
         $this->actingAs($user)->withSession(['staff.verified_user' => $user->id, 'staff.last_activity' => now()->timestamp]);
-        $this->putJson('/api/v1/district-population-years', ['year' => 2025, 'women' => -1])->assertUnprocessable()
-            ->assertJsonValidationErrors(['residents', 'women', 'density', 'source_url']);
+        $this->putJson('/api/v1/district-population-years', ['year' => 2025, 'women' => -1, 'ethnic_malay' => -1, 'poverty_rate' => 101, 'ethnicity_source_url' => 'javascript:alert(1)'])->assertUnprocessable()
+            ->assertJsonValidationErrors(['residents', 'women', 'density', 'source_url', 'ethnic_malay', 'poverty_rate', 'ethnicity_source_url']);
     }
 }

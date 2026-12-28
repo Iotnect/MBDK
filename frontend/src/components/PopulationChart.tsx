@@ -13,13 +13,13 @@ const tooltipStyle = { background: 'var(--color-ink-900)', border: '1px solid va
 const tooltipText = { color: 'var(--panel-foreground, currentColor)' };
 const axisStyle = { axisLine: false, tickLine: false, tick: { fill: 'currentColor', fontSize: 11 } };
 
-export function PopulationChart({ title, data, donut = false, currency = false, summary }: {
-    title: string; data?: PopulationChartData; donut?: boolean; currency?: boolean; summary?: string;
+export function PopulationChart({ title, data, donut = false, currency = false, wide = false, summary }: {
+    title: string; data?: PopulationChartData; donut?: boolean; currency?: boolean; wide?: boolean; summary?: string;
 }) {
     const total = data?.values.reduce((sum, item) => sum + item.value, 0) ?? 0;
     const valueLabel = (value: number) => `${currency ? 'RM ' : ''}${format.format(value)}`;
 
-    return <section aria-label={title} className="panel min-w-0 overflow-hidden">
+    return <section aria-label={title} className={`panel min-w-0 overflow-hidden ${wide ? 'lg:col-span-2' : ''}`}>
         <header className="flex items-center justify-between gap-2 border-b border-slate-700/50 px-3 py-2 light:border-slate-200">
             <div className="min-w-0"><h3 className="text-sm font-semibold">{title}</h3><p className="text-[11px] text-slate-400 light:text-slate-600">{data ? `${data.scope} · ${data.year}` : 'Data belum lengkap'}</p></div>
             {data && <a className="shrink-0 text-xs text-cyan-300 underline light:text-cyan-700" href={data.sourceUrl} target="_blank" rel="noopener noreferrer" aria-label={`Sumber ${title} · ${data.year}`}>Sumber</a>}
@@ -54,12 +54,12 @@ export function PopulationChart({ title, data, donut = false, currency = false, 
                         </BarChart>
                     </ResponsiveContainer>
                 </div>}
-                <ul className="flex min-w-0 flex-col gap-2 text-xs">
+                <ul className={`min-w-0 gap-2 text-xs ${wide ? 'grid sm:grid-cols-2 sm:gap-x-5' : 'flex flex-col'}`}>
                     {data.values.map(({ name, value, fill }) => <li className="flex items-center gap-2" key={name}>
                         <span aria-hidden="true" className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: fill }} />
                         <span className="min-w-0 flex-1 text-slate-300 light:text-slate-700">{name}<span className="sr-only"> · {data.year}</span></span>
                         <span className="flex shrink-0 flex-col items-end"><strong className="tabular-nums">{valueLabel(value)}</strong>
-                            {donut && <span className="text-xs text-slate-400 light:text-slate-600">{total > 0 ? format.format(value / total * 100) : '0'}%</span>}
+                            {(donut || wide) && <span className="text-xs text-slate-400 light:text-slate-600">{total > 0 ? format.format(value / total * 100) : '0'}%</span>}
                         </span>
                     </li>)}
                 </ul>
