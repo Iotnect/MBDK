@@ -36,7 +36,7 @@ export function DashboardPage() {
 
                 <div className="grid gap-4">
                     {!isDemoAuth && <ParkingWartaPanel compact />}
-                    <EisPanel chartOnly />
+                    <EisPanel cardsOnly />
                     <SkbPanel compact />
                 </div>
             </div>

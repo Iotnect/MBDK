@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Requires session-auth frontend.');
 
-test('Command Centre shows only the eKompaun chart while Dashboard Eksekutif keeps details', async ({ page }) => {
+test('Dashboard Utama shows eKompaun cards, Command Centre its chart and Dashboard Eksekutif both', async ({ page }, testInfo) => {
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
         authorized: true, csrfToken: 'test-token',
         user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role: 'management' },
@@ -10,13 +10,23 @@ test('Command Centre shows only the eKompaun chart while Dashboard Eksekutif kee
     } } }));
     await page.route('**/api/v1/eis/dashboard**', (route) => route.fulfill({ json: { data: {
         year: 2026, paymentMonthsThrough: 2, receivedAt: '2026-12-22T00:00:00Z',
-        issued: [{ type: 'compound', department: 'MBDK', month: 1, year: 2026, count: 12 }],
+        issued: [{ type: 'compound', department: 'MBDK', month: 1, year: 2026, count: 12 }, { type: 'compound', department: 'MBDK', month: 3, year: 2026, count: 1000 }],
         paid: [{ type: 'payment', department: 'MBDK', month: 1, year: 2026, count: 5, amount: '125.00' }],
     }, meta: { degraded: false, freshness: 'recent' } } }));
 
     await page.goto('/dashboard');
     const dashboardPanel = page.getByRole('heading', { name: 'Kompaun dan bayaran' }).locator('xpath=ancestor::section[1]');
-    await expect(dashboardPanel.locator('.recharts-wrapper')).toBeVisible();
+    const expectCards = async (panel: typeof dashboardPanel) => {
+        const cards = panel.getByLabel('Ringkasan kompaun').locator('> div');
+        await expect(cards).toHaveCount(3);
+        await expect(cards.nth(0)).toContainText('Dikeluarkan1,012');
+        await expect(cards.nth(1)).toContainText('Dibayar5RM 125.00 diterima');
+        // March has no payment data yet, so its compounds stay out of the percentage.
+        await expect(cards.nth(2)).toContainText('Peratus dibayar41.7%');
+    };
+    await expectCards(dashboardPanel);
+    await dashboardPanel.screenshot({ path: testInfo.outputPath('eis-cards.png') });
+    await expect(dashboardPanel.locator('.recharts-wrapper')).toHaveCount(0);
     await expect(dashboardPanel.getByRole('table')).toHaveCount(0);
     await expect(dashboardPanel.getByRole('button', { name: 'Segerakkan sumber eKompaun' })).toHaveCount(0);
 
@@ -30,7 +40,12 @@ test('Command Centre shows only the eKompaun chart while Dashboard Eksekutif kee
     await page.goto('/executive');
     await page.getByRole('button', { name: 'eKompaun', exact: true }).click();
     const detailPanel = page.getByRole('heading', { name: 'Kompaun 2026' }).locator('xpath=ancestor::section[1]');
+    await expectCards(detailPanel);
+    await expect(detailPanel.locator('.recharts-wrapper')).toBeVisible();
+    await expect(detailPanel.locator('.recharts-yAxis-tick-labels, .recharts-yAxis').getByText('1,000', { exact: true }).first()).toBeVisible();
     await expect(detailPanel.getByRole('table')).toBeVisible();
+    await detailPanel.screenshot({ path: testInfo.outputPath('eis-detail.png') });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(detailPanel.getByRole('button', { name: 'Segerakkan sumber eKompaun' })).toBeVisible();
 });
 
@@ -186,8 +201,10 @@ test('staff see operational cards and pending feeds on their respective pages', 
         paidDetails: [{ actDescription: 'PPJ TLK 2007', month: 1, count: 1, amount: '12.00' }],
     }, meta: { freshness: 'recent' } } }));
     await page.reload();
-    await expect(page.getByText('2 kompaun dikeluarkan · RM 12.00 bayaran diterima')).toBeVisible();
     const compoundPanel = page.locator('section.panel').filter({ has: page.getByRole('heading', { name: 'Kompaun parkir · PPJ TLK 2007' }) });
+    await expect(compoundPanel.getByLabel('Ringkasan kompaun')).toContainText('Dikeluarkan2');
+    await expect(compoundPanel.getByLabel('Ringkasan kompaun')).toContainText('RM 12.00 diterima');
+    await expect(compoundPanel.getByLabel('Ringkasan kompaun')).toContainText('Peratus dibayar50%');
     await expect(compoundPanel.getByRole('img', { name: 'Data statik atau simulasi' })).toHaveCount(0);
     await page.route('**/api/v1/eis/dashboard**', (route) => route.fulfill({ status: 503, json: {} }));
     await page.goto('/cctv');

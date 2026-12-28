@@ -12,7 +12,10 @@ test('enforcement demo uses synthetic data without any EIS API request', async (
     await page.getByLabel('Kod pengesahan').fill('246810');
     await page.getByRole('button', { name: 'Sahkan & buka dashboard' }).click();
     const result = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Kompaun dan bayaran', exact: true }) });
-    await expect(result.locator('.recharts-wrapper')).toBeVisible();
+    await expect(result.locator('.recharts-wrapper')).toHaveCount(0);
+    for (const text of ['Dikeluarkan', '420', 'Dibayar', '180', 'Peratus dibayar', '42.9%']) {
+        await expect(result.getByText(text, { exact: true })).toBeVisible();
+    }
     await expect(result.getByRole('table')).toHaveCount(0);
     await expect(result.locator('form')).toHaveCount(0);
     await result.screenshot({ path: testInfo.outputPath('eis-demo.png') });

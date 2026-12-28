@@ -1,4 +1,4 @@
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { trendData } from '../data/mock';
 
 const tooltipStyle = {
@@ -45,13 +45,16 @@ export function ZoneBarChart() {
     );
 }
 
+export const monthLabels = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+
 export function CompoundMonthChart({ data }: { data: Array<{ month: number; issued: number; paid: number | null }> }) {
-    return <ResponsiveContainer height={180} width="100%">
-        <BarChart data={data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+    return <ResponsiveContainer height={210} width="100%">
+        <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid stroke="#66758c" strokeDasharray="3 3" vertical={false} />
-            <XAxis axisLine={false} dataKey="month" fontSize={11} stroke="#8b99ad" tickLine={false} />
-            <YAxis axisLine={false} fontSize={11} stroke="#8b99ad" tickLine={false} />
-            <Tooltip contentStyle={tooltipStyle} />
+            <XAxis axisLine={false} dataKey="month" fontSize={11} stroke="#8b99ad" tickFormatter={(month: number) => monthLabels[month - 1] ?? String(month)} tickLine={false} />
+            <YAxis axisLine={false} fontSize={11} stroke="#8b99ad" tickFormatter={(value: number) => value.toLocaleString('ms-MY')} tickLine={false} width={52} />
+            <Tooltip contentStyle={tooltipStyle} formatter={(value) => Number(value).toLocaleString('ms-MY')} labelFormatter={(month) => monthLabels[Number(month) - 1] ?? month} />
+            <Legend formatter={(label) => <span className="text-slate-300 light:text-slate-700">{label}</span>} iconSize={10} itemSorter={null} wrapperStyle={{ fontSize: '12px' }} />
             <Bar dataKey="issued" fill="#27b8ff" name="Dikeluarkan" />
             <Bar dataKey="paid" fill="#28d7a1" name="Dibayar" />
         </BarChart>
