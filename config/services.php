@@ -52,6 +52,14 @@ return [
         ],
     ],
 
+    'sb_lighting' => [
+        'base_url' => env('SB_LIGHTING_BASE_URL'),
+        'username' => env('SB_LIGHTING_USERNAME'),
+        'password' => env('SB_LIGHTING_PASSWORD'),
+        'project_id' => env('SB_LIGHTING_PROJECT_ID'),
+        'public_key' => env('SB_LIGHTING_PUBLIC_KEY'),
+    ],
+
     'jps' => [
         'camera_images' => (bool) env('JPS_CAMERA_IMAGES_ENABLED', false),
     ],

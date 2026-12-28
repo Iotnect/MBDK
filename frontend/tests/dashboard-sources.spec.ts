@@ -116,7 +116,7 @@ test('staff dashboard groups current weather and IPU with the Command Centre GIS
     await expect(environment.getByText('24–31°C')).toBeVisible();
 
     await page.goto('/traffic');
-    await expect(page.getByRole('heading', { name: 'Lampu jalan SB Lighting' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lampu jalan', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Status persimpangan' })).toBeVisible();
     await expect(page.getByText('Alarm: Tiada alarm terkini')).toBeVisible();
     await expect(page.getByText('Koordinat: 3.01, 101.43')).toBeVisible();

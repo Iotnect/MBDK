@@ -12,6 +12,7 @@ use App\Http\Controllers\PortalFormController;
 use App\Http\Controllers\SkbDashboardController;
 use App\Http\Controllers\SmartCityCatalogController;
 use App\Http\Controllers\StaffSessionController;
+use App\Http\Controllers\StreetLightController;
 use App\Http\Middleware\EnsureCctvAccess;
 use App\Http\Middleware\EnsureStaffSession;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -75,6 +76,7 @@ Route::prefix('api/v1/dashboard')->name('dashboard.')
         Route::get('/traffic', [DashboardSourceController::class, 'traffic'])->name('traffic');
         Route::get('/flood-cameras', [DashboardSourceController::class, 'floodCameras'])->name('flood-cameras');
         Route::get('/air-quality', [DashboardSourceController::class, 'airQuality'])->name('air-quality');
+        Route::get('/street-lights', StreetLightController::class)->name('street-lights');
         Route::get('/parking-warta', [GazettedParkingController::class, 'index'])->name('parking-warta.index');
         Route::get('/parking-warta/summary', [GazettedParkingController::class, 'summary'])->name('parking-warta.summary');
     });
