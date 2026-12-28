@@ -26,6 +26,7 @@ import { LocalCctvPanel } from '../components/LocalCctvPanel';
 import { AppShell } from '../components/AppShell';
 import { AirQualityPanel, FloodCamerasPanel, KlangWeatherPanel, TrafficStatusPanel } from '../components/DashboardSources';
 import { OperationsMap } from '../components/OperationsMap';
+import { DisasterComplaintPanel } from '../components/DisasterComplaintPanel';
 import { DemoDataNotice, HardcodedIndicator, Panel, SourceFooter, StatusBadge } from '../components/ui';
 import { alerts, parkingZones } from '../data/mock';
 import { ParkingWartaPanel } from '../components/ParkingWartaPanel';
@@ -81,6 +82,7 @@ export function TrafficPage() {
 
 export function DisasterPage() {
     return <AppShell subtitle="Pengesanan awal, pengesahan operator dan penyelarasan SOP" title="Pengurusan Bencana"><div className="flex flex-col gap-4">
+        <DisasterComplaintPanel />
         <div className="grid items-start gap-4 xl:grid-cols-[1.6fr_.8fr]">
             <KlangWeatherPanel />
             <div className="grid gap-4">

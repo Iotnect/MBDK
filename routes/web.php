@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CctvController;
 use App\Http\Controllers\DashboardSourceController;
+use App\Http\Controllers\DisasterComplaintController;
 use App\Http\Controllers\EisDashboardController;
 use App\Http\Controllers\ExecutiveIndicatorController;
 use App\Http\Controllers\FinancialEntryController;
@@ -82,6 +83,9 @@ Route::get('api/v1/finance/entries', [FinancialEntryController::class, 'index'])
     ->middleware(['auth', EnsureStaffSession::class, 'can:view-skb', 'throttle:finance-read'])->name('finance.entries.index');
 Route::post('api/v1/finance/entries', [FinancialEntryController::class, 'store'])
     ->middleware(['auth', EnsureStaffSession::class, 'can:write-finance', 'throttle:finance-write'])->name('finance.entries.store');
+
+Route::post('api/v1/disaster-complaints', [DisasterComplaintController::class, 'store'])
+    ->middleware(['auth', EnsureStaffSession::class, 'can:record-disaster-complaints', 'throttle:disaster-complaints-write'])->name('disaster-complaints.store');
 
 Route::prefix('api/v1/executive-indicators')->name('executive-indicators.')
     ->middleware(['auth', EnsureStaffSession::class])
