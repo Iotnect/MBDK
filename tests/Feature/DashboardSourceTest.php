@@ -21,7 +21,7 @@ class DashboardSourceTest extends TestCase
     {
         Http::fake();
 
-        foreach (['weather', 'traffic', 'gis', 'gis-features/signals', 'flood-cameras', 'air-quality'] as $source) {
+        foreach (['weather', 'traffic', 'gis', 'gis-features/signals', 'gis-features/cctv', 'gis-facilities/hospital', 'gis-zoning', 'gis-tiles/zoning/51233/32214', 'gis-tiles/lots/51233/32214', 'flood-cameras', 'air-quality'] as $source) {
             $this->getJson('/api/v1/dashboard/'.$source)->assertUnauthorized();
         }
 

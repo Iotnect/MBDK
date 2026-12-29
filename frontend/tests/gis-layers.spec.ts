@@ -1,0 +1,196 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const meta = { receivedAt: '2026-12-14T03:00:00Z' };
+/** Where the map looks when it shows the whole district. */
+const centre: [number, number] = [101.39455, 3.0384];
+const wholeTile = [[0, 0], [4096, 0], [4096, 4096], [0, 4096]];
+const point = (properties: Record<string, string>) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates: centre } });
+
+test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Requires staff session mode.');
+
+test.beforeEach(async ({ page }) => {
+    // Without animation the map is back at its centre before the next click.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // City tiles are empty so tests do not depend on the network.
+    await page.route('https://tiles.openfreemap.org/**', (route) => route.request().url().endsWith('/planet')
+        ? route.fulfill({ json: { tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/test/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14 } })
+        : route.fulfill({ status: 204 }));
+    await page.clock.install();
+});
+
+async function openGisMap(page: Page, role: string, respond: (path: string) => { status?: number; data?: unknown[] } | undefined) {
+    const requested: string[] = [];
+    await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
+        authorized: true, csrfToken: 'test-token', user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role }, permissions: [],
+    } } }));
+    await page.route('**/api/v1/dashboard/**', (route) => {
+        const path = new URL(route.request().url()).pathname.replace('/api/v1/dashboard/', '');
+        requested.push(path);
+        const { status = 200, data = [] } = respond(path) ?? {};
+        return route.fulfill({ status, json: { data, meta } });
+    });
+    await page.goto(role === 'management' ? '/dashboard' : '/gis');
+    await expect(page.locator('.klang-map--aerial')).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
+    const menu = page.getByRole('button', { name: 'Pilih lapisan peta' });
+    const popup = page.locator('.maplibregl-popup-content');
+    const canvas = page.locator('canvas.maplibregl-canvas');
+    await menu.click();
+    const controls = page.getByRole('group', { name: 'Lapisan GIS MBDK' });
+    await expect(controls).toBeVisible();
+
+    /** Closes the legend and clicks the middle of the map until the details appear. */
+    async function openCentre(text: string) {
+        await menu.click();
+        await expect(async () => {
+            const box = (await canvas.boundingBox())!;
+            await canvas.click({ position: { x: box.width / 2, y: box.height / 2 }, timeout: 2000 });
+            await expect(popup).toContainText(text, { timeout: 500 });
+        }).toPass({ timeout: 15000 });
+    }
+
+    return { requested, controls, menu, popup, openCentre };
+}
+
+test('public facilities load by type and show which sites are only reserved', async ({ page }) => {
+    let surauAvailable = false;
+    const { requested, controls, menu, popup, openCentre } = await openGisMap(page, 'it', (path) => {
+        if (path === 'gis-facilities/hospital') {
+            const outline = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([x, y]) => [centre[0] + x * 0.0005, centre[1] + y * 0.0005]);
+            return { data: [{ type: 'Feature', properties: { name: 'Hospital Ujian', type: 'Rezab Hospital (Awam)', status: null, location: 'Bukit Raja' }, geometry: { type: 'Polygon', coordinates: [outline] } }] };
+        }
+        if (path === 'gis-facilities/balai-polis') { return { data: [{ type: 'Feature', properties: { name: 'Polis' }, geometry: null }] }; }
+        if (path === 'gis-facilities/surau' && !surauAvailable) { return { status: 502 }; }
+        return undefined;
+    });
+    expect(requested.some((path) => path.startsWith('gis-facilities/'))).toBe(false);
+
+    await controls.getByRole('checkbox', { name: 'Kemudahan awam', exact: true }).check();
+    await expect(controls.getByText('4 daripada 38 jenis dipilih')).toBeVisible();
+    await expect(controls.getByText(/1 rekod tanpa lokasi sah tidak dipaparkan/)).toBeVisible();
+    await expect(controls.getByText(/^1 rekod · diterima/)).toHaveCount(2);
+    await openCentre('Hospital Ujian');
+    await expect(popup).toContainText('Bukit Raja');
+    await expect(popup).toContainText('bukan kemudahan sedia ada');
+
+    await menu.click();
+    await controls.getByText('Rumah ibadat & perkuburan').click();
+    await controls.getByRole('checkbox', { name: 'Surau', exact: true }).check();
+    const failure = controls.getByText('Lapisan GIS tidak dapat dimuatkan. Mencuba semula secara automatik…');
+    await expect(failure).toBeVisible();
+    surauAvailable = true;
+    await page.clock.fastForward(12_000);
+    await expect(failure).toHaveCount(0);
+
+    await controls.getByRole('checkbox', { name: 'Hospital', exact: true }).uncheck();
+    await expect(popup).toHaveCount(0);
+    expect(new Set(requested.filter((path) => path.startsWith('gis-facilities/')))).toEqual(new Set([
+        'gis-facilities/balai-polis', 'gis-facilities/balai-bomba', 'gis-facilities/hospital', 'gis-facilities/dewan-komuniti', 'gis-facilities/surau',
+    ]));
+});
+
+test('zoning and lots load only for a close view and describe the chosen parcel', async ({ page }) => {
+    let legendAvailable = false;
+    const { requested, controls, menu, popup, openCentre } = await openGisMap(page, 'it', (path) => {
+        if (path === 'gis-zoning') { return legendAvailable ? { data: [{ category: 'Perumahan', color: '#ffa17a', total: 157207 }, { category: 'Pembangunan Bercampur', color: null, total: 5 }] } : { status: 502 }; }
+        if (path.startsWith('gis-tiles/zoning/')) { return { data: [{ id: 1, category: 'Perumahan', type: 'Kampung', detail: null, lot: null, status: 'Sedia Ada', hectares: 0.25, year: 2018, rings: [wholeTile] }] }; }
+        if (path.startsWith('gis-tiles/lots/')) { return { data: [{ id: 2, lot: '28681', plan: 'PA73062', upi: null, area: 148.621, unit: 'm²', updated: null, rings: [wholeTile] }] }; }
+        return undefined;
+    });
+    const zoning = controls.getByRole('checkbox', { name: 'Zoning (RT MBDK 2035)' });
+    const lots = controls.getByRole('checkbox', { name: 'Lot JUPEM 2024' });
+
+    await zoning.check();
+    await expect(controls.getByText('Lapisan GIS tidak dapat dimuatkan. Mencuba semula secara automatik…')).toBeVisible();
+    legendAvailable = true;
+    await page.clock.fastForward(12_000);
+    await expect(controls.getByRole('list', { name: 'Petunjuk zoning' }).getByRole('listitem')).toHaveCount(2);
+    await expect(controls.getByText(/Zum masuk ke paras kejiranan/)).toBeVisible();
+    expect(requested.some((path) => path.startsWith('gis-tiles/'))).toBe(false);
+
+    await controls.getByRole('button', { name: 'Zum masuk' }).click();
+    await lots.check();
+    await expect(controls.getByText(/^1 rekod di kawasan ini/)).toHaveCount(2);
+    await openCentre('Perumahan');
+    await expect(popup).toContainText('Lot 28681');
+    await expect(popup).toContainText('m²');
+
+    await menu.click();
+    await lots.uncheck();
+    await expect(popup).toHaveCount(0);
+    await zoning.uncheck();
+    await expect(controls.getByText(/rekod di kawasan ini/)).toHaveCount(0);
+});
+
+test('only the map tiles that failed are asked for again', async ({ page }) => {
+    let broken: string | null = null;
+    let repaired = false;
+    const { requested, controls } = await openGisMap(page, 'it', (path) => {
+        if (!path.startsWith('gis-tiles/lots/')) { return undefined; }
+        broken ??= path;
+        return path === broken && !repaired ? { status: 502 } : { data: [{ id: 2, lot: '28681', rings: [wholeTile] }] };
+    });
+    await controls.getByRole('checkbox', { name: 'Lot JUPEM 2024' }).check();
+    await controls.getByRole('button', { name: 'Zum masuk' }).click();
+    await expect(controls.getByText(/^1 bahagian peta gagal dimuatkan.*Mencuba semula secara automatik/)).toBeVisible();
+    const tiles = () => requested.filter((path) => path.startsWith('gis-tiles/'));
+    const before = tiles().length;
+    expect(before).toBeGreaterThan(1);
+
+    // A second failure in a row must not end the retries.
+    await page.clock.fastForward(12_000);
+    await expect.poll(() => tiles().length).toBe(before + 1);
+    await expect(controls.getByText(/^1 bahagian peta gagal dimuatkan/)).toBeVisible();
+    repaired = true;
+    await page.clock.fastForward(23_000);
+    await expect(controls.getByText(/^1 rekod di kawasan ini/)).toBeVisible();
+    expect(tiles().slice(before)).toEqual([broken, broken]);
+});
+
+test('camera locations appear only when chosen and their details close with their record', async ({ page }) => {
+    let cameras = [{ name: 'KAMERA ASAL', number: 'ISO-1' }];
+    const { requested, controls, menu, popup, openCentre } = await openGisMap(page, 'enforcement', (path) => path === 'gis-features/cctv' ? { data: cameras.map(point) } : undefined);
+    expect(requested).not.toContain('gis-features/cctv');
+    const cctv = controls.getByRole('checkbox', { name: 'Lokasi CCTV Klang Selatan' });
+    const refresh = async () => {
+        const answered = page.waitForResponse('**/gis-features/cctv');
+        await page.clock.fastForward(300_000);
+        await answered;
+    };
+
+    await cctv.check();
+    await expect(controls.getByText(/^1 rekod · diterima/)).toHaveCount(1);
+    await openCentre('ISO-1');
+    await expect(popup).toContainText('belum dipadankan dengan kamera siaran langsung');
+    await menu.click();
+    await cctv.uncheck();
+    await expect(popup).toHaveCount(0);
+
+    await cctv.check();
+    await expect(controls.getByText(/^1 rekod · diterima/)).toHaveCount(1);
+    // Opening details moved the map.
+    await page.getByRole('button', { name: 'Papar seluruh daerah Klang' }).click();
+    await openCentre('KAMERA ASAL');
+    cameras = [{ name: 'KAMERA BAHARU', number: 'ISO-1' }];
+    await refresh();
+    await expect(popup).toHaveCount(0);
+});
+
+test('staff without CCTV access are not offered camera locations', async ({ page }) => {
+    const { controls } = await openGisMap(page, 'management', () => undefined);
+    await expect(controls.getByRole('checkbox', { name: 'Kemudahan awam', exact: true })).toBeVisible();
+    await expect(controls.getByRole('checkbox', { name: /CCTV/ })).toHaveCount(0);
+});
+
+test('maps outside the GIS page, dashboard and command centre stay basic', async ({ page }) => {
+    const { requested } = await openGisMap(page, 'it', () => undefined);
+    for (const path of ['/traffic', '/drone']) {
+        await page.goto(path);
+        const menu = page.getByRole('button', { name: 'Pilih lapisan peta' }).first();
+        await expect(menu).toBeVisible();
+        requested.length = 0;
+        await menu.click();
+        await expect(page.getByRole('checkbox', { name: 'Rangkaian jalan' })).toBeVisible();
+        await expect(page.getByRole('group', { name: 'Lapisan GIS MBDK' })).toHaveCount(0);
+        expect(requested.filter((request) => request.startsWith('gis-'))).toEqual([]);
+    }
+});

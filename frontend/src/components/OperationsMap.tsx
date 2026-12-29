@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AerialMap } from './AerialMap';
 import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import type { InteractiveMap } from './klangInteractiveMap';
-import type { MapOverlay } from './mapOverlays';
 import type { MonitoringPin } from './monitoringPins';
 
 interface OperationsMapProps {
@@ -11,14 +10,14 @@ interface OperationsMapProps {
     focusRoad?: string;
     focusRequest?: number;
     layerControls?: ReactNode;
-    /** Must keep a stable identity until the data changes. */
-    overlays?: MapOverlay[];
+    /** Must keep a stable identity. Receives the map when it is ready and null when it is lost. */
+    onMapChange?: (map: InteractiveMap | null) => void;
     /** Must keep a stable identity until the data changes. */
     pins?: MonitoringPin[];
 }
 
 /** The 3D map of the staff pages. */
-export function OperationsMap({ compact = false, fullScreen = false, focusRoad, focusRequest, layerControls, overlays, pins }: OperationsMapProps) {
+export function OperationsMap({ compact = false, fullScreen = false, focusRoad, focusRequest, layerControls, onMapChange, pins }: OperationsMapProps) {
     const [map, setMap] = useState<InteractiveMap | null>(null);
     const [failed, setFailed] = useState(false);
     const fitted = useRef<InteractiveMap | null>(null);
@@ -29,7 +28,7 @@ export function OperationsMap({ compact = false, fullScreen = false, focusRoad, 
 
     useAutomaticRetry({ failed, loaded: map !== null, retry: () => setFailed(false) });
 
-    useEffect(() => { if (overlays) { map?.showOverlays(overlays); } }, [map, overlays]);
+    useEffect(() => { onMapChange?.(map); }, [map, onMapChange]);
 
     useEffect(() => {
         if (!map || !pins) { return; }
@@ -47,5 +46,5 @@ export function OperationsMap({ compact = false, fullScreen = false, focusRoad, 
     }
 
     // Landmarks would crowd a small map and lie over MBDK's own points.
-    return <AerialMap compact={compact} focusRequest={focusRequest} focusRoad={focusRoad} fullScreen={fullScreen} landmarks={!compact && !overlays} layerControls={layerControls} onMapReady={setMap} onUnavailable={onUnavailable} />;
+    return <AerialMap compact={compact} focusRequest={focusRequest} focusRoad={focusRoad} fullScreen={fullScreen} landmarks={!compact && !onMapChange} layerControls={layerControls} onMapReady={setMap} onUnavailable={onUnavailable} />;
 }

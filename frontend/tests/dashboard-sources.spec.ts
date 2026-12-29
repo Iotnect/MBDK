@@ -103,7 +103,7 @@ test('staff dashboard groups current weather and IPU with the Command Centre GIS
     await expect(layerMenu).toContainText('Legenda');
     await expect(map.getByRole('group', { name: 'Lapisan GIS MBDK' })).toHaveCount(0);
     await layerMenu.click();
-    await expect(map.getByRole('group', { name: 'Lapisan GIS MBDK' }).getByRole('checkbox')).toHaveCount(4);
+    await expect(map.getByRole('group', { name: 'Lapisan GIS MBDK' }).getByRole('checkbox')).toHaveCount(8);
     await layerMenu.click();
     await expect(page.getByRole('heading', { name: 'Katalog lapisan GIS' })).toHaveCount(0);
     await expect(page.getByText('Jalan Batu Nilam', { exact: true })).toBeVisible();
@@ -221,7 +221,7 @@ test('staff see operational cards and pending feeds on their respective pages', 
     await expect(page.getByRole('group', { name: 'Lapisan GIS MBDK' })).toHaveCount(0);
     await layerMenu.click();
     const officialLayers = page.getByRole('group', { name: 'Lapisan GIS MBDK' });
-    await expect(officialLayers.getByRole('checkbox')).toHaveCount(4);
+    await expect(officialLayers.getByRole('checkbox')).toHaveCount(8);
     for (const name of ['Sempadan Daerah Klang', 'Sempadan MBDK', 'Lampu isyarat', 'Hotspot banjir']) {
         await expect(officialLayers.getByRole('checkbox', { name, exact: true })).toBeVisible();
     }
@@ -231,6 +231,8 @@ test('staff see operational cards and pending feeds on their respective pages', 
         await expect(page.getByRole('heading', { name, exact: true }).locator('xpath=ancestor::section[1]').locator('header svg')).toHaveCount(1);
     }
     await expect(page.getByRole('heading', { name: 'Cuaca, IPU & METS' }).locator('xpath=ancestor::section[1]').locator('svg')).toHaveCount(3);
+    // The camera grid sets the row's height once its list has loaded.
+    await expect(page.getByRole('region', { name: 'CCTV DSS langsung' }).getByRole('article')).toHaveCount(6);
     const map = (await page.getByRole('heading', { name: 'Peta GIS Bandar Klang' }).locator('xpath=ancestor::section[1]').boundingBox())!;
     const cameras = (await page.getByRole('heading', { name: 'Paparan CCTV Langsung' }).locator('xpath=ancestor::section[1]').boundingBox())!;
     const status = (await page.getByRole('heading', { name: 'Status Sistem Penting' }).locator('xpath=ancestor::section[1]').boundingBox())!;

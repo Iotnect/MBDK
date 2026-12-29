@@ -7,6 +7,7 @@ use App\Http\Controllers\EisDashboardController;
 use App\Http\Controllers\ExecutiveIndicatorController;
 use App\Http\Controllers\FinancialEntryController;
 use App\Http\Controllers\GazettedParkingController;
+use App\Http\Controllers\GisLayerController;
 use App\Http\Controllers\PopulationProfileController;
 use App\Http\Controllers\PortalFormController;
 use App\Http\Controllers\SkbDashboardController;
@@ -71,14 +72,24 @@ Route::prefix('api/v1/dashboard')->name('dashboard.')
     ->group(function (): void {
         Route::get('/weather', [DashboardSourceController::class, 'weather'])->name('weather');
         Route::get('/gis', [DashboardSourceController::class, 'gis'])->name('gis');
-        Route::get('/gis-features/{layer}', [DashboardSourceController::class, 'gisFeatures'])
-            ->whereIn('layer', ['district', 'council', 'signals', 'flood-hotspots'])->name('gis-features');
+        Route::get('/gis-features/{layer}', [GisLayerController::class, 'features'])
+            ->whereIn('layer', ['district', 'council', 'signals', 'flood-hotspots', 'cctv'])->name('gis-features');
         Route::get('/traffic', [DashboardSourceController::class, 'traffic'])->name('traffic');
         Route::get('/flood-cameras', [DashboardSourceController::class, 'floodCameras'])->name('flood-cameras');
         Route::get('/air-quality', [DashboardSourceController::class, 'airQuality'])->name('air-quality');
         Route::get('/street-lights', StreetLightController::class)->name('street-lights');
         Route::get('/parking-warta', [GazettedParkingController::class, 'index'])->name('parking-warta.index');
         Route::get('/parking-warta/summary', [GazettedParkingController::class, 'summary'])->name('parking-warta.summary');
+    });
+
+Route::prefix('api/v1/dashboard')->name('dashboard.')
+    ->middleware(['auth', EnsureStaffSession::class, 'throttle:gis-layer-read'])
+    ->group(function (): void {
+        Route::get('/gis-facilities/{category}', [GisLayerController::class, 'facilities'])
+            ->where('category', '[a-z0-9-]+')->name('gis-facilities');
+        Route::get('/gis-zoning', [GisLayerController::class, 'zoningLegend'])->name('gis-zoning.legend');
+        Route::get('/gis-tiles/{layer}/{x}/{y}', [GisLayerController::class, 'tile'])
+            ->whereIn('layer', ['zoning', 'lots'])->where(['x' => '[0-9]{1,5}', 'y' => '[0-9]{1,5}'])->name('gis-tiles');
     });
 
 Route::get('api/v1/finance/entries', [FinancialEntryController::class, 'index'])

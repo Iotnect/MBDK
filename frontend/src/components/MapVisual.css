@@ -30,6 +30,13 @@
 .klang-map .klang-place-label { background: transparent; border: 0; box-shadow: none; color: var(--map-text); font-size: 10px; font-weight: 600; text-shadow: 0 1px 3px var(--map-surface), 1px 0 3px var(--map-surface); }
 .klang-map .klang-place-label::before { display: none; }
 .klang-map .leaflet-popup-content { line-height: 1.7; }
+/* Record details from the council's GIS layers. */
+.klang-map .gis-popup { line-height: 1.45; }
+.klang-map--aerial .gis-popup p { margin: 0.125rem 0; }
+.klang-map .gis-popup + .gis-popup { margin-top: 0.5rem; border-top: 1px solid var(--map-border); padding-top: 0.5rem; }
+.klang-map .gis-popup dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 0.75rem; margin: 0.25rem 0; }
+.klang-map .gis-popup dt { opacity: 0.75; }
+.klang-map .gis-popup dd { margin: 0; overflow-wrap: anywhere; }
 .klang-map.has-osm-tiles { --map-land-opacity: 0.04; }
 .klang-map--public {
     --map-boundary: #f43f5e;
@@ -80,6 +87,7 @@
 }
 .klang-map--aerial .maplibregl-map { font: inherit; }
 .klang-map--aerial .maplibregl-popup-content { max-height: min(24rem, 55vh); overflow-y: auto; border-radius: 0.75rem; padding: 0.9rem 2.9rem 0.9rem 1rem; background: #fff; color: #20374c; font-size: 0.75rem; line-height: 1.6; box-shadow: 0 10px 28px rgb(6 14 16 / 45%); }
+.klang-map--aerial .maplibregl-popup-content:has(.gis-popup) { max-height: 12.5rem; }
 .klang-map--aerial .maplibregl-popup-content strong { font-size: 0.9375rem; }
 .klang-map--aerial .maplibregl-popup-content p { margin-top: 0.25rem; }
 .klang-map--aerial .maplibregl-popup-content a { color: #006f91; text-decoration: underline; }
