@@ -8,6 +8,8 @@ export interface GisSceneLayer {
     role: 'boundary' | 'area' | 'facility' | 'point';
     color: string;
     outline?: string;
+    /** The marker's outline in a 24 × 24 box. Without one it is a circle. */
+    shape?: string;
     width: number;
     dashed?: boolean;
     /** Long strips get no marker at their centre. */

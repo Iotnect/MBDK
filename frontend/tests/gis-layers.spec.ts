@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { facilityGroups } from '../src/data/gisFacilities';
 
 const meta = { receivedAt: '2026-12-14T03:00:00Z' };
 /** Where the map looks when it shows the whole district. */
@@ -86,6 +87,23 @@ test('public facilities load by type and show which sites are only reserved', as
     expect(new Set(requested.filter((path) => path.startsWith('gis-facilities/')))).toEqual(new Set([
         'gis-facilities/balai-polis', 'gis-facilities/balai-bomba', 'gis-facilities/hospital', 'gis-facilities/dewan-komuniti', 'gis-facilities/surau',
     ]));
+});
+
+test('facility types share their group colour but have their own shape in the legend', async ({ page }) => {
+    const { controls } = await openGisMap(page, 'it', () => undefined);
+    await controls.getByRole('checkbox', { name: 'Kemudahan awam', exact: true }).check();
+    for (const { color, categories } of facilityGroups) {
+        const shapes = categories.flatMap(({ shape }) => shape ?? []);
+        expect(new Set(shapes).size).toBe(shapes.length);
+        for (const { label, shape } of categories) {
+            const mark = controls.locator('label', { has: page.getByRole('checkbox', { name: label, exact: true, includeHidden: true }) }).locator('svg path');
+            await expect(mark).toHaveCount(shape ? 1 : 0);
+            if (shape) {
+                await expect(mark).toHaveAttribute('d', shape);
+                await expect(mark).toHaveAttribute('fill', color);
+            }
+        }
+    }
 });
 
 test('zoning and lots load only for a close view and describe the chosen parcel', async ({ page }) => {

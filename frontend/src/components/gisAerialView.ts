@@ -16,6 +16,33 @@ type Describe = (position: [number, number], content: HTMLElement) => () => void
 
 interface ParcelSource { tiles: Map<string, LoadedTile>; errors: Map<string, string>; pending: Set<string>; announce: () => void }
 
+const MARKER_PIXELS = 72;
+
+/** A marker in its group's colour with a white edge, or white with a coloured edge for a site that does not exist yet. */
+function markerImage(shape: string, color: string, planned: boolean): ImageData {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = MARKER_PIXELS;
+    const context = canvas.getContext('2d')!;
+    // The shape's 24 units and a margin of 3 for its edge.
+    context.scale(MARKER_PIXELS / 30, MARKER_PIXELS / 30);
+    context.translate(3, 3);
+    context.lineJoin = 'round';
+    const path = new Path2D(shape);
+    context.strokeStyle = context.fillStyle = '#ffffff';
+    context.lineWidth = 5;
+    context.stroke(path);
+    context.fill(path);
+    if (planned) {
+        context.strokeStyle = color;
+        context.lineWidth = 2.5;
+        context.stroke(path);
+    } else {
+        context.fillStyle = color;
+        context.fill(path, 'evenodd');
+    }
+    return context.getImageData(0, 0, MARKER_PIXELS, MARKER_PIXELS);
+}
+
 /** Lays the GIS layers on the ground of the 3D map, below its buildings, with markers above them. */
 export function createGisView(map: MapLibreMap, describe: Describe, { onCloseEnough, describeParcel }: GisViewEvents): GisView {
     const protocol = `gis-parcels-${++views}`;
@@ -86,7 +113,7 @@ export function createGisView(map: MapLibreMap, describe: Describe, { onCloseEno
     }
 
     function draw(layer: GisSceneLayer) {
-        const { key, role, color, outline = '#fff', width, dashed, corridor } = layer;
+        const { key, role, color, outline = '#fff', shape, width, dashed, corridor } = layer;
         const facility = role === 'facility';
         const features = layer.features.flatMap((feature, index): Feature[] => {
             if (!feature.geometry) { return []; }
@@ -107,6 +134,20 @@ export function createGisView(map: MapLibreMap, describe: Describe, { onCloseEno
         map.addLayer({ id: fill, type: 'fill', source, filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': color, 'fill-opacity': role === 'boundary' ? 0.03 : 0.35 } }, 'buildings');
         map.addLayer({ id: line, type: 'line', source, filter: ['all', ['!=', ['geometry-type'], 'Point'], ['!', ['get', 'planned']]], layout: { 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': facility ? 3 : width, ...(dashed ? { 'line-dasharray': [3, 2] } : {}) } }, 'buildings');
         map.addLayer({ id: planned, type: 'line', source, filter: ['all', ['!=', ['geometry-type'], 'Point'], ['get', 'planned']], paint: { 'line-color': color, 'line-width': 3, 'line-dasharray': [2, 1.5] } }, 'buildings');
+        if (shape) {
+            const images = [false, true].map((reserved) => {
+                const image = `gis-${key}${reserved ? '-planned' : ''}`;
+                if (!map.hasImage(image)) { map.addImage(image, markerImage(shape, color, reserved), { pixelRatio: 3 }); }
+                return image;
+            });
+            map.addLayer({ id: markers(key), type: 'symbol', source, filter: ['==', ['geometry-type'], 'Point'], layout: {
+                'icon-image': ['case', ['get', 'planned'], images[1], images[0]],
+                'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 14, 1.2],
+                'icon-allow-overlap': true,
+                'icon-ignore-placement': true,
+            } });
+            return;
+        }
         map.addLayer({ id: markers(key), type: 'circle', source, filter: ['==', ['geometry-type'], 'Point'], paint: {
             'circle-radius': width,
             'circle-color': ['case', ['get', 'planned'], '#ffffff', color],

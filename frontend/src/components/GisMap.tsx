@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { canAccessModule, useAuth } from '../auth';
 import { facilityGroups } from '../data/gisFacilities';
 import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
@@ -104,10 +104,16 @@ function LayerStatus({ state, shown }: { state?: GisLayerState; shown: boolean }
     </p>;
 }
 
-function Toggle({ label, color, checked, onChange }: { label: string; color: string; checked: boolean; onChange: (checked: boolean) => void }) {
+function FacilityMark({ color, shape }: { color: string; shape?: string }) {
+    return shape
+        ? <svg aria-hidden="true" className="size-5 shrink-0 overflow-visible" viewBox="-1 -1 26 26"><path d={shape} fill={color} fillRule="evenodd" paintOrder="stroke" stroke="#fff" strokeLinejoin="round" strokeWidth="3" /></svg>
+        : <span aria-hidden="true" className="h-1 w-5 shrink-0 rounded-full" style={{ backgroundColor: color }} />;
+}
+
+function Toggle({ label, color, mark, checked, onChange }: { label: string; color: string; mark?: ReactNode; checked: boolean; onChange: (checked: boolean) => void }) {
     return <label className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
         <input type="checkbox" checked={checked} onChange={({ currentTarget }) => onChange(currentTarget.checked)} />
-        <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+        {mark ?? <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
         {label}
     </label>;
 }
@@ -155,10 +161,10 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
                 popup: (feature) => gisPopup(String(feature.properties.LOKASI || feature.properties.nam || label), description, []),
             });
         });
-        facilities.filter(({ id }) => facilitiesVisible && selected.includes(id)).forEach(({ id, label, color, corridor }) => {
+        facilities.filter(({ id }) => facilitiesVisible && selected.includes(id)).forEach(({ id, label, color, shape, corridor }) => {
             const features = featuresOf(facilityPath(id));
             if (features) {
-                shown.push({ key: id, role: 'facility', color, width: 6, corridor, features, popup: (feature) => recordPopup(feature, label, isPlanned(feature) ? 'Tapak rezab atau cadangan, bukan kemudahan sedia ada.' : undefined) });
+                shown.push({ key: id, role: 'facility', color, shape, width: 6, corridor, features, popup: (feature) => recordPopup(feature, label, isPlanned(feature) ? 'Tapak rezab atau cadangan, bukan kemudahan sedia ada.' : undefined) });
             }
         });
         const cameras = featuresOf(cctvPath);
@@ -257,7 +263,7 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
         <div className={cardClass}>
             <Toggle checked={facilitiesVisible} color="#475569" label="Kemudahan awam" onChange={setFacilitiesVisible} />
             {facilitiesVisible && <>
-                <p className="opacity-80">{selected.length ? `${selected.length} daripada ${facilities.length} jenis dipilih · garis putus-putus = rezab / cadangan` : 'Pilih sekurang-kurangnya satu jenis kemudahan.'}</p>
+                <p className="opacity-80">{selected.length ? `${selected.length} daripada ${facilities.length} jenis dipilih · putih / garis putus-putus = rezab / cadangan` : 'Pilih sekurang-kurangnya satu jenis kemudahan.'}</p>
                 {facilityGroups.map(({ label, color, categories }) => {
                     const chosen = categories.filter(({ id }) => selected.includes(id)).length;
                     return <details className="border-t border-slate-500/40" key={label} open={categories.some(({ id }) => defaultFacilities.includes(id))}>
@@ -266,8 +272,8 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
                             <span className="flex-1">{label}</span>
                             <span className="tabular-nums opacity-80">{chosen}/{categories.length}</span>
                         </summary>
-                        {categories.map(({ id, label: name }) => <div className="pb-1 pl-2" key={id}>
-                            <Toggle checked={selected.includes(id)} color={color} label={name} onChange={(checked) => setSelected((current) => checked ? [...current, id] : current.filter((other) => other !== id))} />
+                        {categories.map(({ id, label: name, shape }) => <div className="pb-1 pl-2" key={id}>
+                            <Toggle checked={selected.includes(id)} color={color} label={name} mark={<FacilityMark color={color} shape={shape} />} onChange={(checked) => setSelected((current) => checked ? [...current, id] : current.filter((other) => other !== id))} />
                             {selected.includes(id) && <LayerStatus shown state={states[facilityPath(id)]} />}
                         </div>)}
                     </details>;
