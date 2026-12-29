@@ -9,7 +9,7 @@ import type { InteractiveMap } from './klangInteractiveMap';
 import { OUTDATED, UNAUTHORIZED, fetchGis, useGisLayers, type GisFeature, type GisLayerState } from './useGisLayers';
 
 type LayerId = 'district' | 'council' | 'signals' | 'flood-hotspots';
-interface LegendEntry { category: string | null; color: string | null; total: number }
+interface LegendEntry { category?: string | null; color?: string | null; total: number }
 
 const layers: { id: LayerId; label: string; color: string; description: string }[] = [
     { id: 'district', label: 'Sempadan Daerah Klang', color: '#3b82f6', description: 'Sempadan daerah rasmi GIS MBDK' },
@@ -21,11 +21,10 @@ const drawingOrder: LayerId[] = ['district', 'council', 'flood-hotspots', 'signa
 const mapLayers = drawingOrder.map((id) => layers.find((layer) => layer.id === id)!);
 const boundaryLayers: LayerId[] = ['district', 'council'];
 
-const tileLayers: { id: TileId; label: string; color: string }[] = [
-    { id: 'zoning', label: 'Zoning (RT MBDK 2035)', color: '#ffa17a' },
-    { id: 'lots', label: 'Lot JUPEM 2024', color: '#ff5500' },
-];
 const unknownZoningColor = '#aaaaaa';
+interface TileLayer { id: TileId; label: string; color: string; otherColor: string }
+const zoningLayer: TileLayer = { id: 'zoning', label: 'Zoning (RT MBDK 2035)', color: '#ffa17a', otherColor: unknownZoningColor };
+const lotLayer: TileLayer = { id: 'lots', label: 'Lot JUPEM 2024', color: '#ff5500', otherColor: '#ff5500' };
 
 const cctvColor = '#111827';
 const cctvPath = 'gis-features/cctv';
@@ -90,7 +89,7 @@ function parcelPopup({ zoning: zone, lots: lot }: Partial<Record<TileId, TileDet
             ['No. PA', lot.plan], ['UPI', lot.upi],
             ['Keluasan', typeof lot.area === 'number' ? `${number(lot.area)} ${lot.unit ? String(lot.unit) : '(unit tidak direkodkan)'}` : null],
             ['Rekod dikemas kini', lot.updated],
-        ]));
+        ], Object.keys(lot).length ? undefined : 'Butiran tidak direkodkan di sumber.'));
     }
     return popup;
 }
@@ -118,6 +117,77 @@ function Toggle({ label, color, mark, checked, onChange }: { label: string; colo
     </label>;
 }
 
+/** One prepared layer: its legend names the version of the tiles, and both are replaced together. */
+function useTileLayer(view: GisView | null, { id, otherColor }: TileLayer) {
+    const [visible, setVisible] = useState(false);
+    const [legend, setLegend] = useState<{ entries?: LegendEntry[]; version?: string; error?: string }>({});
+    const [attempt, setAttempt] = useState(0);
+    const [status, setStatus] = useState<TileStatus>();
+    const { entries, version, error } = legend;
+
+    useEffect(() => {
+        if (!visible) { return; }
+        const controller = new AbortController();
+        setLegend({});
+        fetchGis<LegendEntry>('gis-' + id, controller.signal).then(({ data, receivedAt: received }) => {
+            if (!controller.signal.aborted) { setLegend({ entries: data, version: received }); }
+        }).catch((cause: unknown) => {
+            if (!controller.signal.aborted) { setLegend({ error: cause instanceof Error ? cause.message : 'Sambungan GIS gagal.' }); }
+        });
+        return () => controller.abort();
+    }, [id, visible, attempt]);
+
+    useEffect(() => {
+        if (!view || !visible || !entries || !version) { return; }
+        view.setTiles(id, {
+            colors: entries.flatMap(({ category, color: fill }) => category && fill ? [{ category, color: fill }] : []),
+            otherColor, version, report: setStatus,
+        });
+        return () => {
+            view.setTiles(id, null);
+            setStatus(undefined);
+        };
+    }, [view, id, visible, entries, version, otherColor]);
+
+    const reload = () => setAttempt((value) => value + 1);
+    useAutomaticRetry({ failed: visible && Boolean(error) && error !== UNAUTHORIZED, loaded: Boolean(entries), retry: reload });
+    useAutomaticRetry({
+        failed: visible && Boolean(status?.failed) && !status?.loading && status?.error !== UNAUTHORIZED,
+        loaded: visible && Boolean(status) && !status?.failed && !status?.loading,
+        retry: () => { if (status?.error === OUTDATED) { reload(); } else { view?.retryTiles(id); } },
+    });
+
+    return { visible, setVisible, entries, version, error, status };
+}
+
+function TileLayerCard({ layer: { label, color }, state: { visible, setVisible, entries, version, error, status }, view, closeEnough }: { layer: TileLayer; state: ReturnType<typeof useTileLayer>; view: GisView | null; closeEnough: boolean }) {
+    function message() {
+        const problem = error ?? status?.error;
+        if (problem === UNAUTHORIZED) { return problem; }
+        if (error) { return `${error} ${retryNote}`; }
+        if (!status || status.loading || !version) { return 'Memuatkan kawasan peta…'; }
+        if (problem === OUTDATED) { return `${problem} ${retryNote}`; }
+        if (status.failed) { return `${status.failed} bahagian peta gagal dimuatkan. ${retryNote}`; }
+        return `Salinan data GIS diambil ${receivedAt(version)}${closeEnough ? '' : ' · zum masuk untuk pecahan setiap lot'}`;
+    }
+
+    const categories = entries?.filter(({ category }) => category !== undefined) ?? [];
+    return <div className={cardClass}>
+        <Toggle checked={visible} color={color} label={label} onChange={setVisible} />
+        {visible && <>
+            <p className="opacity-80" role="status">{message()}</p>
+            {!closeEnough && <button className="mt-2 min-h-11 rounded border border-current px-3 py-2 text-xs disabled:opacity-60" disabled={!view} onClick={() => view?.zoomToParcels()} type="button">Zum masuk</button>}
+            {categories.length > 0 && <ul aria-label="Petunjuk zoning" className="mt-2 grid gap-1">
+                {categories.map(({ category, color: fill, total }) => <li className="flex items-center gap-2" key={category ?? 'none'}>
+                    <span aria-hidden="true" className="inline-block size-3 shrink-0 border border-slate-700" style={{ backgroundColor: fill ?? unknownZoningColor }} />
+                    <span className="min-w-0 flex-1">{category ?? 'Kategori tidak direkodkan'}</span>
+                    <span className="tabular-nums opacity-80">{number(total)}</span>
+                </li>)}
+            </ul>}
+        </>}
+    </div>;
+}
+
 const cardClass = 'rounded-lg border border-slate-500/40 px-3 pb-2 text-xs';
 
 export function GisMap({ controlsInMap = false, fillHeight = false }: { controlsInMap?: boolean; fillHeight?: boolean }) {
@@ -128,11 +198,9 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
     const [cctvVisible, setCctvVisible] = useState(false);
     const [facilitiesVisible, setFacilitiesVisible] = useState(false);
     const [selected, setSelected] = useState(defaultFacilities);
-    const [tilesVisible, setTilesVisible] = useState<Record<TileId, boolean>>({ zoning: false, lots: false });
-    const [tileStatus, setTileStatus] = useState<Partial<Record<TileId, TileStatus>>>({});
-    const [legend, setLegend] = useState<{ entries?: LegendEntry[]; receivedAt?: string; error?: string }>({});
-    const [legendAttempt, setLegendAttempt] = useState(0);
     const [closeEnough, setCloseEnough] = useState(false);
+    const zoning = useTileLayer(view, zoningLayer);
+    const lots = useTileLayer(view, lotLayer);
 
     const showCctv = canViewCctv && cctvVisible;
     const paths = [
@@ -175,99 +243,14 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
     }, [states, visible, facilitiesVisible, selected, showCctv]);
     useEffect(() => { view?.setLayers(scene); }, [view, scene]);
 
-    const zoningVisible = tilesVisible.zoning;
-    useEffect(() => {
-        if (!zoningVisible) { return; }
-        const controller = new AbortController();
-        setLegend({});
-        fetchGis<LegendEntry>('gis-zoning', controller.signal).then(({ data, receivedAt }) => {
-            if (!controller.signal.aborted) { setLegend({ entries: data, receivedAt }); }
-        }).catch((cause: unknown) => {
-            if (!controller.signal.aborted) { setLegend({ error: cause instanceof Error ? cause.message : 'Sambungan GIS gagal.' }); }
-        });
-        return () => controller.abort();
-    }, [zoningVisible, legendAttempt]);
-
-    const { entries: legendEntries, receivedAt: zoningVersion } = legend;
-    useEffect(() => {
-        if (!view || !zoningVisible || !legendEntries || !zoningVersion) { return; }
-        view.setZoning({
-            colors: legendEntries.flatMap(({ category, color }) => category && color ? [{ category, color }] : []),
-            otherColor: unknownZoningColor,
-            version: zoningVersion,
-            report: (status) => setTileStatus((current) => ({ ...current, zoning: status })),
-        });
-        return () => {
-            view.setZoning(null);
-            setTileStatus((current) => ({ ...current, zoning: undefined }));
-        };
-    }, [view, zoningVisible, legendEntries, zoningVersion]);
-
-    const lotsVisible = tilesVisible.lots;
-    useEffect(() => {
-        if (!view || !lotsVisible) { return; }
-        view.setLots({
-            opacity: 1,
-            paint: () => ({ stroke: '#ff5500', width: 1 }),
-            report: (status) => setTileStatus((current) => ({ ...current, lots: status })),
-        });
-        return () => {
-            view.setLots(null);
-            setTileStatus((current) => ({ ...current, lots: undefined }));
-        };
-    }, [view, lotsVisible]);
-
-    useAutomaticRetry({
-        failed: zoningVisible && Boolean(legend.error) && legend.error !== UNAUTHORIZED,
-        loaded: Boolean(legendEntries),
-        retry: () => setLegendAttempt((value) => value + 1),
-    });
-    const shownTiles = tileLayers.flatMap(({ id }) => (tilesVisible[id] && tileStatus[id]) || []);
-    useAutomaticRetry({
-        failed: shownTiles.some(({ failed, loading, error }) => failed > 0 && !loading && error !== UNAUTHORIZED),
-        loaded: shownTiles.length > 0 && shownTiles.every(({ failed, loading }) => !failed && !loading),
-        retry: () => {
-            if (tileStatus.zoning?.error === OUTDATED) { setLegendAttempt((value) => value + 1); }
-            view?.retryTiles();
-        },
-    });
-
-    function tileMessage(id: TileId) {
-        const status = tileStatus[id];
-        if (id === 'zoning' && legend.error) { return legend.error === UNAUTHORIZED ? legend.error : `${legend.error} ${retryNote}`; }
-        if (id === 'lots' && !closeEnough) { return 'Zum masuk ke paras kejiranan untuk melihat lapisan ini.'; }
-        if (!status || status.loading) { return 'Memuatkan kawasan peta…'; }
-        if (status.error === UNAUTHORIZED) { return status.error; }
-        if (id === 'zoning') {
-            if (status.error === OUTDATED) { return `${status.error} ${retryNote}`; }
-            if (status.failed) { return `${status.failed} bahagian peta gagal dimuatkan. ${retryNote}`; }
-            return `Salinan data GIS diambil ${receivedAt(zoningVersion!)}${closeEnough ? '' : ' · zum masuk untuk pecahan setiap lot'}`;
-        }
-        if (status.failed) { return `${status.failed} bahagian peta gagal dimuatkan. ${number(status.shapes)} rekod lain dipaparkan. ${retryNote}`; }
-        if (!status.shapes) { return 'Tiada rekod di kawasan peta ini.'; }
-        return `${number(status.shapes)} rekod di kawasan ini${status.receivedAt ? ` · diterima ${receivedAt(status.receivedAt)}` : ''}`;
-    }
-
     const controls = <fieldset className={controlsInMap ? 'grid gap-2' : 'grid gap-2 sm:grid-cols-2'}>
         <legend className={controlsInMap ? 'mb-2 text-xs font-semibold' : 'sr-only'}>Lapisan GIS MBDK</legend>
         {layers.map(({ id, label, color }) => <div className={cardClass} key={id}>
             <Toggle checked={visible[id]} color={color} label={label} onChange={(checked) => setVisible((current) => ({ ...current, [id]: checked }))} />
             <LayerStatus shown={visible[id]} state={states['gis-features/' + id]} />
         </div>)}
-        {tileLayers.map(({ id, label, color }) => <div className={cardClass} key={id}>
-            <Toggle checked={tilesVisible[id]} color={color} label={label} onChange={(checked) => setTilesVisible((current) => ({ ...current, [id]: checked }))} />
-            {tilesVisible[id] && <>
-                <p className="opacity-80" role="status">{tileMessage(id)}</p>
-                {!closeEnough && <button className="mt-2 min-h-11 rounded border border-current px-3 py-2 text-xs disabled:opacity-60" disabled={!view} onClick={() => view?.zoomToParcels()} type="button">Zum masuk</button>}
-                {id === 'zoning' && legendEntries && <ul aria-label="Petunjuk zoning" className="mt-2 grid gap-1">
-                    {legendEntries.map(({ category, color: fill, total }) => <li className="flex items-center gap-2" key={category ?? 'none'}>
-                        <span aria-hidden="true" className="inline-block size-3 shrink-0 border border-slate-700" style={{ backgroundColor: fill ?? unknownZoningColor }} />
-                        <span className="min-w-0 flex-1">{category ?? 'Kategori tidak direkodkan'}</span>
-                        <span className="tabular-nums opacity-80">{number(total)}</span>
-                    </li>)}
-                </ul>}
-            </>}
-        </div>)}
+        <TileLayerCard closeEnough={closeEnough} layer={zoningLayer} state={zoning} view={view} />
+        <TileLayerCard closeEnough={closeEnough} layer={lotLayer} state={lots} view={view} />
         <div className={cardClass}>
             <Toggle checked={facilitiesVisible} color="#475569" label="Kemudahan awam" onChange={setFacilitiesVisible} />
             {facilitiesVisible && <>

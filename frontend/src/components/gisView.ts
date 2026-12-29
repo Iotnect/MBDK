@@ -1,5 +1,5 @@
 import type { Position } from 'geojson';
-import type { TileDetails, TileId, TileShape, TileStatus, TileStyle } from './gisTiles';
+import type { TileDetails, TileId, TileStatus } from './gisTiles';
 import type { GisFeature } from './useGisLayers';
 
 export interface GisSceneLayer {
@@ -18,16 +18,10 @@ export interface GisSceneLayer {
     popup: (feature: GisFeature) => HTMLElement;
 }
 
-export interface GisTileOptions {
-    opacity: number;
-    paint: (shape: TileShape) => TileStyle;
-    report: (status: TileStatus) => void;
-}
-
-export interface ZoningOptions {
+export interface TileOptions {
     colors: { category: string; color: string }[];
     otherColor: string;
-    /** Changes with every new zoning file. */
+    /** Changes with every new file. */
     version: string;
     report: (status: TileStatus) => void;
 }
@@ -36,11 +30,10 @@ export interface ZoningOptions {
 export interface GisView {
     /** Draws the layers in order. A layer is redrawn only when its records change. */
     setLayers: (layers: GisSceneLayer[]) => void;
-    /** Whole zones from afar, single parcels up close. */
-    setZoning: (options: ZoningOptions | null) => void;
-    setLots: (options: GisTileOptions | null) => void;
+    /** Merged shapes from afar, single parcels up close. */
+    setTiles: (id: TileId, options: TileOptions | null) => void;
     /** Asks again for the tiles that failed. */
-    retryTiles: () => void;
+    retryTiles: (id: TileId) => void;
     zoomToParcels: () => void;
 }
 

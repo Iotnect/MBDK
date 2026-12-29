@@ -19,12 +19,6 @@ class GisLayerTest extends TestCase
 
     private const FACILITIES = self::SERVER.'Jabatan_Perancang_Bandar/JPB_DATA_KEMUDAHAN_AWAM/MapServer/';
 
-    private const LOTS = self::SERVER.'Jabatan_Perancang_Bandar/JPB_LOT_JUPEM_2024/MapServer/0';
-
-    private const TILE_METRES = 611.4962262814;
-
-    private const WORLD = 20037508.342789244;
-
     private function signIn(string $role = 'it'): void
     {
         $user = User::factory()->create(['role' => $role]);
@@ -40,22 +34,6 @@ class GisLayerTest extends TestCase
     private function feature(array $properties, ?array $geometry): array
     {
         return ['type' => 'Feature', 'properties' => $properties, 'geometry' => $geometry];
-    }
-
-    /**
-     * A square inside tile 51233/32214, given in fractions of the tile.
-     *
-     * @return list<array{float, float}>
-     */
-    private function square(float $from, float $to): array
-    {
-        $left = 51233 * self::TILE_METRES - self::WORLD;
-        $top = self::WORLD - 32214 * self::TILE_METRES;
-
-        return array_map(
-            fn (array $corner): array => [$left + $corner[0] * self::TILE_METRES, $top - $corner[1] * self::TILE_METRES],
-            [[$from, $from], [$to, $from], [$to, $to], [$from, $to], [$from, $from]],
-        );
     }
 
     public function test_cctv_locations_leave_out_contract_details_and_unusable_positions(): void
@@ -157,70 +135,52 @@ class GisLayerTest extends TestCase
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
 
-    public function test_lot_tiles_clip_wide_parcels_and_read_every_page(): void
+    public function test_lots_are_served_from_the_prepared_file_without_their_owners(): void
     {
         $this->signIn();
-        Http::fake([self::LOTS.'/query*' => Http::sequence()
-            ->push(['exceededTransferLimit' => true, 'features' => [[
-                'attributes' => ['OBJECTID' => 1, 'LOT' => '12', 'PA' => ' ', 'KELUASAN' => 1.5],
-                'geometry' => ['rings' => [$this->square(-20, 20), $this->square(0.25, 0.75)]],
-            ]]])
-            ->push(['features' => [
-                ['attributes' => ['OBJECTID' => 2], 'geometry' => ['rings' => [$this->square(0.5, 0.75)]]],
-                ['attributes' => ['OBJECTID' => 3], 'geometry' => ['rings' => [$this->square(3, 4)]]],
-            ]])]);
+        Http::fake();
 
-        $response = $this->getJson('/api/v1/dashboard/gis-tiles/lots/51233/32214')->assertOk()
-            ->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.0.lot', '12')
-            ->assertJsonPath('data.0.plan', null)
-            ->assertJsonPath('data.0.area', 1.5)
-            ->assertJsonPath('data.1.id', 2);
-        $this->assertEqualsCanonicalizing([[-64, -64], [4160, -64], [4160, 4160], [-64, 4160]], array_values(array_unique($response->json('data.0.rings.0'), SORT_REGULAR)));
-        $this->assertEqualsCanonicalizing([[1024, 1024], [3072, 1024], [3072, 3072], [1024, 3072]], array_values(array_unique($response->json('data.0.rings.1'), SORT_REGULAR)));
-        Http::assertSent(fn (Request $request): bool => (int) $request['resultOffset'] === 1000);
+        $legend = $this->getJson('/api/v1/dashboard/gis-lots')->assertOk()->assertExactJsonStructure(['data' => [['total']], 'meta' => ['source', 'receivedAt']]);
+        $this->assertSame(246971, $legend->json('data.0.total'));
 
-        $this->getJson('/api/v1/dashboard/gis-tiles/lots/51233/32214')->assertOk();
-        Http::assertSentCount(2);
-    }
-
-    public function test_lot_tiles_never_request_or_return_owner_details(): void
-    {
-        $this->signIn();
-        Http::fake([self::LOTS.'/query*' => Http::response(['features' => [
-            ['attributes' => ['OBJECTID' => 1, 'LOT' => '28681', 'PA' => 'PA73062', 'UPI' => '10017100428681', 'KELUASAN' => 148.621, 'KOD_UNITLU' => 'M', 'TARIKH_KEM' => 1528761600000, 'NAMAPEMILI' => 'PEMILIK RAHSIA'], 'geometry' => ['rings' => [$this->square(0, 0.5)]]],
-            ['attributes' => ['OBJECTID' => 2, 'LOT' => '7', 'KELUASAN' => 5, 'KOD_UNITLU' => ' '], 'geometry' => ['rings' => [$this->square(0.5, 1)]]],
-        ]])]);
-
-        $this->getJson('/api/v1/dashboard/gis-tiles/lots/51233/32214')->assertOk()
-            ->assertJsonPath('data.0.lot', '28681')
-            ->assertJsonPath('data.0.area', 148.621)
-            ->assertJsonPath('data.0.unit', 'm²')
-            ->assertJsonPath('data.0.updated', '2018-06-12')
-            ->assertJsonPath('data.1.unit', null)
-            ->assertDontSee('PEMILIK RAHSIA');
-        Http::assertSent(fn (Request $request): bool => $request['outFields'] === 'OBJECTID,LOT,PA,UPI,KELUASAN,KOD_UNITLU,TARIKH_KEM');
-    }
-
-    #[TestWith(['51100/32214'])]
-    #[TestWith(['51233/40000'])]
-    public function test_lot_tiles_outside_klang_are_not_requested(string $tile): void
-    {
-        $this->signIn();
-        Http::fake([self::LOTS.'/query*' => Http::response([])]);
-
-        $this->getJson('/api/v1/dashboard/gis-tiles/lots/'.$tile)->assertNotFound();
+        $tile = $this->get('/api/v1/dashboard/gis-lots/14/12808/8053?v='.urlencode($legend->json('meta.receivedAt')))->assertOk();
+        $this->assertSame('max-age=604800, private', $tile->headers->get('Cache-Control'));
+        $this->assertEqualsCanonicalizing(['lot', 'plan', 'upi', 'area', 'unit', 'updated'], $this->detailNames(gzdecode($tile->getContent())));
+        $this->get('/api/v1/dashboard/gis-lots/14/12808/8053')->assertConflict();
         Http::assertNothingSent();
     }
 
-    public function test_failed_lot_tiles_are_reported_and_not_cached(): void
+    /**
+     * The names of all details in a vector tile with one layer.
+     *
+     * @return list<string>
+     */
+    private function detailNames(string $tile): array
     {
-        $this->signIn();
-        Http::fake([self::LOTS.'/query*' => Http::sequence()
-            ->push(['error' => ['code' => 500]])
-            ->push(['features' => []])]);
+        $position = 0;
+        $number = function () use ($tile, &$position): int {
+            for ($value = 0, $shift = 0; ; $shift += 7) {
+                $byte = ord($tile[$position++]);
+                $value |= ($byte & 127) << $shift;
+                if ($byte < 128) {
+                    return $value;
+                }
+            }
+        };
+        $names = [];
+        $number();
+        $number();
+        while ($position < strlen($tile)) {
+            $field = $number();
+            $value = $number();
+            if (($field & 7) === 2) {
+                if ($field >> 3 === 3) {
+                    $names[] = substr($tile, $position, $value);
+                }
+                $position += $value;
+            }
+        }
 
-        $this->getJson('/api/v1/dashboard/gis-tiles/lots/51233/32214')->assertStatus(502);
-        $this->getJson('/api/v1/dashboard/gis-tiles/lots/51233/32214')->assertOk()->assertJsonPath('data', []);
+        return $names;
     }
 }

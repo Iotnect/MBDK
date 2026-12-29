@@ -19,9 +19,6 @@ class GisLayerController extends Controller
 
     private const FACILITIES = self::SERVER.'Jabatan_Perancang_Bandar/JPB_DATA_KEMUDAHAN_AWAM/MapServer/';
 
-    /** Owner names and addresses in this layer must never be requested. */
-    private const LOTS = self::SERVER.'Jabatan_Perancang_Bandar/JPB_LOT_JUPEM_2024/MapServer/0';
-
     /** The council's sublayers come from two templates, which name the same details differently. */
     private const FACILITY_FIELDS = [
         'name' => 'NAMA', 'type' => 'KEMUDAHAN', 'status' => 'TAPAK', 'location' => 'LOKASI',
@@ -88,19 +85,6 @@ class GisLayerController extends Controller
         'district' => 'SEMPADAN_IPD', 'purpose' => 'TUJUAN_PEMANTAUAN', 'type' => 'JENIS_CCTV',
     ];
 
-    /** Half the width of the Web Mercator world, in metres. */
-    private const WORLD = 20037508.342789244;
-
-    private const TILE_ZOOM = 16;
-
-    /** Tiles are drawn on a 4096-unit grid, with a margin so clipped edges fall outside the picture. */
-    private const TILE_UNITS = 4096;
-
-    private const TILE_MARGIN = 64;
-
-    /** Level 16 tiles covering Klang district. Nothing outside is requested from the source. */
-    private const TILE_RANGE = ['x' => [51190, 51275], 'y' => [32174, 32260]];
-
     public function features(string $layer): JsonResponse
     {
         if ($layer === 'cctv') {
@@ -141,9 +125,9 @@ class GisLayerController extends Controller
         return $this->sourceResponse('gis-facilities-v1-'.$category, 'GIS MBDK', fn (): array => $this->namedFeatures(self::FACILITIES.$sublayer, $name, $fields));
     }
 
-    public function zoningLegend(): JsonResponse
+    public function mapLegend(string $layer): JsonResponse
     {
-        $metadata = $this->zoningFile()->query('SELECT name, value FROM metadata')->fetchAll(PDO::FETCH_KEY_PAIR);
+        $metadata = $this->mapFile($layer)->query('SELECT name, value FROM metadata')->fetchAll(PDO::FETCH_KEY_PAIR);
 
         return response()->json([
             'data' => json_decode($metadata['legend'], true, flags: JSON_THROW_ON_ERROR),
@@ -152,9 +136,9 @@ class GisLayerController extends Controller
     }
 
     /** A pre-drawn vector tile, so nobody waits for the council's server to send thousands of parcels. */
-    public function zoningTile(Request $request, string $zoom, string $x, string $y): Response
+    public function mapTile(Request $request, string $layer, string $zoom, string $x, string $y): Response
     {
-        $file = $this->zoningFile();
+        $file = $this->mapFile($layer);
         // A map opened before the file was replaced must fetch the new version first, or it would mix both.
         $version = $file->query("SELECT value FROM metadata WHERE name = 'receivedAt'")->fetchColumn();
         abort_unless($request->query('v') === $version, 409, 'Data GIS telah dikemas kini.');
@@ -169,148 +153,10 @@ class GisLayerController extends Controller
             : response($tile, headers: [...$headers, 'Content-Type' => 'application/x-protobuf', 'Content-Encoding' => 'gzip']);
     }
 
-    /** Built by resources/gis/build_zoning_tiles.py. */
-    private function zoningFile(): Sqlite
+    /** Built by resources/gis/build_gis_tiles.py, which never requests the owners of a lot. */
+    private function mapFile(string $layer): Sqlite
     {
-        return new Sqlite('sqlite:'.resource_path('gis/zoning.sqlite'), options: [Sqlite::ATTR_OPEN_FLAGS => Sqlite::OPEN_READONLY]);
-    }
-
-    public function tile(string $layer, string $x, string $y): JsonResponse
-    {
-        [$column, $row] = [(int) $x, (int) $y];
-        abort_unless($column >= self::TILE_RANGE['x'][0] && $column <= self::TILE_RANGE['x'][1]
-            && $row >= self::TILE_RANGE['y'][0] && $row <= self::TILE_RANGE['y'][1], 404);
-
-        return $this->sourceResponse("gis-tile-v1-$layer-$column-$row", 'GIS MBDK', fn (): array => match ($layer) {
-            'lots' => $this->tileShapes(self::LOTS, 'OBJECTID', 'LOT,PA,UPI,KELUASAN,KOD_UNITLU,TARIKH_KEM', 1000, $column, $row, $this->lotDetails(...)),
-            default => abort(404),
-        }, 3600);
-    }
-
-    /**
-     * @param  callable(array<string, mixed>): array<string, mixed>  $describe
-     * @return list<array<string, mixed>>
-     */
-    private function tileShapes(string $url, string $idField, string $fields, int $pageSize, int $column, int $row, callable $describe): array
-    {
-        $size = 2 * self::WORLD / 2 ** self::TILE_ZOOM;
-        $left = $column * $size - self::WORLD;
-        $top = self::WORLD - $row * $size;
-        $shapes = [];
-        for ($page = 0; $page < 8; $page++) {
-            $data = $this->fetch($url.'/query', [
-                'where' => '1=1',
-                'geometry' => implode(',', [$left, $top - $size, $left + $size, $top]),
-                'geometryType' => 'esriGeometryEnvelope',
-                'inSR' => 3857,
-                'outSR' => 3857,
-                'spatialRel' => 'esriSpatialRelIntersects',
-                'outFields' => $idField.','.$fields,
-                'orderByFields' => $idField,
-                'maxAllowableOffset' => 0.6,
-                'geometryPrecision' => 1,
-                'resultOffset' => $page * $pageSize,
-                'resultRecordCount' => $pageSize,
-                'f' => 'json',
-            ]);
-            abort_unless(is_array($data['features'] ?? null), 502, 'Data GIS tidak tersedia.');
-            foreach ($data['features'] as $feature) {
-                $attributes = $feature['attributes'] ?? null;
-                abort_unless(is_array($attributes) && is_int($attributes[$idField] ?? null), 502, 'Data GIS tidak sah.');
-                $rings = $this->tileRings($feature['geometry']['rings'] ?? [], $left, $top, $size);
-                if ($rings !== []) {
-                    $shapes[] = ['id' => $attributes[$idField], ...$describe($attributes), 'rings' => $rings];
-                }
-            }
-            if (empty($data['exceededTransferLimit'])) {
-                return $shapes;
-            }
-        }
-        abort(502, 'Data GIS tidak lengkap.');
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     * @return array<string, mixed>
-     */
-    private function lotDetails(array $attributes): array
-    {
-        $area = $attributes['KELUASAN'] ?? null;
-
-        return [
-            'lot' => $this->text($attributes['LOT'] ?? null),
-            'plan' => $this->text($attributes['PA'] ?? null),
-            'upi' => $this->text($attributes['UPI'] ?? null),
-            'area' => is_numeric($area) && $area > 0 ? (float) $area : null,
-            'unit' => match ($this->text($attributes['KOD_UNITLU'] ?? null)) {
-                'M' => 'm²',
-                'H' => 'hektar',
-                default => null,
-            },
-            'updated' => $this->date($attributes['TARIKH_KEM'] ?? null),
-        ];
-    }
-
-    /**
-     * @param  array<array-key, mixed>  $source
-     * @return list<list<array{int, int}>>
-     */
-    private function tileRings(array $source, float $left, float $top, float $size): array
-    {
-        $rings = [];
-        foreach ($source as $ring) {
-            $points = [];
-            foreach ($ring as [$east, $north]) {
-                $points[] = [($east - $left) / $size * self::TILE_UNITS, ($top - $north) / $size * self::TILE_UNITS];
-            }
-            $clipped = $this->clipRing($points);
-            if (count($clipped) >= 3) {
-                $rings[] = $clipped;
-            }
-        }
-
-        return $rings;
-    }
-
-    /**
-     * Cuts a ring to the tile, because single road reserves span the whole district.
-     *
-     * @param  list<array{float, float}>  $points
-     * @return list<array{int, int}>
-     */
-    private function clipRing(array $points): array
-    {
-        $low = -self::TILE_MARGIN;
-        $high = self::TILE_UNITS + self::TILE_MARGIN;
-        foreach ([[0, $low, 1], [0, $high, -1], [1, $low, 1], [1, $high, -1]] as [$axis, $limit, $side]) {
-            $kept = [];
-            $previous = end($points);
-            foreach ($points as $point) {
-                $inside = ($point[$axis] - $limit) * $side >= 0;
-                if ($inside !== (($previous[$axis] - $limit) * $side >= 0)) {
-                    $share = ($limit - $previous[$axis]) / ($point[$axis] - $previous[$axis]);
-                    $kept[] = [$previous[0] + $share * ($point[0] - $previous[0]), $previous[1] + $share * ($point[1] - $previous[1])];
-                }
-                if ($inside) {
-                    $kept[] = $point;
-                }
-                $previous = $point;
-            }
-            if ($kept === []) {
-                return [];
-            }
-            $points = $kept;
-        }
-
-        $rounded = [];
-        foreach ($points as [$x, $y]) {
-            $point = [(int) round($x), (int) round($y)];
-            if ($point !== end($rounded)) {
-                $rounded[] = $point;
-            }
-        }
-
-        return $rounded;
+        return new Sqlite('sqlite:'.resource_path("gis/$layer.sqlite"), options: [Sqlite::ATTR_OPEN_FLAGS => Sqlite::OPEN_READONLY]);
     }
 
     /**

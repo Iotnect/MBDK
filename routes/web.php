@@ -87,11 +87,11 @@ Route::prefix('api/v1/dashboard')->name('dashboard.')
     ->group(function (): void {
         Route::get('/gis-facilities/{category}', [GisLayerController::class, 'facilities'])
             ->where('category', '[a-z0-9-]+')->name('gis-facilities');
-        Route::get('/gis-zoning', [GisLayerController::class, 'zoningLegend'])->name('gis-zoning.legend');
-        Route::get('/gis-zoning/{zoom}/{x}/{y}', [GisLayerController::class, 'zoningTile'])
-            ->where(['zoom' => '[0-9]{1,2}', 'x' => '[0-9]{1,5}', 'y' => '[0-9]{1,5}'])->name('gis-zoning.tile');
-        Route::get('/gis-tiles/{layer}/{x}/{y}', [GisLayerController::class, 'tile'])
-            ->whereIn('layer', ['lots'])->where(['x' => '[0-9]{1,5}', 'y' => '[0-9]{1,5}'])->name('gis-tiles');
+        Route::get('/gis-{layer}', [GisLayerController::class, 'mapLegend'])
+            ->whereIn('layer', ['zoning', 'lots'])->name('gis-map.legend');
+        Route::get('/gis-{layer}/{zoom}/{x}/{y}', [GisLayerController::class, 'mapTile'])
+            ->whereIn('layer', ['zoning', 'lots'])
+            ->where(['zoom' => '[0-9]{1,2}', 'x' => '[0-9]{1,5}', 'y' => '[0-9]{1,5}'])->name('gis-map.tile');
     });
 
 Route::get('api/v1/finance/entries', [FinancialEntryController::class, 'index'])

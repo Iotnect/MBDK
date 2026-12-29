@@ -7,8 +7,6 @@ import { facilityGroups } from '../src/data/gisFacilities';
 const meta = { receivedAt: '2026-12-14T03:00:00Z' };
 /** Where the map looks when it shows the whole district. */
 const centre: [number, number] = [101.39455, 3.0384];
-const zoningFile = fileURLToPath(new URL('../../resources/gis/zoning.sqlite', import.meta.url));
-const wholeTile = [[0, 0], [4096, 0], [4096, 4096], [0, 4096]];
 const point = (properties: Record<string, string>) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates: centre } });
 
 test.skip(process.env.E2E_SESSION_MODE !== 'true', 'Requires staff session mode.');
@@ -115,10 +113,12 @@ test('facility types share their group colour but have their own shape in the le
     }
 });
 
-/** The prepared zoning tile for a request such as gis-zoning/14/12808/8053. */
-function zoningTile(path: string): { tile: Buffer } | { status: number } {
-    const database = new DatabaseSync(zoningFile, { readOnly: true });
-    const row = database.prepare('SELECT data FROM tiles WHERE z = ? AND x = ? AND y = ?').get(...path.split('/').slice(1).map(Number));
+/** The prepared tile for a request such as gis-zoning/14/12808/8053. */
+function preparedTile(path: string): { tile: Buffer } | { status: number } {
+    const [layer, ...place] = path.split('/');
+    const file = fileURLToPath(new URL(`../../resources/${layer.replace('-', '/')}.sqlite`, import.meta.url));
+    const database = new DatabaseSync(file, { readOnly: true });
+    const row = database.prepare('SELECT data FROM tiles WHERE z = ? AND x = ? AND y = ?').get(...place.map(Number));
     database.close();
     return row ? { tile: gunzipSync(row.data as Uint8Array) } : { status: 204 };
 }
@@ -128,7 +128,7 @@ test('zoning shows whole zones from afar and single parcels up close', async ({ 
     let tilesAvailable = false;
     const { requested, controls, menu, popup, openCentre } = await openGisMap(page, 'it', (path) => {
         if (path === 'gis-zoning') { return legendAvailable ? { data: [{ category: 'Perumahan', color: '#ffa17a', total: 157207 }, { category: 'Pembangunan Bercampur', color: null, total: 5 }] } : { status: 502 }; }
-        if (path.startsWith('gis-zoning/')) { return tilesAvailable ? zoningTile(path) : { status: 502 }; }
+        if (path.startsWith('gis-zoning/')) { return tilesAvailable ? preparedTile(path) : { status: 502 }; }
         return undefined;
     });
     const tiles = () => requested.filter((path) => path.startsWith('gis-zoning/')).map((path) => Number(path.split('/')[1]));
@@ -153,7 +153,7 @@ test('zoning shows whole zones from afar and single parcels up close', async ({ 
     await menu.click();
     await controls.getByRole('button', { name: 'Zum masuk' }).click();
     await expect(controls.getByText(/^Salinan data GIS diambil [^·]*$/)).toBeVisible();
-    expect(Math.max(...tiles())).toBe(14);
+    await expect.poll(() => Math.max(...tiles())).toBe(14);
     await openCentre('Tahun data');
     await expect(popup).toContainText('Zoning Rancangan Tempatan MBDK 2035');
     await menu.click();
@@ -168,7 +168,7 @@ test('an open map moves to the new zoning file as a whole', async ({ page }) => 
         if (path === 'gis-zoning') { return { data: [{ category: 'Perumahan', color: '#ffa17a', total: 157207 }], receivedAt: current }; }
         if (!path.startsWith('gis-zoning/')) { return undefined; }
         served.push(version);
-        return version === current ? zoningTile(path) : { status: 409 };
+        return version === current ? preparedTile(path) : { status: 409 };
     });
     await controls.getByRole('checkbox', { name: 'Zoning (RT MBDK 2035)' }).check();
     await expect(controls.getByText(/^Salinan data GIS diambil 14\/12\/2026/)).toBeVisible();
@@ -177,43 +177,49 @@ test('an open map moves to the new zoning file as a whole', async ({ page }) => 
     await controls.getByRole('button', { name: 'Zum masuk' }).click();
     await expect(controls.getByText(/^Salinan data GIS yang baharu tersedia/)).toBeVisible();
     served.length = 0;
-    await page.clock.fastForward(12_000);
-    await expect(controls.getByText(/^Salinan data GIS diambil 20\/12\/2026/)).toBeVisible();
+    // The wait starts over while other tiles still arrive.
+    await expect(async () => {
+        await page.clock.fastForward(12_000);
+        await expect(controls.getByText(/^Salinan data GIS diambil 20\/12\/2026/)).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
     expect(served).toContain(current);
     expect(served.at(-1)).toBe(current);
 });
 
-test('lots load only for a close view and describe the chosen lot', async ({ page }) => {
-    const { requested, controls, menu, popup, openCentre } = await openGisMap(page, 'it', (path) => path.startsWith('gis-tiles/lots/')
-        ? { data: [{ id: 2, lot: '28681', plan: 'PA73062', upi: null, area: 148.621, unit: 'm²', updated: null, rings: [wholeTile] }] }
-        : undefined);
+test('lots show from afar and describe the chosen lot up close', async ({ page }) => {
+    const { requested, controls, menu, popup, openCentre } = await openGisMap(page, 'it', (path) => {
+        if (path === 'gis-lots') { return { data: [{ total: 246971 }] }; }
+        return path.startsWith('gis-lots/') ? preparedTile(path) : undefined;
+    });
+    const levels = () => requested.filter((path) => path.startsWith('gis-lots/')).map((path) => Number(path.split('/')[1]));
     const lots = controls.getByRole('checkbox', { name: 'Lot JUPEM 2024' });
     await lots.check();
-    await expect(controls.getByText(/Zum masuk ke paras kejiranan/)).toBeVisible();
-    expect(requested.some((path) => path.startsWith('gis-tiles/'))).toBe(false);
+    await expect(controls.getByText(/^Salinan data GIS diambil .* zum masuk untuk pecahan setiap lot/)).toBeVisible();
+    expect(levels().length).toBeGreaterThan(0);
+    expect(Math.max(...levels())).toBeLessThan(12);
 
     await controls.getByRole('button', { name: 'Zum masuk' }).click();
-    await expect(controls.getByText(/^1 rekod di kawasan ini/)).toBeVisible();
-    await openCentre('Lot 28681');
-    await expect(popup).toContainText('m²');
+    await expect(controls.getByText(/^Salinan data GIS diambil [^·]*$/)).toBeVisible();
+    await expect.poll(() => Math.max(...levels())).toBe(14);
+    await openCentre('Keluasan');
+    await expect(popup).toContainText('Lot JUPEM 2024');
     await menu.click();
     await lots.uncheck();
     await expect(popup).toHaveCount(0);
-    await expect(controls.getByText(/rekod di kawasan ini/)).toHaveCount(0);
 });
 
 test('only the map tiles that failed are asked for again', async ({ page }) => {
     let broken: string | null = null;
     let repaired = false;
     const { requested, controls } = await openGisMap(page, 'it', (path) => {
-        if (!path.startsWith('gis-tiles/lots/')) { return undefined; }
+        if (path === 'gis-lots') { return { data: [{ total: 246971 }] }; }
+        if (!path.startsWith('gis-lots/')) { return undefined; }
         broken ??= path;
-        return path === broken && !repaired ? { status: 502 } : { data: [{ id: 2, lot: '28681', rings: [wholeTile] }] };
+        return path === broken && !repaired ? { status: 502 } : preparedTile(path);
     });
     await controls.getByRole('checkbox', { name: 'Lot JUPEM 2024' }).check();
-    await controls.getByRole('button', { name: 'Zum masuk' }).click();
     await expect(controls.getByText(/^1 bahagian peta gagal dimuatkan.*Mencuba semula secara automatik/)).toBeVisible();
-    const tiles = () => requested.filter((path) => path.startsWith('gis-tiles/'));
+    const tiles = () => requested.filter((path) => path.startsWith('gis-lots/'));
     const before = tiles().length;
     expect(before).toBeGreaterThan(1);
 
@@ -223,7 +229,7 @@ test('only the map tiles that failed are asked for again', async ({ page }) => {
     await expect(controls.getByText(/^1 bahagian peta gagal dimuatkan/)).toBeVisible();
     repaired = true;
     await page.clock.fastForward(23_000);
-    await expect(controls.getByText(/^1 rekod di kawasan ini/)).toBeVisible();
+    await expect(controls.getByText(/^Salinan data GIS diambil/)).toBeVisible();
     expect(tiles().slice(before)).toEqual([broken, broken]);
 });
 
