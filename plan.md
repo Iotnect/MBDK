@@ -234,7 +234,7 @@ Build:
 - anomaly alert for yellow-box blockage or unusual stopped flow;
 - service/disconnected and future-controller states.
 
-Future sources: public cameras, Waze traffic, Smart Traffic Light, Smart Street Light, gazetted-road data, and later physical signal-controller integration.
+Future sources: public cameras, TomTom Traffic, Smart Traffic Light, Smart Street Light, gazetted-road data, and later physical signal-controller integration.
 
 ### 7.7 Disaster management - URS pp. 52-54, Figure 20
 
@@ -278,7 +278,7 @@ Future sources: parking sensors/video analytics, ANPR engine, vehicle cross-chec
 Build three focused screens:
 
 1. Users/RBAC - totals, searchable user table, add/edit/deactivate dialogs, role and granular permission assignment, status, department, last login.
-2. System health - integration cards for DSS Pro, SUK CCTV, Flight Hub, GES/iMAPS, eKompaun, SKB, central identity, Waze, WhatsApp, Telegram, email, SMS, and main MBDK dashboard; latency, uptime, last check, failure state, server CPU/RAM/storage, and backup/restore status.
+2. System health - integration cards for DSS Pro, SUK CCTV, Flight Hub, GES/iMAPS, eKompaun, SKB, central identity, TomTom Traffic, WhatsApp, Telegram, email, SMS, and main MBDK dashboard; latency, uptime, last check, failure state, server CPU/RAM/storage, and backup/restore status.
 3. Audit log - immutable-looking append-only table, filters, original/new value detail, actor, source, IP/device, timestamp, result, correlation ID, and mock export.
 
 Configuration screens show masked credentials only. Secret values must never be stored in frontend fixtures or returned to clients in production.
@@ -617,7 +617,7 @@ flowchart TD
     X2[Flight Hub] --> RT
     X3[GES / iMAPS] --> API
     X4[eKompaun and SKB] --> Q
-    X5[Waze, smart signals and street lights] --> RT
+    X5[TomTom Traffic, smart signals and street lights] --> RT
     X6[IoT, MET, JAS and JPS] --> RT
     X7[Central staff directory] --> I
     AL --> X8[WhatsApp, Telegram, SMS and email]
