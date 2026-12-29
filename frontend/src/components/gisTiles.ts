@@ -1,4 +1,4 @@
-import { UNAUTHORIZED, fetchGis, requestGis } from './useGisLayers';
+import { OUTDATED, UNAUTHORIZED, fetchGis, requestGis } from './useGisLayers';
 
 export type TileId = 'zoning' | 'lots';
 export type TileDetails = Record<string, unknown>;
@@ -77,7 +77,7 @@ export function summarizeTiles(tiles: LoadedTile[], errors: string[], loading: b
     return {
         loading,
         failed: errors.length,
-        error: errors.includes(UNAUTHORIZED) ? UNAUTHORIZED : errors[0],
+        error: [UNAUTHORIZED, OUTDATED].find((message) => errors.includes(message)) ?? errors[0],
         shapes: new Set(tiles.flatMap(({ shapes }) => shapes.map(({ id }) => id))).size,
         receivedAt: tiles.map(({ receivedAt }) => receivedAt).sort()[0],
     };

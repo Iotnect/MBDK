@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ReadsDashboardSources;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
@@ -151,12 +152,16 @@ class GisLayerController extends Controller
     }
 
     /** A pre-drawn vector tile, so nobody waits for the council's server to send thousands of parcels. */
-    public function zoningTile(string $zoom, string $x, string $y): Response
+    public function zoningTile(Request $request, string $zoom, string $x, string $y): Response
     {
-        $statement = $this->zoningFile()->prepare('SELECT data FROM tiles WHERE z = ? AND x = ? AND y = ?');
+        $file = $this->zoningFile();
+        // A map opened before the file was replaced must fetch the new version first, or it would mix both.
+        $version = $file->query("SELECT value FROM metadata WHERE name = 'receivedAt'")->fetchColumn();
+        abort_unless($request->query('v') === $version, 409, 'Data GIS telah dikemas kini.');
+        $statement = $file->prepare('SELECT data FROM tiles WHERE z = ? AND x = ? AND y = ?');
         $statement->execute([(int) $zoom, (int) $x, (int) $y]);
         $tile = $statement->fetchColumn();
-        // The address changes with every new file, so browsers can keep what they have.
+        // The address names the version, so browsers can keep what they have.
         $headers = ['Cache-Control' => 'private, max-age=604800'];
 
         return $tile === false

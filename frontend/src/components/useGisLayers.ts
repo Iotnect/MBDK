@@ -7,9 +7,11 @@ export type GisFeature = Feature<Geometry | null, Record<string, string | null>>
 export interface GisLayerState { data?: { features: GisFeature[]; receivedAt: string }; error?: string; loading?: boolean }
 
 export const UNAUTHORIZED = 'Sesi atau akses tidak sah.';
+export const OUTDATED = 'Salinan data GIS yang baharu tersedia.';
 
 export async function requestGis(path: string, options: RequestInit): Promise<Response> {
     const response = await fetch('/api/v1/dashboard/' + path, options);
+    if (response.status === 409) { throw new Error(OUTDATED); }
     if (!response.ok) { throw new Error(response.status === 401 || response.status === 403 ? UNAUTHORIZED : 'Lapisan GIS tidak dapat dimuatkan.'); }
     return response;
 }

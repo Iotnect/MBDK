@@ -23,17 +23,18 @@ test.beforeEach(async ({ page }) => {
     await page.clock.install();
 });
 
-async function openGisMap(page: Page, role: string, respond: (path: string) => { status?: number; data?: unknown[]; tile?: Buffer } | undefined) {
+async function openGisMap(page: Page, role: string, respond: (path: string, version: string | null) => { status?: number; data?: unknown[]; tile?: Buffer; receivedAt?: string } | undefined) {
     const requested: string[] = [];
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { data: {
         authorized: true, csrfToken: 'test-token', user: { id: 1, name: 'Pegawai Ujian', email: 'staff@example.test', role }, permissions: [],
     } } }));
     await page.route('**/api/v1/dashboard/**', (route) => {
-        const path = new URL(route.request().url()).pathname.replace('/api/v1/dashboard/', '');
+        const { pathname, searchParams } = new URL(route.request().url());
+        const path = pathname.replace('/api/v1/dashboard/', '');
         requested.push(path);
-        const { status = 200, data = [], tile } = respond(path) ?? {};
+        const { status = 200, data = [], tile, receivedAt = meta.receivedAt } = respond(path, searchParams.get('v')) ?? {};
         if (tile) { return route.fulfill({ body: tile, contentType: 'application/x-protobuf' }); }
-        return route.fulfill({ status, json: { data, meta } });
+        return route.fulfill({ status, json: { data, meta: { receivedAt } } });
     });
     await page.goto(role === 'management' ? '/dashboard' : '/gis');
     await expect(page.locator('.klang-map--aerial')).toHaveAttribute('data-map-state', 'ready', { timeout: 20000 });
@@ -158,6 +159,28 @@ test('zoning shows whole zones from afar and single parcels up close', async ({ 
     await menu.click();
     await zoning.uncheck();
     await expect(popup).toHaveCount(0);
+});
+
+test('an open map moves to the new zoning file as a whole', async ({ page }) => {
+    let current = meta.receivedAt;
+    const served: (string | null)[] = [];
+    const { controls } = await openGisMap(page, 'it', (path, version) => {
+        if (path === 'gis-zoning') { return { data: [{ category: 'Perumahan', color: '#ffa17a', total: 157207 }], receivedAt: current }; }
+        if (!path.startsWith('gis-zoning/')) { return undefined; }
+        served.push(version);
+        return version === current ? zoningTile(path) : { status: 409 };
+    });
+    await controls.getByRole('checkbox', { name: 'Zoning (RT MBDK 2035)' }).check();
+    await expect(controls.getByText(/^Salinan data GIS diambil 14\/12\/2026/)).toBeVisible();
+
+    current = '2026-12-20T03:00:00Z';
+    await controls.getByRole('button', { name: 'Zum masuk' }).click();
+    await expect(controls.getByText(/^Salinan data GIS yang baharu tersedia/)).toBeVisible();
+    served.length = 0;
+    await page.clock.fastForward(12_000);
+    await expect(controls.getByText(/^Salinan data GIS diambil 20\/12\/2026/)).toBeVisible();
+    expect(served).toContain(current);
+    expect(served.at(-1)).toBe(current);
 });
 
 test('lots load only for a close view and describe the chosen lot', async ({ page }) => {

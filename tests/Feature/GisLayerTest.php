@@ -133,15 +133,28 @@ class GisLayerTest extends TestCase
         $this->assertSame(200959, array_sum(array_column($legend->json('data'), 'total')));
         $this->assertNotFalse(strtotime($legend->json('meta.receivedAt')));
 
+        $version = '?v='.urlencode($legend->json('meta.receivedAt'));
+        $this->assertStringContainsString('no-store', $legend->headers->get('Cache-Control'));
+
         foreach (['10/800/503' => 'Perumahan', '14/12808/8053' => 'Sedia Ada'] as $tile => $expected) {
-            $response = $this->get('/api/v1/dashboard/gis-zoning/'.$tile)->assertOk()
+            $response = $this->get('/api/v1/dashboard/gis-zoning/'.$tile.$version)->assertOk()
                 ->assertHeader('Content-Encoding', 'gzip')
                 ->assertHeader('Content-Type', 'application/x-protobuf');
             $this->assertStringContainsString($expected, gzdecode($response->getContent()));
-            $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
+            $this->assertSame('max-age=604800, private', $response->headers->get('Cache-Control'));
         }
-        $this->get('/api/v1/dashboard/gis-zoning/14/1/1')->assertNoContent();
+        $this->get('/api/v1/dashboard/gis-zoning/14/1/1'.$version)->assertNoContent();
         Http::assertNothingSent();
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['?v=2020-01-01T00:00:00%2B00:00'])]
+    public function test_zoning_tiles_of_another_version_are_refused_and_not_kept(string $version): void
+    {
+        $this->signIn();
+
+        $response = $this->get('/api/v1/dashboard/gis-zoning/10/800/503'.$version)->assertConflict();
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
 
     public function test_lot_tiles_clip_wide_parcels_and_read_every_page(): void

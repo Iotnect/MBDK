@@ -6,7 +6,7 @@ import { OperationsMap } from './OperationsMap';
 import type { TileDetails, TileId, TileStatus } from './gisTiles';
 import { isPlanned, type GisSceneLayer, type GisView } from './gisView';
 import type { InteractiveMap } from './klangInteractiveMap';
-import { UNAUTHORIZED, fetchGis, useGisLayers, type GisFeature, type GisLayerState } from './useGisLayers';
+import { OUTDATED, UNAUTHORIZED, fetchGis, useGisLayers, type GisFeature, type GisLayerState } from './useGisLayers';
 
 type LayerId = 'district' | 'council' | 'signals' | 'flood-hotspots';
 interface LegendEntry { category: string | null; color: string | null; total: number }
@@ -226,7 +226,10 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
     useAutomaticRetry({
         failed: shownTiles.some(({ failed, loading, error }) => failed > 0 && !loading && error !== UNAUTHORIZED),
         loaded: shownTiles.length > 0 && shownTiles.every(({ failed, loading }) => !failed && !loading),
-        retry: () => view?.retryTiles(),
+        retry: () => {
+            if (tileStatus.zoning?.error === OUTDATED) { setLegendAttempt((value) => value + 1); }
+            view?.retryTiles();
+        },
     });
 
     function tileMessage(id: TileId) {
@@ -236,6 +239,7 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
         if (!status || status.loading) { return 'Memuatkan kawasan peta…'; }
         if (status.error === UNAUTHORIZED) { return status.error; }
         if (id === 'zoning') {
+            if (status.error === OUTDATED) { return `${status.error} ${retryNote}`; }
             if (status.failed) { return `${status.failed} bahagian peta gagal dimuatkan. ${retryNote}`; }
             return `Salinan data GIS diambil ${receivedAt(zoningVersion!)}${closeEnough ? '' : ' · zum masuk untuk pecahan setiap lot'}`;
         }
