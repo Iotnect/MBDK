@@ -19,7 +19,7 @@ class GisLayerTest extends TestCase
 
     private const FACILITIES = self::SERVER.'Jabatan_Perancang_Bandar/JPB_DATA_KEMUDAHAN_AWAM/MapServer/';
 
-    private const ZONING = self::SERVER.'Hosted/SHP_ZONING_RTMBDK_2035_v02_region/FeatureServer/0';
+    private const LOTS = self::SERVER.'Jabatan_Perancang_Bandar/JPB_LOT_JUPEM_2024/MapServer/0';
 
     private const TILE_METRES = 611.4962262814;
 
@@ -123,56 +123,58 @@ class GisLayerTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_zoning_legend_uses_the_source_colours_and_totals(): void
+    public function test_zoning_is_served_from_the_prepared_file(): void
     {
         $this->signIn();
-        Http::fake([
-            self::ZONING.'?*' => Http::response(['drawingInfo' => ['renderer' => ['field1' => 'gtn1', 'uniqueValueInfos' => [
-                ['value' => 'Perumahan', 'symbol' => ['color' => [255, 161, 122, 255]]],
-            ]]]]),
-            self::ZONING.'/query*' => Http::response(['features' => [
-                ['attributes' => ['gtn1' => 'Pembangunan Bercampur', 'total' => 5]],
-                ['attributes' => ['gtn1' => 'Perumahan', 'total' => 157207]],
-            ]]),
-        ]);
+        Http::fake();
 
-        $this->getJson('/api/v1/dashboard/gis-zoning')->assertOk()->assertJsonPath('data', [
-            ['category' => 'Perumahan', 'color' => '#ffa17a', 'total' => 157207],
-            ['category' => 'Pembangunan Bercampur', 'color' => null, 'total' => 5],
-        ]);
+        $legend = $this->getJson('/api/v1/dashboard/gis-zoning')->assertOk()
+            ->assertJsonPath('data.0', ['category' => 'Perumahan', 'color' => '#ffa17a', 'total' => 157207]);
+        $this->assertSame(200959, array_sum(array_column($legend->json('data'), 'total')));
+        $this->assertNotFalse(strtotime($legend->json('meta.receivedAt')));
+
+        foreach (['10/800/503' => 'Perumahan', '14/12808/8053' => 'Sedia Ada'] as $tile => $expected) {
+            $response = $this->get('/api/v1/dashboard/gis-zoning/'.$tile)->assertOk()
+                ->assertHeader('Content-Encoding', 'gzip')
+                ->assertHeader('Content-Type', 'application/x-protobuf');
+            $this->assertStringContainsString($expected, gzdecode($response->getContent()));
+            $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
+        }
+        $this->get('/api/v1/dashboard/gis-zoning/14/1/1')->assertNoContent();
+        Http::assertNothingSent();
     }
 
-    public function test_zoning_tiles_clip_wide_parcels_and_read_every_page(): void
+    public function test_lot_tiles_clip_wide_parcels_and_read_every_page(): void
     {
         $this->signIn();
-        Http::fake([self::ZONING.'/query*' => Http::sequence()
+        Http::fake([self::LOTS.'/query*' => Http::sequence()
             ->push(['exceededTransferLimit' => true, 'features' => [[
-                'attributes' => ['fid' => 1, 'gtn1' => 'Pengangkutan', 'gtn2' => 'Jalan', 'gtn3' => ' ', 'no_lot' => ' ', 'status' => 'Sedia Ada', 'luas_h' => 1.5, 'tahun_data' => 2018],
+                'attributes' => ['OBJECTID' => 1, 'LOT' => '12', 'PA' => ' ', 'KELUASAN' => 1.5],
                 'geometry' => ['rings' => [$this->square(-20, 20), $this->square(0.25, 0.75)]],
             ]]])
             ->push(['features' => [
-                ['attributes' => ['fid' => 2, 'gtn1' => 'Perumahan'], 'geometry' => ['rings' => [$this->square(0.5, 0.75)]]],
-                ['attributes' => ['fid' => 3, 'gtn1' => 'Hutan'], 'geometry' => ['rings' => [$this->square(3, 4)]]],
+                ['attributes' => ['OBJECTID' => 2], 'geometry' => ['rings' => [$this->square(0.5, 0.75)]]],
+                ['attributes' => ['OBJECTID' => 3], 'geometry' => ['rings' => [$this->square(3, 4)]]],
             ]])]);
 
-        $response = $this->getJson('/api/v1/dashboard/gis-tiles/zoning/51233/32214')->assertOk()
+        $response = $this->getJson('/api/v1/dashboard/gis-tiles/lots/51233/32214')->assertOk()
             ->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.0.category', 'Pengangkutan')
-            ->assertJsonPath('data.0.detail', null)
-            ->assertJsonPath('data.0.hectares', 1.5)
+            ->assertJsonPath('data.0.lot', '12')
+            ->assertJsonPath('data.0.plan', null)
+            ->assertJsonPath('data.0.area', 1.5)
             ->assertJsonPath('data.1.id', 2);
         $this->assertEqualsCanonicalizing([[-64, -64], [4160, -64], [4160, 4160], [-64, 4160]], array_values(array_unique($response->json('data.0.rings.0'), SORT_REGULAR)));
         $this->assertEqualsCanonicalizing([[1024, 1024], [3072, 1024], [3072, 3072], [1024, 3072]], array_values(array_unique($response->json('data.0.rings.1'), SORT_REGULAR)));
-        Http::assertSent(fn (Request $request): bool => (int) $request['resultOffset'] === 2000);
+        Http::assertSent(fn (Request $request): bool => (int) $request['resultOffset'] === 1000);
 
-        $this->getJson('/api/v1/dashboard/gis-tiles/zoning/51233/32214')->assertOk();
+        $this->getJson('/api/v1/dashboard/gis-tiles/lots/51233/32214')->assertOk();
         Http::assertSentCount(2);
     }
 
     public function test_lot_tiles_never_request_or_return_owner_details(): void
     {
         $this->signIn();
-        Http::fake([self::SERVER.'Jabatan_Perancang_Bandar/JPB_LOT_JUPEM_2024/MapServer/0/query*' => Http::response(['features' => [
+        Http::fake([self::LOTS.'/query*' => Http::response(['features' => [
             ['attributes' => ['OBJECTID' => 1, 'LOT' => '28681', 'PA' => 'PA73062', 'UPI' => '10017100428681', 'KELUASAN' => 148.621, 'KOD_UNITLU' => 'M', 'TARIKH_KEM' => 1528761600000, 'NAMAPEMILI' => 'PEMILIK RAHSIA'], 'geometry' => ['rings' => [$this->square(0, 0.5)]]],
             ['attributes' => ['OBJECTID' => 2, 'LOT' => '7', 'KELUASAN' => 5, 'KOD_UNITLU' => ' '], 'geometry' => ['rings' => [$this->square(0.5, 1)]]],
         ]])]);
@@ -189,23 +191,23 @@ class GisLayerTest extends TestCase
 
     #[TestWith(['51100/32214'])]
     #[TestWith(['51233/40000'])]
-    public function test_zoning_tiles_outside_klang_are_not_requested(string $tile): void
+    public function test_lot_tiles_outside_klang_are_not_requested(string $tile): void
     {
         $this->signIn();
-        Http::fake([self::ZONING.'/query*' => Http::response([])]);
+        Http::fake([self::LOTS.'/query*' => Http::response([])]);
 
-        $this->getJson('/api/v1/dashboard/gis-tiles/zoning/'.$tile)->assertNotFound();
+        $this->getJson('/api/v1/dashboard/gis-tiles/lots/'.$tile)->assertNotFound();
         Http::assertNothingSent();
     }
 
-    public function test_failed_zoning_tiles_are_reported_and_not_cached(): void
+    public function test_failed_lot_tiles_are_reported_and_not_cached(): void
     {
         $this->signIn();
-        Http::fake([self::ZONING.'/query*' => Http::sequence()
+        Http::fake([self::LOTS.'/query*' => Http::sequence()
             ->push(['error' => ['code' => 500]])
             ->push(['features' => []])]);
 
-        $this->getJson('/api/v1/dashboard/gis-tiles/zoning/51233/32214')->assertStatus(502);
-        $this->getJson('/api/v1/dashboard/gis-tiles/zoning/51233/32214')->assertOk()->assertJsonPath('data', []);
+        $this->getJson('/api/v1/dashboard/gis-tiles/lots/51233/32214')->assertStatus(502);
+        $this->getJson('/api/v1/dashboard/gis-tiles/lots/51233/32214')->assertOk()->assertJsonPath('data', []);
     }
 }

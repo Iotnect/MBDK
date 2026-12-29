@@ -8,9 +8,14 @@ export interface GisLayerState { data?: { features: GisFeature[]; receivedAt: st
 
 export const UNAUTHORIZED = 'Sesi atau akses tidak sah.';
 
-export async function fetchGis<T>(path: string, signal: AbortSignal): Promise<{ data: T[]; receivedAt: string }> {
-    const response = await fetch('/api/v1/dashboard/' + path, { headers: { Accept: 'application/json' }, signal, cache: 'no-store' });
+export async function requestGis(path: string, options: RequestInit): Promise<Response> {
+    const response = await fetch('/api/v1/dashboard/' + path, options);
     if (!response.ok) { throw new Error(response.status === 401 || response.status === 403 ? UNAUTHORIZED : 'Lapisan GIS tidak dapat dimuatkan.'); }
+    return response;
+}
+
+export async function fetchGis<T>(path: string, signal: AbortSignal): Promise<{ data: T[]; receivedAt: string }> {
+    const response = await requestGis(path, { headers: { Accept: 'application/json' }, signal, cache: 'no-store' });
     const result = await response.json() as { data?: T[]; meta?: { receivedAt?: string } };
     if (!Array.isArray(result.data) || !result.meta?.receivedAt || Number.isNaN(Date.parse(result.meta.receivedAt))) { throw new Error('Format data GIS tidak dikenali.'); }
     return { data: result.data, receivedAt: result.meta.receivedAt };

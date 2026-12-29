@@ -1,7 +1,8 @@
-import { UNAUTHORIZED, fetchGis } from './useGisLayers';
+import { UNAUTHORIZED, fetchGis, requestGis } from './useGisLayers';
 
 export type TileId = 'zoning' | 'lots';
-export interface TileShape { id: number; rings: [number, number][][]; [detail: string]: unknown }
+export type TileDetails = Record<string, unknown>;
+export interface TileShape extends TileDetails { id: number; rings: [number, number][][] }
 export interface TileStatus { loading: boolean; failed: number; error?: string; shapes: number; receivedAt?: string }
 export interface TileStyle { fill?: string; stroke: string; width: number }
 export interface LoadedTile { x: number; y: number; shapes: TileShape[]; receivedAt: string }
@@ -13,9 +14,14 @@ export const TILE_BOUNDS: [number, number, number, number] = [101.2, 2.79, 101.6
 const TILE_UNITS = 4096;
 const CANVAS_PIXELS = 512;
 
-export async function loadTile(id: TileId, x: number, y: number, signal: AbortSignal): Promise<LoadedTile> {
-    const { data, receivedAt } = await fetchGis<TileShape>(`gis-tiles/${id}/${x}/${y}`, signal);
+export async function loadLots(x: number, y: number, signal: AbortSignal): Promise<LoadedTile> {
+    const { data, receivedAt } = await fetchGis<TileShape>(`gis-tiles/lots/${x}/${y}`, signal);
     return { x, y, shapes: data, receivedAt };
+}
+
+export async function loadZoning(place: string, version: string, signal: AbortSignal): Promise<ArrayBuffer> {
+    const response = await requestGis(`gis-zoning/${place}?v=${encodeURIComponent(version)}`, { signal });
+    return response.arrayBuffer();
 }
 
 function outline({ rings }: TileShape): Path2D {

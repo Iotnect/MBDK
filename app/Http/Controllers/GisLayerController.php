@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ReadsDashboardSources;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
+use PDO;
+use Pdo\Sqlite;
 
 class GisLayerController extends Controller
 {
@@ -17,8 +20,6 @@ class GisLayerController extends Controller
 
     /** Owner names and addresses in this layer must never be requested. */
     private const LOTS = self::SERVER.'Jabatan_Perancang_Bandar/JPB_LOT_JUPEM_2024/MapServer/0';
-
-    private const ZONING = self::SERVER.'Hosted/SHP_ZONING_RTMBDK_2035_v02_region/FeatureServer/0';
 
     /** The council's sublayers come from two templates, which name the same details differently. */
     private const FACILITY_FIELDS = [
@@ -141,36 +142,32 @@ class GisLayerController extends Controller
 
     public function zoningLegend(): JsonResponse
     {
-        return $this->sourceResponse('gis-zoning-legend-v1', 'GIS MBDK', function (): array {
-            $renderer = $this->fetch(self::ZONING, ['f' => 'json'])['drawingInfo']['renderer'] ?? null;
-            abort_unless(is_array($renderer) && ($renderer['field1'] ?? null) === 'gtn1' && is_array($renderer['uniqueValueInfos'] ?? null), 502, 'Petunjuk zoning tidak tersedia.');
-            $colors = [];
-            foreach ($renderer['uniqueValueInfos'] as $info) {
-                if (is_string($info['value'] ?? null)) {
-                    $colors[$info['value']] = $this->hexColor($info['symbol']['color'] ?? null);
-                }
-            }
+        $metadata = $this->zoningFile()->query('SELECT name, value FROM metadata')->fetchAll(PDO::FETCH_KEY_PAIR);
 
-            $totals = $this->fetch(self::ZONING.'/query', [
-                'where' => '1=1',
-                'groupByFieldsForStatistics' => 'gtn1',
-                'outStatistics' => '[{"statisticType":"count","onStatisticField":"fid","outStatisticFieldName":"total"}]',
-                'f' => 'json',
-            ]);
-            abort_unless(is_array($totals['features'] ?? null), 502, 'Kategori zoning tidak tersedia.');
+        return response()->json([
+            'data' => json_decode($metadata['legend'], true, flags: JSON_THROW_ON_ERROR),
+            'meta' => ['source' => 'GIS MBDK', 'receivedAt' => $metadata['receivedAt']],
+        ])->header('Cache-Control', 'private, no-store');
+    }
 
-            return collect($totals['features'])->map(function (mixed $row) use ($colors): array {
-                $category = data_get($row, 'attributes.gtn1');
-                $total = data_get($row, 'attributes.total');
-                abort_unless(is_int($total), 502, 'Kategori zoning tidak tersedia.');
+    /** A pre-drawn vector tile, so nobody waits for the council's server to send thousands of parcels. */
+    public function zoningTile(string $zoom, string $x, string $y): Response
+    {
+        $statement = $this->zoningFile()->prepare('SELECT data FROM tiles WHERE z = ? AND x = ? AND y = ?');
+        $statement->execute([(int) $zoom, (int) $x, (int) $y]);
+        $tile = $statement->fetchColumn();
+        // The address changes with every new file, so browsers can keep what they have.
+        $headers = ['Cache-Control' => 'private, max-age=604800'];
 
-                return [
-                    'category' => $this->text($category),
-                    'color' => is_string($category) ? $colors[$category] ?? null : null,
-                    'total' => $total,
-                ];
-            })->sortByDesc('total')->values()->all();
-        }, 3600);
+        return $tile === false
+            ? response()->noContent(headers: $headers)
+            : response($tile, headers: [...$headers, 'Content-Type' => 'application/x-protobuf', 'Content-Encoding' => 'gzip']);
+    }
+
+    /** Built by resources/gis/build_zoning_tiles.py. */
+    private function zoningFile(): Sqlite
+    {
+        return new Sqlite('sqlite:'.resource_path('gis/zoning.sqlite'), options: [Sqlite::ATTR_OPEN_FLAGS => Sqlite::OPEN_READONLY]);
     }
 
     public function tile(string $layer, string $x, string $y): JsonResponse
@@ -180,7 +177,6 @@ class GisLayerController extends Controller
             && $row >= self::TILE_RANGE['y'][0] && $row <= self::TILE_RANGE['y'][1], 404);
 
         return $this->sourceResponse("gis-tile-v1-$layer-$column-$row", 'GIS MBDK', fn (): array => match ($layer) {
-            'zoning' => $this->tileShapes(self::ZONING, 'fid', 'gtn1,gtn2,gtn3,no_lot,status,luas_h,tahun_data', 2000, $column, $row, $this->zoningDetails(...)),
             'lots' => $this->tileShapes(self::LOTS, 'OBJECTID', 'LOT,PA,UPI,KELUASAN,KOD_UNITLU,TARIKH_KEM', 1000, $column, $row, $this->lotDetails(...)),
             default => abort(404),
         }, 3600);
@@ -226,26 +222,6 @@ class GisLayerController extends Controller
             }
         }
         abort(502, 'Data GIS tidak lengkap.');
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     * @return array<string, mixed>
-     */
-    private function zoningDetails(array $attributes): array
-    {
-        $area = $attributes['luas_h'] ?? null;
-        $year = $attributes['tahun_data'] ?? null;
-
-        return [
-            'category' => $this->text($attributes['gtn1'] ?? null),
-            'type' => $this->text($attributes['gtn2'] ?? null),
-            'detail' => $this->text($attributes['gtn3'] ?? null),
-            'lot' => $this->text($attributes['no_lot'] ?? null),
-            'status' => $this->text($attributes['status'] ?? null),
-            'hectares' => is_numeric($area) && $area > 0 ? (float) $area : null,
-            'year' => is_int($year) && $year > 0 ? $year : null,
-        ];
     }
 
     /**
@@ -330,21 +306,6 @@ class GisLayerController extends Controller
         }
 
         return $rounded;
-    }
-
-    private function hexColor(mixed $color): ?string
-    {
-        if (! is_array($color) || count($color) < 3) {
-            return null;
-        }
-        [$red, $green, $blue] = $color;
-        foreach ([$red, $green, $blue] as $channel) {
-            if (! is_int($channel) || $channel < 0 || $channel > 255) {
-                return null;
-            }
-        }
-
-        return sprintf('#%02x%02x%02x', $red, $green, $blue);
     }
 
     /**

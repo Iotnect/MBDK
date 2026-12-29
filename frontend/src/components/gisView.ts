@@ -1,5 +1,5 @@
 import type { Position } from 'geojson';
-import type { TileId, TileShape, TileStatus, TileStyle } from './gisTiles';
+import type { TileDetails, TileId, TileShape, TileStatus, TileStyle } from './gisTiles';
 import type { GisFeature } from './useGisLayers';
 
 export interface GisSceneLayer {
@@ -24,11 +24,21 @@ export interface GisTileOptions {
     report: (status: TileStatus) => void;
 }
 
+export interface ZoningOptions {
+    colors: { category: string; color: string }[];
+    otherColor: string;
+    /** Changes with every new zoning file. */
+    version: string;
+    report: (status: TileStatus) => void;
+}
+
 /** What the GIS page needs from the map. */
 export interface GisView {
     /** Draws the layers in order. A layer is redrawn only when its records change. */
     setLayers: (layers: GisSceneLayer[]) => void;
-    setTiles: (id: TileId, options: GisTileOptions | null) => void;
+    /** Whole zones from afar, single parcels up close. */
+    setZoning: (options: ZoningOptions | null) => void;
+    setLots: (options: GisTileOptions | null) => void;
     /** Asks again for the tiles that failed. */
     retryTiles: () => void;
     zoomToParcels: () => void;
@@ -36,7 +46,7 @@ export interface GisView {
 
 export interface GisViewEvents {
     onCloseEnough: (closeEnough: boolean) => void;
-    describeParcel: (shapes: Partial<Record<TileId, TileShape>>) => HTMLElement | null;
+    describeParcel: (shapes: Partial<Record<TileId, TileDetails>>) => HTMLElement | null;
 }
 
 /** Reserved and proposed sites are in the same source layers as facilities that already exist. */

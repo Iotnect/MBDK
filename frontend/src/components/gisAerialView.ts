@@ -1,11 +1,13 @@
-import { GeoJSONSource, addProtocol, removeProtocol, type Map as MapLibreMap, type MapMouseEvent } from 'maplibre-gl';
+import { GeoJSONSource, addProtocol, removeProtocol, type ExpressionSpecification, type Map as MapLibreMap, type MapMouseEvent } from 'maplibre-gl';
 import type { Feature } from 'geojson';
-import { TILE_BOUNDS, TILE_ZOOM, createTileCanvas, loadTile, paintTile, shapeAt, summarizeTiles, tilePosition, type LoadedTile, type TileId } from './gisTiles';
-import { isPlanned, siteCentre, type GisSceneLayer, type GisTileOptions, type GisView, type GisViewEvents } from './gisView';
+import { TILE_BOUNDS, TILE_ZOOM, createTileCanvas, loadLots, loadZoning, paintTile, shapeAt, summarizeTiles, tilePosition, type LoadedTile, type TileDetails, type TileId, type TileStatus } from './gisTiles';
+import { isPlanned, siteCentre, type GisSceneLayer, type GisTileOptions, type GisView, type GisViewEvents, type ZoningOptions } from './gisView';
 import { UNAUTHORIZED, type GisFeature } from './useGisLayers';
 
 /** MapLibre counts zoom in 512-pixel tiles, one level behind the council's 256-pixel tiles. */
 const PARCEL_ZOOM = TILE_ZOOM - 1;
+/** The zoning file holds merged zones below this level and single parcels from it on. */
+const ZONING_LEVELS = { minzoom: 9, maxzoom: 14 };
 const TILE_MEMORY = 300;
 let views = 0;
 
@@ -14,7 +16,8 @@ type OpenDetails = { close: () => void } & ({ key: string; feature: GisFeature }
 
 type Describe = (position: [number, number], content: HTMLElement) => () => void;
 
-interface ParcelSource { tiles: Map<string, LoadedTile>; errors: Map<string, string>; pending: Set<string>; announce: () => void }
+/** What is known about a layer's tiles, by their level/column/row. */
+interface TileProgress { errors: Map<string, string>; pending: Set<string>; announce: () => void }
 
 const MARKER_PIXELS = 72;
 
@@ -47,7 +50,10 @@ function markerImage(shape: string, color: string, planned: boolean): ImageData 
 export function createGisView(map: MapLibreMap, describe: Describe, { onCloseEnough, describeParcel }: GisViewEvents): GisView {
     const protocol = `gis-parcels-${++views}`;
     const drawn = new Map<string, GisSceneLayer>();
-    const parcels: Partial<Record<TileId, ParcelSource>> = {};
+    const progress: Partial<Record<TileId, TileProgress>> = {};
+    const lotTiles = new Map<string, LoadedTile>();
+    let lots: GisTileOptions | null = null;
+    let zoning: ZoningOptions | null = null;
     let scene: GisSceneLayer[] = [];
     let open: OpenDetails | null = null;
     let removed = false;
@@ -56,38 +62,48 @@ export function createGisView(map: MapLibreMap, describe: Describe, { onCloseEno
     const markers = (key: string) => `gis-${key}-marker`;
     const closeEnough = () => map.getZoom() >= PARCEL_ZOOM - 0.5;
 
+    async function drawLots(place: string, signal: AbortSignal): Promise<ImageBitmap> {
+        const [, x, y] = place.split('/').map(Number);
+        const settings = lots;
+        if (!settings) { throw new Error('Lapisan telah ditutup.'); }
+        const tile = await loadLots(x, y, signal);
+        const canvas = createTileCanvas();
+        paintTile(canvas, tile.shapes, settings.paint);
+        if (lots === settings) {
+            lotTiles.delete(place);
+            lotTiles.set(place, tile);
+            if (lotTiles.size > TILE_MEMORY) { lotTiles.delete(lotTiles.keys().next().value!); }
+        }
+        return createImageBitmap(canvas);
+    }
+
     addProtocol(protocol, async ({ url }, { signal }) => {
-        const [id, x, y] = url.slice(protocol.length + 3).split('/') as [TileId, string, string];
-        const source = parcels[id];
-        const settings = options[id];
-        if (!source || !settings) { throw new Error('Lapisan telah ditutup.'); }
-        const key = `${x}/${y}`;
-        source.pending.add(key);
-        source.errors.delete(key);
+        const [id, ...parts] = url.slice(protocol.length + 3).split('/');
+        const place = parts.join('/');
+        const source = progress[id as TileId];
+        if (!source) { throw new Error('Lapisan telah ditutup.'); }
+        source.pending.add(place);
+        source.errors.delete(place);
         source.announce();
         try {
-            const tile = await loadTile(id, Number(x), Number(y), signal);
-            const canvas = createTileCanvas();
-            paintTile(canvas, tile.shapes, settings.paint);
-            source.tiles.delete(key);
-            source.tiles.set(key, tile);
-            if (source.tiles.size > TILE_MEMORY) { source.tiles.delete(source.tiles.keys().next().value!); }
-            return { data: await createImageBitmap(canvas) };
+            return { data: id === 'lots' ? await drawLots(place, signal) : await loadZoning(place, zoning?.version ?? '', signal) };
         } catch (cause) {
-            if (!signal.aborted) { source.errors.set(key, cause instanceof Error ? cause.message : 'Sambungan GIS gagal.'); }
+            if (!signal.aborted) { source.errors.set(place, cause instanceof Error ? cause.message : 'Sambungan GIS gagal.'); }
             throw cause;
         } finally {
-            source.pending.delete(key);
+            source.pending.delete(place);
             source.announce();
         }
     });
-    const options: Partial<Record<TileId, GisTileOptions>> = {};
 
-    function inView({ x, y }: { x: number; y: number }): boolean {
+    function inView(place: string): boolean {
+        const [level, column, row] = place.split('/').map(Number);
+        const span = 2 ** (TILE_ZOOM - level);
+        const [x, y] = [column * span, row * span];
         const bounds = map.getBounds();
         const northWest = tilePosition(bounds.getWest(), bounds.getNorth());
         const southEast = tilePosition(bounds.getEast(), bounds.getSouth());
-        return x + 1 > northWest.x && x < southEast.x && y + 1 > northWest.y && y < southEast.y;
+        return x + span > northWest.x && x < southEast.x && y + span > northWest.y && y < southEast.y;
     }
 
     function closeDetails() {
@@ -104,12 +120,37 @@ export function createGisView(map: MapLibreMap, describe: Describe, { onCloseEno
         if (!features.includes(feature) && !features.some((candidate) => JSON.stringify(candidate) === record)) { closeDetails(); }
     }
 
+    const tileLayers = ['gis-tiles-zoning', 'gis-tiles-zoning-edges', 'gis-tiles-lots'];
+
     function eraseTiles(id: TileId) {
         if (open && 'tiles' in open && open.tiles.includes(id)) { closeDetails(); }
-        if (map.getLayer(`gis-tiles-${id}`)) { map.removeLayer(`gis-tiles-${id}`); }
+        tileLayers.filter((layer) => layer.startsWith(`gis-tiles-${id}`) && map.getLayer(layer)).forEach((layer) => map.removeLayer(layer));
         if (map.getSource(`gis-tiles-${id}`)) { map.removeSource(`gis-tiles-${id}`); }
-        delete parcels[id];
-        delete options[id];
+        delete progress[id];
+        if (id === 'lots') { lots = null; lotTiles.clear(); } else { zoning = null; }
+    }
+
+    function trackTiles(id: TileId, report: (status: TileStatus) => void) {
+        const source: TileProgress = {
+            errors: new Map(), pending: new Set(),
+            announce: () => {
+                if (removed || progress[id] !== source) { return; }
+                const errors = [...source.errors].filter(([place]) => inView(place)).map(([, message]) => message);
+                const loaded = id === 'lots' ? [...lotTiles].filter(([place]) => inView(place)).map(([, tile]) => tile) : [];
+                const status = summarizeTiles(loaded, errors, source.pending.size > 0);
+                report(status);
+                if (status.error === UNAUTHORIZED) { eraseTiles(id); }
+            },
+        };
+        progress[id] = source;
+    }
+
+    function zoneAt({ x, y }: { x: number; y: number }): TileDetails | undefined {
+        if (!zoning) { return undefined; }
+        const layers = ['gis-tiles-zoning'];
+        // A finger easily lands in the narrow gaps between zones seen from afar.
+        const near = () => map.queryRenderedFeatures([[x - 5, y - 5], [x + 5, y + 5]], { layers });
+        return (map.queryRenderedFeatures([x, y], { layers })[0] ?? near()[0])?.properties;
     }
 
     function draw(layer: GisSceneLayer) {
@@ -163,7 +204,7 @@ export function createGisView(map: MapLibreMap, describe: Describe, { onCloseEno
     }
 
     function arrange() {
-        (['zoning', 'lots'] as const).map((id) => `gis-tiles-${id}`).filter((id) => map.getLayer(id)).forEach((id) => map.moveLayer(id, 'buildings'));
+        tileLayers.filter((id) => map.getLayer(id)).forEach((id) => map.moveLayer(id, 'buildings'));
         scene.forEach(({ key }) => ground(key).forEach((id) => map.moveLayer(id, 'buildings')));
         scene.forEach(({ key }) => map.moveLayer(markers(key)));
     }
@@ -181,11 +222,11 @@ export function createGisView(map: MapLibreMap, describe: Describe, { onCloseEno
     }
 
     map.on('mousemove', ({ point }) => {
-        const clickable = recordsAt(point).length > 0 || (closeEnough() && Object.keys(parcels).length > 0);
+        const clickable = recordsAt(point).length > 0 || zoning !== null || (closeEnough() && lots !== null);
         map.getCanvas().style.cursor = clickable ? 'pointer' : '';
     });
     map.on('zoom', () => onCloseEnough(closeEnough()));
-    map.on('moveend', () => Object.values(parcels).forEach(({ announce }) => announce()));
+    map.on('moveend', () => Object.values(progress).forEach(({ announce }) => announce()));
     map.on('remove', () => {
         removed = true;
         removeProtocol(protocol);
@@ -196,10 +237,7 @@ export function createGisView(map: MapLibreMap, describe: Describe, { onCloseEno
         const hits = recordsAt(point);
         const show = (content: HTMLElement) => ({ close: describe([lngLat.lng, lngLat.lat], content) });
         const record = hits.find(({ layer }) => layer.role !== 'boundary');
-        const shapes = closeEnough() ? {
-            zoning: parcels.zoning && shapeAt(parcels.zoning.tiles.values(), lngLat.lng, lngLat.lat),
-            lots: parcels.lots && shapeAt(parcels.lots.tiles.values(), lngLat.lng, lngLat.lat),
-        } : {};
+        const shapes = { zoning: zoneAt(point), lots: closeEnough() ? shapeAt(lotTiles.values(), lngLat.lng, lngLat.lat) : undefined };
         const parcel = record ? null : describeParcel(shapes);
         const hit = record ?? hits[0];
         if (parcel) {
@@ -222,32 +260,46 @@ export function createGisView(map: MapLibreMap, describe: Describe, { onCloseEno
             arrange();
             checkDetails();
         },
-        setTiles(id, settings) {
+        setZoning(settings) {
             if (removed) { return; }
-            eraseTiles(id);
+            eraseTiles('zoning');
             if (!settings) { return; }
-            const source: ParcelSource = {
-                tiles: new Map(), errors: new Map(), pending: new Set(),
-                announce: () => {
-                    if (removed || parcels[id] !== source) { return; }
-                    const place = (key: string) => { const [x, y] = key.split('/').map(Number); return { x, y }; };
-                    const errors = [...source.errors].filter(([key]) => inView(place(key))).map(([, message]) => message);
-                    const status = summarizeTiles([...source.tiles.values()].filter(inView), errors, source.pending.size > 0);
-                    settings.report(status);
-                    if (status.error === UNAUTHORIZED) { eraseTiles(id); }
-                },
-            };
-            parcels[id] = source;
-            options[id] = settings;
-            map.addSource(`gis-tiles-${id}`, { type: 'raster', tiles: [`${protocol}://${id}/{x}/{y}`], tileSize: 256, minzoom: TILE_ZOOM, maxzoom: TILE_ZOOM, bounds: TILE_BOUNDS });
-            map.addLayer({ id: `gis-tiles-${id}`, type: 'raster', source: `gis-tiles-${id}`, minzoom: PARCEL_ZOOM - 0.5, paint: { 'raster-opacity': settings.opacity, 'raster-fade-duration': 0 } }, 'buildings');
+            trackTiles('zoning', settings.report);
+            zoning = settings;
+            const id = 'gis-tiles-zoning';
+            const colors = settings.colors.flatMap(({ category, color }) => [category, color]);
+            map.addSource(id, { type: 'vector', tiles: [`${protocol}://zoning/{z}/{x}/{y}`], bounds: TILE_BOUNDS, ...ZONING_LEVELS });
+            map.addLayer({ id, type: 'fill', source: id, 'source-layer': 'zoning', paint: {
+                'fill-color': colors.length ? ['match', ['to-string', ['get', 'category']], ...colors, settings.otherColor] as unknown as ExpressionSpecification : settings.otherColor,
+                'fill-opacity': 0.7,
+            } }, 'buildings');
+            map.addLayer({ id: `${id}-edges`, type: 'line', source: id, 'source-layer': 'zoning', minzoom: ZONING_LEVELS.maxzoom, paint: {
+                'line-color': '#1a1a1a',
+                'line-width': 0.5,
+                // Parcel edges appear gradually, so they do not cover the colours while still close together.
+                'line-opacity': ['interpolate', ['linear'], ['zoom'], ZONING_LEVELS.maxzoom, 0, ZONING_LEVELS.maxzoom + 1, 0.7],
+            } }, 'buildings');
+            arrange();
+        },
+        setLots(settings) {
+            if (removed) { return; }
+            eraseTiles('lots');
+            if (!settings) { return; }
+            trackTiles('lots', settings.report);
+            lots = settings;
+            const id = 'gis-tiles-lots';
+            map.addSource(id, { type: 'raster', tiles: [`${protocol}://lots/{z}/{x}/{y}`], tileSize: 256, minzoom: TILE_ZOOM, maxzoom: TILE_ZOOM, bounds: TILE_BOUNDS });
+            map.addLayer({ id, type: 'raster', source: id, minzoom: PARCEL_ZOOM - 0.5, paint: { 'raster-opacity': settings.opacity, 'raster-fade-duration': 0 } }, 'buildings');
             arrange();
         },
         retryTiles() {
             if (removed) { return; }
-            for (const [id, { errors }] of Object.entries(parcels)) {
-                const failed = [...errors.keys()].map((key) => key.split('/').map(Number)).map(([x, y]) => ({ x, y, z: TILE_ZOOM }));
+            for (const [id, { errors, announce }] of Object.entries(progress)) {
+                const failed = [...errors.keys()].map((place) => { const [z, x, y] = place.split('/').map(Number); return { x, y, z }; });
+                // Tiles the map no longer uses are not asked for again, so their failures must not linger.
+                errors.clear();
                 if (failed.length) { map.refreshTiles(`gis-tiles-${id}`, failed); }
+                announce();
             }
         },
         zoomToParcels: () => { map.easeTo({ zoom: PARCEL_ZOOM }); },

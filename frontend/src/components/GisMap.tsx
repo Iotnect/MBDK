@@ -3,7 +3,7 @@ import { canAccessModule, useAuth } from '../auth';
 import { facilityGroups } from '../data/gisFacilities';
 import { retryNote, useAutomaticRetry } from '../services/automaticRetry';
 import { OperationsMap } from './OperationsMap';
-import type { TileId, TileShape, TileStatus } from './gisTiles';
+import type { TileDetails, TileId, TileStatus } from './gisTiles';
 import { isPlanned, type GisSceneLayer, type GisView } from './gisView';
 import type { InteractiveMap } from './klangInteractiveMap';
 import { UNAUTHORIZED, fetchGis, useGisLayers, type GisFeature, type GisLayerState } from './useGisLayers';
@@ -76,14 +76,14 @@ function recordPopup(feature: GisFeature, label: string, note?: string): HTMLEle
 const number = (value: number) => value.toLocaleString('ms-MY', { maximumFractionDigits: 4 });
 const receivedAt = (value: string) => new Date(value).toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' });
 
-function parcelPopup({ zoning: zone, lots: lot }: Partial<Record<TileId, TileShape>>): HTMLElement | null {
+function parcelPopup({ zoning: zone, lots: lot }: Partial<Record<TileId, TileDetails>>): HTMLElement | null {
     if (!zone && !lot) { return null; }
     const popup = document.createElement('div');
     if (zone) {
         popup.append(gisPopup(String(zone.category ?? 'Kategori tidak direkodkan'), 'Zoning Rancangan Tempatan MBDK 2035', [
             ['Jenis', zone.type], ['Perincian', zone.detail === zone.type ? null : zone.detail], ['Status', zone.status], ['No. lot', zone.lot],
             ['Keluasan (hektar)', typeof zone.hectares === 'number' ? number(zone.hectares) : null], ['Tahun data', zone.year],
-        ]));
+        ], zone.year || zone.type ? undefined : 'Zum masuk untuk butiran setiap lot.'));
     }
     if (lot) {
         popup.append(gisPopup(lot.lot ? `Lot ${String(lot.lot)}` : 'Lot tanpa nombor', 'Lot JUPEM 2024', [
@@ -130,7 +130,7 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
     const [selected, setSelected] = useState(defaultFacilities);
     const [tilesVisible, setTilesVisible] = useState<Record<TileId, boolean>>({ zoning: false, lots: false });
     const [tileStatus, setTileStatus] = useState<Partial<Record<TileId, TileStatus>>>({});
-    const [legend, setLegend] = useState<{ entries?: LegendEntry[]; error?: string }>({});
+    const [legend, setLegend] = useState<{ entries?: LegendEntry[]; receivedAt?: string; error?: string }>({});
     const [legendAttempt, setLegendAttempt] = useState(0);
     const [closeEnough, setCloseEnough] = useState(false);
 
@@ -180,39 +180,39 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
         if (!zoningVisible) { return; }
         const controller = new AbortController();
         setLegend({});
-        fetchGis<LegendEntry>('gis-zoning', controller.signal).then(({ data }) => {
-            if (!controller.signal.aborted) { setLegend({ entries: data }); }
+        fetchGis<LegendEntry>('gis-zoning', controller.signal).then(({ data, receivedAt }) => {
+            if (!controller.signal.aborted) { setLegend({ entries: data, receivedAt }); }
         }).catch((cause: unknown) => {
             if (!controller.signal.aborted) { setLegend({ error: cause instanceof Error ? cause.message : 'Sambungan GIS gagal.' }); }
         });
         return () => controller.abort();
     }, [zoningVisible, legendAttempt]);
 
-    const legendEntries = legend.entries;
+    const { entries: legendEntries, receivedAt: zoningVersion } = legend;
     useEffect(() => {
-        if (!view || !zoningVisible || !legendEntries) { return; }
-        const colors = new Map(legendEntries.map(({ category, color }) => [category, color]));
-        view.setTiles('zoning', {
-            opacity: 0.7,
-            paint: ({ category }) => ({ fill: colors.get(category as string | null) ?? unknownZoningColor, stroke: '#1a1a1a', width: 0.5 }),
+        if (!view || !zoningVisible || !legendEntries || !zoningVersion) { return; }
+        view.setZoning({
+            colors: legendEntries.flatMap(({ category, color }) => category && color ? [{ category, color }] : []),
+            otherColor: unknownZoningColor,
+            version: zoningVersion,
             report: (status) => setTileStatus((current) => ({ ...current, zoning: status })),
         });
         return () => {
-            view.setTiles('zoning', null);
+            view.setZoning(null);
             setTileStatus((current) => ({ ...current, zoning: undefined }));
         };
-    }, [view, zoningVisible, legendEntries]);
+    }, [view, zoningVisible, legendEntries, zoningVersion]);
 
     const lotsVisible = tilesVisible.lots;
     useEffect(() => {
         if (!view || !lotsVisible) { return; }
-        view.setTiles('lots', {
+        view.setLots({
             opacity: 1,
             paint: () => ({ stroke: '#ff5500', width: 1 }),
             report: (status) => setTileStatus((current) => ({ ...current, lots: status })),
         });
         return () => {
-            view.setTiles('lots', null);
+            view.setLots(null);
             setTileStatus((current) => ({ ...current, lots: undefined }));
         };
     }, [view, lotsVisible]);
@@ -232,9 +232,13 @@ export function GisMap({ controlsInMap = false, fillHeight = false }: { controls
     function tileMessage(id: TileId) {
         const status = tileStatus[id];
         if (id === 'zoning' && legend.error) { return legend.error === UNAUTHORIZED ? legend.error : `${legend.error} ${retryNote}`; }
-        if (!closeEnough) { return 'Zum masuk ke paras kejiranan untuk melihat lapisan ini.'; }
+        if (id === 'lots' && !closeEnough) { return 'Zum masuk ke paras kejiranan untuk melihat lapisan ini.'; }
         if (!status || status.loading) { return 'Memuatkan kawasan peta…'; }
         if (status.error === UNAUTHORIZED) { return status.error; }
+        if (id === 'zoning') {
+            if (status.failed) { return `${status.failed} bahagian peta gagal dimuatkan. ${retryNote}`; }
+            return `Salinan data GIS diambil ${receivedAt(zoningVersion!)}${closeEnough ? '' : ' · zum masuk untuk pecahan setiap lot'}`;
+        }
         if (status.failed) { return `${status.failed} bahagian peta gagal dimuatkan. ${number(status.shapes)} rekod lain dipaparkan. ${retryNote}`; }
         if (!status.shapes) { return 'Tiada rekod di kawasan peta ini.'; }
         return `${number(status.shapes)} rekod di kawasan ini${status.receivedAt ? ` · diterima ${receivedAt(status.receivedAt)}` : ''}`;
