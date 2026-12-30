@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Building2, Eye, EyeOff, KeyRound, Moon, ShieldCheck, Siren, Sun, UserCog, Users } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Building2, Eye, EyeOff, KeyRound, Moon, ShieldCheck, Siren, Sun, UserCog, Users } from 'lucide-react';
 import { isDemoAuth, useAuth } from '../auth';
 import { HardcodedIndicator } from '../components/ui';
 import type { OtpDelivery } from '../services/session';
@@ -30,6 +30,14 @@ export function LoginPage() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const navigate = useNavigate();
+    /** A visitor may leave while a code is being verified; the late response must not pull them back. */
+    const onPage = useRef(false);
+
+    useEffect(() => {
+        onPage.current = true;
+        return () => { onPage.current = false; };
+    }, []);
+
     const instructions = step === 'credentials'
         ? 'Masukkan kelayakan anda untuk meneruskan.'
         : (otpDelivery === 'demo' ? 'Masukkan kod pengesahan demo 6 digit.' : 'Masukkan kod 6 digit yang dihantar ke e-mel berdaftar.');
@@ -56,7 +64,7 @@ export function LoginPage() {
                 return;
             }
             await signIn(String(values.get('code')), persona);
-            navigate('/dashboard');
+            if (onPage.current) { navigate('/dashboard'); }
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Log masuk gagal. Sila cuba semula.');
         } finally {
@@ -66,6 +74,9 @@ export function LoginPage() {
 
     return (
         <main className="app-shell relative grid min-h-screen bg-ink-950 lg:grid-cols-2" data-theme={theme}>
+            <Link className="absolute left-5 top-5 z-10 flex h-10 items-center gap-2 rounded-lg border border-slate-700 bg-ink-800 px-3 text-xs font-semibold text-slate-200 hover:border-cyan-400 hover:text-cyan-300 light:border-slate-300 light:text-slate-700 light:hover:border-cyan-700 light:hover:text-cyan-700" to="/">
+                <ArrowLeft aria-hidden="true" size={16} /> Kembali ke Portal Awam
+            </Link>
             <button aria-label={theme === 'dark' ? 'Aktifkan light mode' : 'Aktifkan dark mode'} aria-pressed={theme === 'light'} className="absolute right-5 top-5 z-10 flex size-10 items-center justify-center rounded-lg border border-slate-700 bg-ink-800 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 light:border-slate-300 light:text-slate-700 light:hover:border-cyan-700 light:hover:text-cyan-700" onClick={toggleTheme} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} type="button">
                 {theme === 'dark' ? <Sun aria-hidden="true" size={16} /> : <Moon aria-hidden="true" size={16} />}
             </button>
@@ -79,7 +90,7 @@ export function LoginPage() {
                 </div>
             </section>
 
-            <section className="flex items-center justify-center px-5 py-12">
+            <section className="flex items-center justify-center px-5 pb-12 pt-20 lg:pt-12">
                 <form aria-busy={busy} className="w-full max-w-lg" onSubmit={(event) => void submit(event)}>
                     <div className="mb-8 flex items-center gap-3 lg:hidden"><img alt="Jata MBDK" className="h-14 w-12 object-contain" src={crestUrl} /><div><p className="font-bold text-white light:text-slate-900">Pemantauan Pintar MBDK</p><p className="text-xs text-slate-500">Bandaraya Diraja Klang</p></div></div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400 light:text-cyan-700">Akses Kakitangan</p>

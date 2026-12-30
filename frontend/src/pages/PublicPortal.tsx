@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Banknote, CalendarDays, Landmark, ShieldCheck, ClipboardList, CreditCard, MapPinned, ParkingCircle } from 'lucide-react';
+import { BackToTopButton } from '../components/BackToTopButton';
 import { KlangAerialHero } from '../components/KlangAerialHero';
 import { PublicServiceDirectory } from '../components/PublicServiceDirectory';
 import { SmartCityCatalog } from '../components/SmartCityCatalog';
@@ -19,6 +21,8 @@ const services = [
 ];
 
 export function PublicPortal() {
+    const hero = useRef<HTMLDivElement>(null);
+
     return (
         <div className="public-portal public-surface relative min-h-screen">
             <a className="sr-only z-50 rounded-lg bg-civic-700 p-3 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4" href="#hebahan">Langkau ke hebahan</a>
@@ -43,7 +47,7 @@ export function PublicPortal() {
             </header>
 
             <main>
-                <KlangAerialHero>
+                <div aria-label="Selamat Datang ke Bandaraya Diraja Klang" className="outline-none" ref={hero} role="region" tabIndex={-1}><KlangAerialHero>
                     <span className="inline-flex items-center gap-2 text-sm font-semibold text-diraja-300"><Landmark aria-hidden="true" size={16} /> Bandar Diraja sejak 2024 <HardcodedIndicator label="Maklumat rujukan statik" /></span>
                     <h1 className="mt-4 text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-6xl xl:text-7xl"><span className="mb-2 block text-2xl font-medium tracking-tight sm:text-3xl">Selamat Datang ke </span>Bandaraya <span className="whitespace-nowrap text-diraja-300">Diraja Klang</span></h1>
                     <p className="mt-4 max-w-xl text-sm leading-6 md:mt-5 md:text-base md:leading-7 text-slate-100">Portal maklumat dan perkhidmatan digital untuk warga Klang — pantau keadaan bandar secara masa nyata, akses e-perkhidmatan, dan dapatkan hebahan rasmi Majlis.</p>
@@ -52,7 +56,7 @@ export function PublicPortal() {
                         <a className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline-offset-4 hover:underline" href="#hebahan">Lihat hebahan <ArrowRight aria-hidden="true" size={15} /></a>
                         <Link className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline-offset-4 hover:underline" to="/peta-interaktif">Pemantauan Awam <ArrowRight aria-hidden="true" size={15} /></Link>
                     </div>
-                </KlangAerialHero>
+                </KlangAerialHero></div>
 
                 <section className="bg-white" id="services">
                     <div className="mx-auto max-w-7xl px-5 py-12 md:py-16">
@@ -90,6 +94,7 @@ export function PublicPortal() {
                 <img alt="" className="h-14 w-12 object-contain" src={crestUrl} />
                 <div><p className="text-sm font-bold text-white">Majlis Bandaraya Diraja Klang</p><p className="mt-1 text-xs">© 2026 Majlis Bandaraya Diraja Klang</p></div>
             </div></footer>
+            <BackToTopButton hero={hero} />
         </div>
     );
 }
