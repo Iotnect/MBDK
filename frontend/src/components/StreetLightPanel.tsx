@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { CircuitBoard, Lightbulb, Plug, ToggleLeft, ToggleRight, type LucideIcon } from 'lucide-react';
-import { Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { Lightbulb, Plug, Wifi, WifiOff, type LucideIcon } from 'lucide-react';
 import { isDemoAuth } from '../auth';
 import type { StreetLightOverview } from '../data/streetLights';
 import type { ApiEnvelope } from '../services/api';
@@ -8,7 +7,6 @@ import { retryDelay, retryNote } from '../services/automaticRetry';
 import { Panel, SourceFooter } from './ui';
 
 const REFRESH_MS = 300_000;
-const REST_COLOR = '#94a3b8';
 
 const numberLabel = new Intl.NumberFormat('ms-MY', { maximumFractionDigits: 1 });
 const timestampLabel = new Intl.DateTimeFormat('ms-MY', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' });
@@ -16,7 +14,6 @@ const strongText = 'text-slate-100 light:text-slate-900';
 const bodyText = 'text-slate-300 light:text-slate-700';
 const mutedText = 'text-slate-400 light:text-slate-600';
 const border = 'border-slate-700/50 light:border-slate-300';
-const divide = 'divide-slate-700/50 light:divide-slate-300';
 
 const errorMessages: Record<number, string> = {
     401: 'Sesi telah tamat. Sila log masuk semula.',
@@ -28,7 +25,7 @@ const errorMessages: Record<number, string> = {
 
 function isOverview(data: unknown): data is StreetLightOverview {
     return typeof data === 'object' && data !== null && !Array.isArray(data)
-        && ['total', 'enabled', 'online', 'lighting', 'onlineControllers', 'offlineControllers'].every((key) => key in data);
+        && ['enabled', 'online', 'offline', 'lighting', 'offlineControllers'].every((key) => key in data);
 }
 
 function useStreetLights() {
@@ -80,89 +77,68 @@ function useStreetLights() {
     return { result, waiting, error, retrying };
 }
 
-function Count({ label, value, icon: Icon, tone }: { label: string; value: number; icon: LucideIcon; tone: string }) {
-    return <div className="flex items-center justify-between gap-3 p-4">
-        <div>
-            <dt className={`text-xs font-medium ${mutedText}`}>{label}</dt>
-            <dd className={`mt-1 text-3xl font-semibold tabular-nums ${strongText}`}>{numberLabel.format(value)}</dd>
-        </div>
-        <span className={`rounded-xl p-3 ${tone}`}><Icon aria-hidden="true" size={22} /></span>
-    </div>;
+interface Detail { name: string; value: number; share: number | null; dot: string }
+
+const lampOn = 'bg-yellow-400';
+const lampOff = 'bg-slate-400';
+const lampUnclear = 'border-2 border-slate-400 light:border-slate-500';
+
+function percentLabel(rate: number | null): string {
+    return rate === null ? '—' : numberLabel.format(rate) + '%';
 }
 
-interface Slice { name: string; value: number; color: string }
+function share(part: number, whole: number): number | null {
+    return whole > 0 ? part / whole * 100 : null;
+}
 
-function Donut({ title, headline, caption, slices, children }: { title: string; headline: string; caption: string; slices: Slice[]; children?: ReactNode }) {
-    const shown = slices.filter((slice) => slice.value > 0);
-    return <section aria-label={title} className="flex min-w-0 flex-col gap-4 p-4">
-        <h3 className={`text-sm font-semibold ${strongText}`}>{title}</h3>
-        <div className="relative mx-auto size-44">
-            {shown.length > 0
-                ? <div aria-hidden="true" className="size-full"><ResponsiveContainer height="100%" initialDimension={{ width: 176, height: 176 }} width="100%">
-                    <PieChart accessibilityLayer={false}>
-                        <Pie data={shown.map(({ color, ...slice }) => ({ ...slice, fill: color }))} dataKey="value" endAngle={-270} innerRadius={62} isAnimationActive={false} nameKey="name" outerRadius={86} paddingAngle={shown.length > 1 ? 1.5 : 0} startAngle={90} stroke="none" />
-                        <Tooltip contentStyle={{ background: 'var(--color-ink-900)', border: '1px solid var(--panel-border, #2a3b55)', borderRadius: '8px', fontSize: '12px' }} formatter={(value) => typeof value === 'number' ? numberLabel.format(value) : value} itemStyle={{ color: 'var(--panel-foreground, currentColor)' }} wrapperStyle={{ zIndex: 1 }} />
-                    </PieChart>
-                </ResponsiveContainer></div>
-                : <div aria-hidden="true" className="absolute inset-0.5 rounded-full border-[24px] border-slate-700/70 light:border-slate-200" />}
-            <p className="pointer-events-none absolute inset-0 grid content-center text-center">
-                <span className={`text-2xl font-semibold tabular-nums ${strongText}`}>{headline}</span>
-                <span className={`text-xs ${mutedText}`}>{caption}</span>
-            </p>
+function StatusCard({ title, value, enabled, icon: Icon, tone, bar, children }: { title: string; value: number; enabled: number; icon: LucideIcon; tone: string; bar: string; children: ReactNode }) {
+    const rate = share(value, enabled);
+    return <section aria-label={title} className={`flex min-w-0 flex-col gap-4 rounded-xl border p-4 ${border}`}>
+        <div className="flex items-center gap-3">
+            <span className={`rounded-xl p-3 ${tone}`}><Icon aria-hidden="true" size={22} /></span>
+            <h3 className={`text-sm font-semibold ${strongText}`}>{title}</h3>
+        </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <p className={`text-4xl font-semibold tabular-nums ${strongText}`}>{numberLabel.format(value)}</p>
+            <p className={`text-sm tabular-nums ${bodyText}`}>{percentLabel(rate)} pengawal aktif</p>
+        </div>
+        <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-slate-700/60 light:bg-slate-200">
+            <div className={`h-full rounded-full ${bar}`} style={{ width: `${rate ?? 0}%` }} />
         </div>
         {children}
     </section>;
 }
 
-function Legend({ slices, total }: { slices: Slice[]; total: number }) {
-    return <ul className={`flex flex-col gap-2 text-sm ${bodyText}`}>
-        {slices.map((slice) => <li className="flex items-center gap-2" key={slice.name}>
-            <span aria-hidden="true" className="size-3 shrink-0 rounded" style={{ backgroundColor: slice.color }} />
-            <span className="min-w-0 flex-1">{slice.name}</span>
-            <strong className={`tabular-nums ${strongText}`}>{numberLabel.format(slice.value)}</strong>
-            <span className={`w-14 text-right text-xs tabular-nums ${mutedText}`}>{total > 0 ? numberLabel.format(slice.value / total * 100) + '%' : '—'}</span>
+function Details({ items }: { items: Detail[] }) {
+    return <ul className={`flex flex-col gap-2 border-t pt-3 text-sm ${border} ${bodyText}`}>
+        {items.map((item) => <li className="flex items-center gap-2" key={item.name}>
+            <span aria-hidden="true" className={`size-3 shrink-0 rounded-full ${item.dot}`} />
+            <span className="min-w-0 flex-1">{item.name}</span>
+            <strong className={`tabular-nums ${strongText}`}>{numberLabel.format(item.value)}</strong>
+            <span className={`w-14 text-right text-xs tabular-nums ${mutedText}`}>{percentLabel(item.share)}</span>
         </li>)}
     </ul>;
 }
 
-function rateLabel(rate: number | null): string {
-    return rate === null ? '—' : numberLabel.format(rate) + '%';
-}
-
 function Overview({ data }: { data: StreetLightOverview }) {
-    const { lighting, onlineControllers, offlineControllers } = data;
-    const connection = [
-        { name: 'Dalam talian', value: data.online, color: '#0891b2' },
-        { name: 'Luar talian', value: data.offline, color: REST_COLOR },
-    ];
-    const lamps = [
-        { name: 'Menyala', value: lighting.lit, color: '#d97706' },
-        { name: 'Tidak menyala', value: lighting.total - lighting.lit, color: REST_COLOR },
-    ];
+    const { lighting, offlineControllers } = data;
+    const dark = lighting.total - lighting.lit;
     const offline = offlineControllers && [
-        { name: 'Lampu padam', value: offlineControllers.off, color: REST_COLOR },
-        { name: 'Tidak diketahui', value: offlineControllers.unknown, color: '#8b5cf6' },
-        ...(offlineControllers.other > 0 ? [{ name: 'Status lain', value: offlineControllers.other, color: '#db2777' }] : []),
-    ];
-    return <>
-        <dl className={`grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0 ${divide}`}>
-            <Count icon={CircuitBoard} label="Jumlah pengawal lampu" tone="bg-cyan-500/10 text-cyan-300 light:text-cyan-700" value={data.total} />
-            <Count icon={ToggleRight} label="Diaktifkan" tone="bg-emerald-500/10 text-emerald-300 light:text-emerald-700" value={data.enabled} />
-            <Count icon={ToggleLeft} label="Tidak aktif" tone="bg-slate-500/15 text-slate-300 light:text-slate-600" value={data.inactive} />
-        </dl>
-        <div className={`grid divide-y border-t lg:grid-cols-3 lg:divide-x lg:divide-y-0 ${border} ${divide}`}>
-            <Donut caption="dalam talian" headline={rateLabel(data.onlineRate)} slices={connection} title="Sambungan pengawal aktif">
-                <Legend slices={connection} total={data.enabled} />
-            </Donut>
-            <Donut caption="menyala" headline={rateLabel(lighting.rate)} slices={lamps} title="Kadar lampu menyala (dalam talian)">
-                <Legend slices={lamps} total={lighting.total} />
-                {onlineControllers && <p className={`text-xs ${mutedText}`}>Pengawal satu lampu: {numberLabel.format(onlineControllers.single)} · dua lampu: {numberLabel.format(onlineControllers.dual)}</p>}
-            </Donut>
-            <Donut caption="luar talian" headline={numberLabel.format(data.offline)} slices={offline ?? [connection[1]]} title="Pengawal luar talian">
-                {offline ? <Legend slices={offline} total={data.offline} /> : <p className={`text-sm ${mutedText}`}>Pecahan status tidak tersedia buat masa ini.</p>}
-            </Donut>
-        </div>
-    </>;
+        { name: 'Lampu padam', value: offlineControllers.off, dot: lampOff },
+        { name: 'Tidak diketahui', value: offlineControllers.unknown, dot: lampUnclear },
+        ...(offlineControllers.other > 0 ? [{ name: 'Status lain', value: offlineControllers.other, dot: lampUnclear }] : []),
+    ].map((item) => ({ ...item, share: share(item.value, data.offline) }));
+    return <div className="grid gap-4 p-4 md:grid-cols-2">
+        <StatusCard bar="bg-emerald-500" enabled={data.enabled} icon={Wifi} title="Dalam talian" tone="bg-emerald-500/10 text-emerald-300 light:text-emerald-700" value={data.online}>
+            <Details items={[
+                { name: 'Lampu menyala', value: lighting.lit, share: lighting.rate, dot: lampOn },
+                { name: 'Lampu tidak menyala', value: dark, share: share(dark, lighting.total), dot: lampOff },
+            ]} />
+        </StatusCard>
+        <StatusCard bar="bg-red-500" enabled={data.enabled} icon={WifiOff} title="Luar talian" tone="bg-red-500/10 text-red-300 light:text-red-700" value={data.offline}>
+            {offline ? <Details items={offline} /> : <p className={`border-t pt-3 text-sm ${border} ${mutedText}`}>Pecahan status tidak tersedia buat masa ini.</p>}
+        </StatusCard>
+    </div>;
 }
 
 export function StreetLightPanel() {
@@ -170,7 +146,7 @@ export function StreetLightPanel() {
     const data = result?.data;
     const receivedAt = result?.meta?.receivedAt;
 
-    return <Panel action={<Lightbulb aria-hidden="true" className="shrink-0 text-amber-400 light:text-amber-700" size={20} />} hardcoded={isDemoAuth} title="Lampu jalan">
+    return <Panel action={<Lightbulb aria-hidden="true" className="shrink-0 text-amber-400 light:text-amber-700" size={20} />} hardcoded={isDemoAuth} title="Lampu Jalan">
         {isDemoAuth && <p className={`px-4 py-3 text-sm ${bodyText}`}>Data sumber tersedia dalam sesi kakitangan.</p>}
         {waiting && <div className="flex items-start gap-3 p-4">
             <Plug aria-hidden="true" className={`mt-0.5 shrink-0 ${mutedText}`} size={20} />

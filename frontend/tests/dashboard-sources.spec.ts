@@ -116,7 +116,7 @@ test('staff dashboard groups current weather and IPU with the Command Centre GIS
     await expect(environment.getByText('24–31°C')).toBeVisible();
 
     await page.goto('/traffic');
-    await expect(page.getByRole('heading', { name: 'Lampu jalan', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lampu Jalan', exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Status persimpangan' })).toBeVisible();
     await expect(page.getByText('Alarm: Tiada alarm terkini')).toBeVisible();
     await expect(page.getByText('Koordinat: 3.01, 101.43')).toBeVisible();
@@ -167,6 +167,7 @@ test('staff see operational cards and pending feeds on their respective pages', 
         form: null, workbook: true, carbon: true, safe: true, folder: true,
     } } }));
     await page.goto('/smart-city');
+    await expect(page.getByRole('heading', { name: 'Lampu Jalan', exact: true })).toBeVisible();
     await expect(page.getByText('Kemajuan keseluruhan', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Bandar Pintar Klang', exact: true })).toBeVisible();
     const lastIndicatorPanel = page.getByText(/^Sumber: BANDAR PINTAR.xlsx/);

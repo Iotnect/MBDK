@@ -6,10 +6,12 @@ import { AppShell } from '../components/AppShell';
 import { integrations } from '../data/mock';
 import { DemoDataNotice, HardcodedIndicator, Panel, SourceFooter, StatusBadge } from '../components/ui';
 import { SmartCityCatalog } from '../components/SmartCityCatalog';
+import { StreetLightPanel } from '../components/StreetLightPanel';
 
 export function SmartCityPage() {
     return <AppShell subtitle="Indikator dan inisiatif Bandar Pintar Klang" title="Smart City · Bandar Pintar Klang 2035">
         <div className="flex flex-col gap-4">
+            <StreetLightPanel />
             <SmartCityCatalog manage />
             {!isDemoAuth && <PortalFormPanel />}
         </div>
